@@ -52,7 +52,8 @@ export function gate({ files: list = [], needs = () => 1, opens = () => {}, ahea
       if (globalThis.engine?.failed || globalThis.engine?.cost?.lost) { say.textContent = 'It could not start on this device. The reason is below.'; bar.hidden = true; return }
       const here = share(), b = built(); if (here < 1) g.first = count; most = Math.max(most, here * 70 + (here < 1 ? 0 : Math.max(b, .9 - .9 * Math.exp(-(count - g.first) / 100))) * 22 + Math.min(1, g.calm / CALM) * 8 * (here == 1 && b == 1)); bar.value = most; say.textContent = `${here < 1 ? 'Loading' : b < 1 ? 'Building the world' : 'Nearly ready'}, ${Math.floor(most)} %`;
       // no picture at all comes from a program that broke off or a browser that can't: the note beneath says why
-      if (!globalThis.engine?.pictures && document.querySelector('#note')?.textContent) say.textContent = 'It could not start. The reason is below.';
+      const note = document.querySelector('#note')?.textContent; // what the program says of its own accord is no fault
+      if (!globalThis.engine?.pictures && note && note != globalThis.engine?.said) say.textContent = 'It could not start. The reason is below.';
     }, tick = setInterval(shows, 100);
     up = { picture() {
       const how = judge(g, clock(), { here: share(), built: built(), count }); if (!how) return;

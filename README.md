@@ -2,13 +2,15 @@
 
 <h1 align="center">Bloodlathe</h1>
 
-<p align="center"><b>One picture in, a walking 3D character or creature out. Built to be run by your coding agent.</b></p>
+<p align="center"><b>AI game design in the <a href="https://github.com/anomalyco/blood">Blood</a> language.</b><br>One picture in, a walking 3D character or creature out, ready for your game. Built to be run by your coding agent.</p>
 
 <p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
 
 <p align="center"><a href="film.mp4"><img src="film.webp" width="640" alt="Characters fall over, a hive queen crawls, a lava giant and a pirate ship turn. Click for the whole film, one minute with sound"></a></p>
 
 <p align="center"><a href="film.mp4">▶ Watch the film</a> (1 minute, with sound)</p>
+
+You say what should be in your game, and your agent makes it. Bloodlathe is the part that makes its characters, creatures and props: shaped, painted, on bones and moving. All of it is written in Blood, so your agent can read every tool, change it and build new ones beside it.
 
 ## Get started
 
@@ -57,7 +59,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 | | |
 |---|---|
 | **A coding agent** | Codex is our suggestion. Claude Code or any other that can run commands and look at pictures works too. It answers questions about your picture and judges the results |
-| **An image maker** | One that takes your picture as a reference and follows long instructions. About 8 pictures for a character. [What it must be able to do](docs/drawings.md#which-image-maker) |
+| **An image maker** | One that takes your picture as a reference and follows long instructions. About 8 pictures for a character, and 6 more to make it sharp close up. [What it must be able to do](docs/drawings.md#which-image-maker) |
 | **A computer** | Linux, or a Mac with Apple silicon |
 | **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. `setup` installs the rest |
 
@@ -77,7 +79,18 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
 | [Troubleshooting](docs/troubleshooting.md) | What goes wrong, and what to do |
 
-Bloodlathe is written in [Blood](https://github.com/anomalyco/blood).
+## Blood
+
+[Blood](https://github.com/anomalyco/blood) is the language under all of this. `setup` installs it. The tools are Blood programs, and so are the parts a game can take over as they are:
+
+| | |
+|---|---|
+| [`testing/limbs`](testing/limbs) | Bodies on any number of legs that walk live, on any ground |
+| [`testing/limbs/heads`](testing/limbs/heads) | One attack brain for any beast with heads |
+| [`engine/physics/cloth`](engine/physics/cloth) | Robes and long hair |
+| [`engine/play/moves`](engine/play/moves) | Moves, necks, and a walk worked out from the body's weight |
+
+They draw nothing, and compile to native code or to WebAssembly for the browser. The models themselves are plain `.glb` files for any engine.
 
 ## Issues and licence
 

@@ -51,3 +51,15 @@ test "a body without arms gets no pictures of arms" {
     assert f.armpit == 0.0 && f.wrist == 0.0
     assert pages(f).len() == 4
 }
+
+test "a long trunk on four legs lies whole in all four pictures" {
+    let at: Vec<math.Vec3> = []
+    cloud(mut at, v(-0.6, 0.9, -1.5), v(0.6, 1.9, 1.4))
+    for (x, z) in [(-0.5f32, -1.0f32), (0.5, -1.0), (-0.5, 1.0), (0.5, 1.0)] { cloud(mut at, v(x - 0.2, 0.0, z - 0.2), v(x + 0.2, 0.9, z + 0.2)) }
+    let all = beast_pages(at)
+    assert all.len() == 4
+    for p in all { for q in at {
+        let s = p.see(0, q)
+        assert s.x >= 0.0 && s.y >= 0.0 && s.x <= p.w.to_f32() && s.y <= p.h.to_f32()
+    } }
+}

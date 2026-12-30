@@ -132,3 +132,20 @@ pub fn whole_pages(f: Frame) -> Vec<spin.Page> {
     out.push(move page)
     out
 }
+
+/// For the trunk of a body on four legs, which has no arms and is longer than high: front and back in a square, both sides in a picture three wide and two high, all of it in each.
+pub fn beast_pages(at: Vec<math.Vec3>) -> Vec<spin.Page> {
+    let (lo, hi) = (math.Vec3.splat(FAR), math.Vec3.splat(-FAR))
+    for q in at { lo = lo.min(q); hi = hi.max(q) }
+    let (d, mid) = (hi.sub(lo).scale(1.06), lo.add(hi).scale(0.5))
+    let out: Vec<spin.Page> = []
+    for (name, toward, side) in [("front", math.Vec3.Z, false), ("back", math.Vec3.Z.neg(), false), ("left", math.Vec3.X, true), ("right", math.Vec3.X.neg(), true)] {
+        let (from, to) = (math.Vec3.splat(-FAR), math.Vec3.splat(FAR))
+        // each side paints its own half, and the inner sides of its legs
+        if side { if toward.x > 0.0 { from.x = mid.x - d.y * 0.025 } else { to.x = mid.x + d.y * 0.025 } }
+        let (w, wide) = if side { (1536u64, d.z) } else { (1024u64, d.x) }
+        let view = spin.Window { toward: toward, up: math.Vec3.Y, mid: mid, tall: d.y.max(wide * 1024.0 / w.to_f32()), low: math.Vec3.splat(-FAR), high: math.Vec3.splat(FAR), from: from, to: to, far_below: if side { lo.y + d.y * 0.4 } else { -FAR }, soft: d.y * 0.025 }
+        out.push(spin.Page { name: name.clone(), across: 1, w, h: 1024, windows: [view] })
+    }
+    out
+}

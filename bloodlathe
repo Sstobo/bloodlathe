@@ -14,6 +14,7 @@
 #   ./bloodlathe orders NAME [SHEET ...]                 the words for each drawing that is still missing
 #   ./bloodlathe check NAME                              measure the drawings before building
 #   ./bloodlathe build NAME [STEP ...]                   build the character, or only some steps
+#   ./bloodlathe sharpen NAME                            after the first build: have it drawn again in fine detail, and build it sharp
 #   ./bloodlathe next NAME                               what this character needs now
 #   ./bloodlathe show [NAME]                             see it move, in your browser: build, make and prop end with this
 #
@@ -35,6 +36,8 @@ known() { named "${1:-}"; [ -f "studio/creatures/$1/brief.json" ] || stop "There
 ready() { command -v blood >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; }
 missing() { node $scripts/sheets.mjs "studio/creatures/$1" all --dry | sed -n 's/^== \([^ ]*\) .*/\1/p'; }
 
+fine() { node $scripts/close.mjs "studio/creatures/$1" --dry | sed -n 's/^== \([^ ]*\) .*/\1/p'; }
+
 # leaves what was just built open in the stage, and ends as the build did
 shown() { code=$1; if [ "$code" -eq 0 ] || { [ "$code" -eq 2 ] && [ "$3" -nt out/began ]; }; then [ ! -f "$3" ] || node stage/show.mjs "$2" || true; fi; exit "$code"; }
 # an earlier build stays, to compare with and to go back to
@@ -55,7 +58,11 @@ setup)
   tools/turn blood build studio/bloodlathe/spin -o out/spin
   echo "Ready. Now it needs a picture of a character: ask the user for one" ;;
 make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTURE.png "who it is" [beast|chain]'; named "$1"; case ${4:-beast} in beast|chain) ;; *) stop "BODY is beast or chain, or left out for a person's" ;; esac
-  keep "$1"; code=0; studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" ${4:+"$4"} || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  sharp=no; [ ! -f "studio/creatures/$1/close/front.png" ] || sharp=yes
+  keep "$1"; code=0; studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" ${4:+"$4"} || code=$?
+  # the first one is shown at once, blurred as it is, then it is made sharp
+  [ "$(body "$1")" = chain ] || [ "$sharp" = yes ] || ( shown $code "$1" "$(place "$1")/$1.glb" ) || [ $? -eq 2 ] || exit 1
+  [ "$(body "$1")" = chain ] || [ "$sharp" = yes ] || exec ./bloodlathe sharpen "$1"; shown $code "$1" "$(place "$1")/$1.glb" ;;
 questions) case ${1:-} in '') exec node $scripts/brief.mjs --ask ;; beast|chain) exec node $scripts/bodies.mjs "$1" --ask ;; *) stop "./bloodlathe questions, or questions beast, or questions chain" ;; esac ;;
 start)
   [ $# -eq 4 ] || stop './bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json'; named "$1"
@@ -68,6 +75,15 @@ prop) ready; [ -f "$(path "${1:-}")/prop.json" ] || stop "./bloodlathe prop FOLD
   out/spin "$(path "$1")" --prop; echo "Built: $1/prop.glb and $1/prop-full.glb"
   case $(cd "$(path "$1")" && pwd) in "$PWD"/out/*) shown 0 "$(basename "$1")" "$(path "$1")/prop.glb" ;; esac ;;
 build) ready; known "${1:-}"; keep "$1"; code=0; studio/bloodlathe/"$(tool "$1")" "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+sharpen) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
+  me=studio/creatures/$1
+  case $(body "$1") in chain) stop "Each piece of such a body has a sheet of its own already. Nothing to do" ;; beast) steps="close dress light join check" ;; *) steps="close light stand arms move wear fit" ;; esac
+  studio/bloodlathe/sharp.sh "$1" photo; left=$(fine "$1")
+  if [ -n "$left" ] && node -e 'import("./tools/art/chatgpt.mjs").then(m => process.exit(m.findCodex() ? 0 : 1))'; then node $scripts/close.mjs "$me" || true; left=$(fine "$1"); fi
+  if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, front and back first, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe sharpen $1"; exit 0; fi
+  keep "$1"; code=0
+  # shellcheck disable=SC2086
+  studio/bloodlathe/"$(tool "$1")" "$1" $steps || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
 next)
   known "${1:-}"; left=$(missing "$1"); o=$(place "$1")
@@ -79,6 +95,7 @@ next)
   else
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
     for f in eyes-close.png head-painted.png gear-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
+    [ "$(body "$1")" = chain ] || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"
     echo "See it move: ./bloodlathe show $1"
   fi ;;
 help|-h|--help) sed -n '2,/^set/{/^#/s/^# \{0,1\}//p;}' bloodlathe ;;

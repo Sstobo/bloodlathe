@@ -1,11 +1,12 @@
 #!/bin/sh
 # The one way from a two-legged figure's drawings to a finished one: painted, on the human skeleton, walking by its own weight, and tried at falling. People and monsters alike. Runs on the Mac and in the cloud, about 6 minutes, 4 of them `spin`.
-#   studio/bloodlathe/figure.sh NAME [look] [spin] [light] [stand] [arms] [move] [wear] [fit]      from anywhere; without steps, all of them. look: only measures the drawings, in seconds
+#   studio/bloodlathe/figure.sh NAME [look] [spin] [close] [light] [stand] [arms] [move] [wear] [fit]      from anywhere; without steps, all of them. look: only measures the drawings, in seconds
 # Reads studio/creatures/NAME/: brief.json ("tall" in metres; "kilos", else guessed from the height; "spin" if the body wants other words than --straight --unturned; "hand_percent": 11 for every human, the length of a hand in hundredths of the height; "feet": the same for bare feet, see arms/main.blood; "arms": "man", "woman" or "man broad=1.3", which ready-made forearm and hand it gets, see arms/main.blood, for a creature with hands "man broad=1.2 skin claws=3.5", then the hide of its drawn hand lies over the ready-made one and every finger gets a claw of so many centimetres; "own" only where a hand is nothing like a person's; "kind": "human" or another of studio/bloodlathe/parts/shares.json, to be told which proportions are off), source/ with body, head, hand, foot (and hand-right, foot-right) and their -normal twins, as scripts/sheets.mjs
 #   orders them; source/eyes.json and gear.json if they are there; moves.txt, the names of moves from library/parts/humanoid/moves.json, one a line, else a few everyday ones; joints.json, only those joints that `stand` can't find by itself.
 #   source/wear.json: a robe of real cloth and long hair, both live in the game (wear/main.blood says what stands in it). `wear` sews them on, tries them in every move (worn.txt) and keeps the figure without them as NAME-bare.glb.
 #   source/fit.json: what goes on last, hard and heavy: a glass globe with water in it round the head, things drawn by themselves on the back or in the hand (loose/fit.blood). `fit` shapes each from source/THING.png and its twin and keeps the figure without them as NAME-unfit.glb.
 #   character.json: who it is and how it moves (docs/movement.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
+#   close/: the painted body drawn again in fine detail, from the photographs `sharp.sh NAME photo` takes. `close` lays it on, and the finished model gets a sheet of 4096 for it. Without them it is skipped, and cloth and metal stay blurred.
 # Writes into out/figure/NAME/: body.glb and report.txt, heavy.glb with the gear on, NAME.glb and NAME-full.glb, and seen.txt with what the check of its moves and falls saw. It ends with 2 if something there isn't good. Each step says how long it took: times.txt.
 # Where the face and the hands lie, and so where the triangles go, it reads from the model itself.
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
@@ -30,7 +31,9 @@ eyes_full="eye-left:eye=eye-left:3000:512 eye-right:eye=eye-right:3000:512" eyes
 case $options in *--no-eyes*) eyes_full= eyes_game= eyes_on= ;; esac
 plates=; gear=; [ ! -f "$me/gear.json" ] || gear=$me/gear.json
 good=0
-for step in ${*:-spin light stand arms move wear fit}; do from=$(date +%s); case $step in
+# drawn again in fine detail? Then the sheet has to be large enough to hold it
+side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=10000 graphics=130'; }
+for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); case $step in
 look|spin)
   for f in "$me"/source/body.png "$me"/source/head.png "$me"/source/hand.png "$me"/source/foot.png "$me"/source/hand-right.png "$me"/source/foot-right.png; do
     n=$(basename "$f" .png); rm -f "$o/$n.png" "$o/$n-paint.png" "$o/$n-normal.png"; [ -f "$f" ] || continue
@@ -45,9 +48,13 @@ look|spin)
   [ "$step" = spin ] || exit $good
   # shellcheck disable=SC2086
   tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; exit 1; }
+  rm -f "$o/body-drawn.glb"
   # eight sides that fit no common shape give toes like spikes: said here, at the first step
   awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>5){print n": its sides don\047t fit one shape, "$1" % left over, at most 5   NOT GOOD: order the sheet again";b=1}} END{exit b}' "$o/report.txt" || good=2
   grep "a hand is" "$o/report.txt" || true; tail -3 "$o/report.txt" ;;
+close)
+  [ $side = 4096 ] || { echo "not drawn again in fine detail yet: studio/bloodlathe/sharp.sh $name"; continue; }
+  studio/bloodlathe/sharp.sh "$name" lay || { c=$?; [ $c = 2 ] || exit 1; good=2; } ;;
 light)
   if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else cp "$o/body.glb" "$o/heavy.glb"; fi
   out/weigh find "$o/body.glb" > "$o/joints.txt"
@@ -62,7 +69,7 @@ light)
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:120000:4096 $eyes_full $f & a=$!
   # shellcheck disable=SC2086
-  out/light "$o/heavy.glb" "$o/game.glb" $care body:cloth=body:$slim:2048 $eyes_game $g & b=$!
+  out/light "$o/heavy.glb" "$o/game.glb" $care body:cloth=body:$slim:$side $eyes_game $g & b=$!
   wait $a; wait $b ;;
 stand)
   # the free moves have a Walk_Loop only
@@ -89,10 +96,12 @@ arms)
     # shellcheck disable=SC2086
     if [ "$feet" != own ]; then set -- $feet; whose=$1; shift; out/arms feet "$o/$n-armed.glb" studio/bloodlathe/parts/feet/$whose.glb "$o/$n-footed.glb" "$@"; mv "$o/$n-footed.glb" "$o/$n-armed.glb"; fi
     out/weigh act "$o/$n-armed.glb" "$o/$n-acted.glb"
-    out/arms lean "$o/$n-acted.glb" "$to"
+    # shellcheck disable=SC2086
+    out/arms lean "$o/$n-acted.glb" "$to" $press
     out/spin "$to" --check-skin
   done
-  out/arms weigh "$o/$name.glb" ;;
+  # shellcheck disable=SC2086
+  out/arms weigh "$o/$name.glb" $heavy ;;
 move)
   sheet=$me/character.json
   for n in "$name" "$name-full"; do if [ -f "$o/$n-bare.glb" ]; then mv "$o/$n-bare.glb" "$o/$n.glb"; elif [ -f "$o/$n-unfit.glb" ]; then mv "$o/$n-unfit.glb" "$o/$n.glb"; fi; rm -f "$o/$n-unfit.glb"; done
@@ -125,7 +134,8 @@ wear)
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
   done
   out/wear try "$o/$name.glb" 2 > "$o/worn.txt" || { good=2; grep "NOT GOOD" "$o/worn.txt"; }
-  out/arms weigh "$o/$name.glb" ;;
+  # shellcheck disable=SC2086
+  out/arms weigh "$o/$name.glb" $heavy ;;
 fit)
   [ -f "$me/source/fit.json" ] || continue
   # a thing is shaped from its own eight sides, like a body, all of them at once
@@ -142,7 +152,7 @@ fit)
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
   done
   # with a globe, a pack and a tool he may weigh a little more than alone
-  out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55 || good=2 ;;
+  if [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=11000 graphics=135; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
 *) echo "look, spin, light, stand, arms, move, wear or fit, not $step" >&2; exit 1 ;;
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
 # what it carries, looked at on the finished figure: gear-seen.png

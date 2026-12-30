@@ -34,7 +34,7 @@ export async function start(program, root = '../../', more = () => ({}), canvas 
     page_take(at, n) { m.bytes(at, n).set(taken); taken = null },
     page_waits: () => waits() ? 1 : 0,
     page_seconds: () => (performance.now() - since) / 1000,
-    page_say(at, n) { const t = m.text(at, n); if (t == 'END') engine.ended = true; console.log(t); tell(t) },
+    page_say(at, n) { const t = m.text(at, n); if (t == 'END') engine.ended = true; console.log(t); tell(t); engine.said = note.textContent },
     page_dial(at, n, low, high, first) { return control(at, n, (name, c) => { const out = make('output'), input = make('input', { type: 'range', min: low, max: high, step: (high - low) / 200 }); c.set = v => { c.value = v; input.value = v; out.textContent = (+v).toFixed(2) }; input.oninput = () => c.set(+input.value); c.set(first); return make('label', {}, make('span', { textContent: name }), input, out) }).value },
     page_turn(at, n, v) { controls.get(m.text(at, n))?.set(v) },
     page_choice(at, n, names, k, first) { return control(at, n, (name, c) => { const flashes = m.text(at, n) == 'Picture/Flashes', s = make('select', {}, ...m.text(names, k).split('\n').slice(0, -1).map((t, i) => make('option', { value: i, textContent: t.replaceAll('-', ' ') }))); c.names = [...s.options].map(o => o.textContent); c.set = v => { c.value = v; s.value = v }; s.onchange = () => { c.set(+s.value); if (flashes) localStorage.setItem('flashes', c.value ? 'off' : 'on'); s.blur() }; c.set(flashes && localStorage.getItem('flashes') == 'off' ? 1 : first); return make('label', {}, make('span', { textContent: name }), s) }).value },

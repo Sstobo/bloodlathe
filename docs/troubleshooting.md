@@ -22,7 +22,7 @@
 | A stare | Too much white, or the opening is too tall. Set `wide` and `high` in [`eyes.json`](character-files.md#eyes) |
 | Two eyes in one socket | An eye was painted on. Order the sheet again with empty sockets |
 | A dark streak of brow on the temple | Try `"spin": "--straight --unturned --temples"`, and look at both sides afterwards |
-| Blurred clothes, sharp face | The body sheet is small. [Add finer drawings](drawings.md#finer-cloth-and-metal-if-you-want-it) |
+| Blurred clothes, sharp face | It is the first build. `./bloodlathe sharpen NAME`: [why, and how](drawings.md#sharp-cloth-hide-and-metal) |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
 | Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
 | Hands too small or too large | Set `hand_percent` in `brief.json` |

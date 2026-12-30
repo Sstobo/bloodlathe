@@ -1,6 +1,6 @@
 # Bloodlathe, for agents
 
-You turn one picture into a painted 3D character or creature that walks. You run the commands, get the drawings made, and look at every picture. The checks measure shape and movement. Only you can see whether it looks right.
+Bloodlathe is for AI game design in the Blood language. You turn one picture into a painted 3D character or creature that walks, ready for a game. You run the commands, get the drawings made, and look at every picture. The checks measure shape and movement. Only you can see whether it looks right.
 
 Run everything from the root of this repository. `./bloodlathe next NAME` always says what a character needs now.
 
@@ -36,7 +36,7 @@ Then you need a picture. If the user hasn't given you one, ask for it now.
 
 [More about creatures](docs/creatures.md). No wheels, wings or arms like tentacles yet: say so, and offer the nearest body.
 
-**On a Mac with the ChatGPT app,** one command does steps 2 to 4. Run it in the background and show the drawings from `studio/creatures/NAME/source/` as they arrive. Then go on with step 5:
+**On a Mac with the ChatGPT app,** one command does steps 2 to 4. Run it in the background and show the drawings from `studio/creatures/NAME/source/` as they arrive. It shows the first build, then sharpens it. Then go on with step 7:
 
 ```sh
 ./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY
@@ -80,7 +80,17 @@ Exit code 0 is good. 2 means a check found something wrong: read the lines that 
 
 The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for a beast or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again.
 
-## 6. Look, and make it better
+## 6. Make it sharp
+
+The first build is blurred close up, because a whole body on one sheet has too few dots. So do this for every person, machine and beast, right after you delivered:
+
+```sh
+./bloodlathe sharpen NAME
+```
+
+It photographs the painted body, has it drawn again in fine detail and builds once more. On a Mac with the ChatGPT app it does all of that by itself, and `make` has already done it. Everywhere else it prints the words for the drawings that are missing: make them, then run it again. Show the user the new one beside the first. [More](docs/drawings.md#sharp-cloth-hide-and-metal).
+
+## 7. Look, and make it better
 
 `./bloodlathe next NAME` lists the pictures to open. For a person they are in `out/figure/NAME/`, in this order:
 

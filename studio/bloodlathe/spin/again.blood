@@ -148,8 +148,9 @@ pub struct Laid { pub x: f32, pub y: f32, pub s: f32, pub off: f32 }
 
 /// Lays the new drawing on what it sees squarely, and presses folds and seams into the skin, `press` deep for a full step of light.
 /// Broad patches of colour stay as they were photographed: an image maker seldom keeps them, and then its picture would show as a patch.
+/// most: a drawing whose outline disagrees by more than this share is left out: it would lay blue and doubled edges on the skin.
 /// broad: the way the skin faces at large. A fold must not pass from one picture to the next and back.
-pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.Vec3>, page: Page, p: image.Image, press: f32) -> Vec<Laid> needs { std.tasks.Tasks } {
+pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.Vec3>, page: Page, p: image.Image, press: f32, most: f32 = 1.0) -> Vec<Laid> needs { std.tasks.Tasks } {
     let all = all_seen(m, tint, page)
     let fx = p.w.to_f32() / (page.across * page.w).to_f32()
     let fy = p.h.to_f32() / (page.h * ((page.windows.len() + page.across - 1) / page.across)).to_f32()
@@ -173,6 +174,7 @@ pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.
             }
         }
         out.push(Laid { x: l.x, y: l.y, s: l.s, off: best })
+        if best > most { continue }
         let left = (k % page.across * page.w).to_f32()
         let over = (k / page.across * page.h).to_f32()
         let f = Fresh { p: p.clone(), w: page.w.to_f32(), h: page.h.to_f32(), left: left, over: over, fx: fx, fy: fy, slip: l }

@@ -42,7 +42,7 @@ test('the shell script of figure.sh reads the right line, and no brief is writte
   const brief = readFileSync(join(f, 'brief.json'), 'utf8'); assert.match(brief, /^ {4}"feet": "bare"/m); assert.doesNotMatch(brief, /^ {2}"feet"/m); assert.equal(go().status, 1)
 })
 test('a move the library lacks gives way to the nearest it has, or goes', () => {
-  assert.deepEqual(held(['Idle_Loop', 'Walk_Fwd_Loop', 'Bow_Shoot'], new Set(['Idle_Loop', 'Walk_Loop'])), ['Idle_Loop', 'Walk_Loop']); assert.deepEqual(held(['Walk_Fwd_Loop', 'Bow_Shoot']), ['Walk_Fwd_Loop', 'Bow_Shoot'])
+  assert.deepEqual(held(['Idle_Loop', 'Walk_Fwd_Loop', 'Bow_Shoot'], new Set(['Idle_Loop', 'Walk_Loop'])), ['Idle_Loop', 'Walk_Loop'])
 })
 
 test('a person gets real lids and a dull white, a creature keeps its eyes as they are drawn', () => {

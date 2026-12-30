@@ -77,18 +77,18 @@ If the same thing goes wrong twice, change the words in `"sheets"` of `brief.jso
 - **Long horns** leave no common shape for the sides of a head. Make them shorter, or shape them as a piece of their own.
 - **Violet or blue characters** disappear into the blue backdrop. Set `"backdrop": "orange #d06a10"` in `"sheets"`.
 
-## Finer cloth and metal, if you want it
+## Sharp cloth, hide and metal
 
-On the body sheet a person is only about two dots to the centimetre. For a hero seen close up, the painted body can be photographed, redrawn in fine detail and painted again. This needs the ChatGPT app on a Mac:
+On the body sheet a person is only about two dots to the centimetre, so a first build looks blurred close up. A larger texture can't mend that. After the first build, the painted body is photographed, drawn again in fine detail and painted once more, with about ten dots to the centimetre and a texture of 4096:
 
 ```sh
-export PATH="$HOME/.blood/bin:$PATH"
-tools/turn blood build studio/bloodlathe/close -o out/close
-out/close photo out/figure/NAME/body.glb out/close-NAME
-sh studio/bloodlathe/close/order.sh out/close-NAME "who it is and what it wears" studio/creatures/NAME/source/master.png
-out/close lay out/figure/NAME/body.glb out/close-NAME out/close-NAME/body.glb
-cp out/close-NAME/body.glb out/figure/NAME/body.glb
-./bloodlathe build NAME light stand arms move wear fit
+./bloodlathe sharpen NAME
 ```
 
-`lay` says how much of each outline disagrees. Under 2 % is good. Above 4 %, delete that picture and run `order.sh` again.
+- **On a Mac with the ChatGPT app** it does all of it. That takes six more drawings for a person or machine, and four for a beast. `make` does it by itself after it has shown you the first build.
+- **Everywhere else** it takes the photographs and prints the words for each drawing. Attach the pictures in the order given, the photograph first, save each as `studio/creatures/NAME/close/VIEW.png`, front and back before the others, and run the same command again.
+- **The outline has to stay where it is.** The build measures it: under 2 % off is good. Over 8 %, that drawing is left out and the build says NOT GOOD. Delete it and run the command again.
+- **After a change to the body or its sheets,** delete `studio/creatures/NAME/close/` and sharpen again, or the drawings no longer fit.
+- Head, hands and feet keep the paint of their own sheets. Of a beast only the trunk is drawn again. A chain doesn't need it.
+
+The finished file grows from about 5 to about 10 MB.
