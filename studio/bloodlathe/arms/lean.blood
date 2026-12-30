@@ -3,7 +3,8 @@ namespace arms
 
 /// Pictures that are there twice are kept once. The right eye borrows the left one's ball and sheet, if both are the same ball. Pictures become JPEG where that is smaller.
 /// Bumps, shade and roughness are drawn at half the size of a sheet wider than 1024: nobody sees it, and in the graphics memory they weigh a quarter. Paint keeps its size.
-pub fn lean(mut m: model.Model) -> Vec<str> fails { image.Error } {
+/// tight: for a sheet of 4096 that is downloaded: the paint's colours at half the size of its light and dark, roughness at 1024, and all a little harder pressed. A mech went from 9.9 MB of pictures to 5.
+pub fn lean(mut m: model.Model, tight: bool = false) -> Vec<str> fails { image.Error } {
     let text: Vec<str> = []
     let (l, r) = (m.parts.find_index { p => p.name == "eye-left" }, m.parts.find_index { p => p.name == "eye-right" })
     if l is .Some(l) && r is .Some(r) && m.parts[l].material != m.parts[r].material {
@@ -42,6 +43,8 @@ pub fn lean(mut m: model.Model) -> Vec<str> fails { image.Error } {
     let coarse: Vec<bool> = Vec.filled(kept.len(), false)
     for s in materials { for k in [s.normal, s.surface] { if k is .Some(k) { coarse[k] = true } } }
     for s in materials { if s.picture is .Some(k) { coarse[k] = false } }
+    let rough: Vec<bool> = Vec.filled(kept.len(), false)
+    for s in materials { if s.surface is .Some(k) { rough[k] = coarse[k] } }
     let (before, after, chip) = (0u64, 0u64, 0u64)
     for i in 0..kept.len() {
         before += kept[i].len()
@@ -49,11 +52,12 @@ pub fn lean(mut m: model.Model) -> Vec<str> fails { image.Error } {
         if kept[i][0] == 137 {
             let halved = coarse[i] && pic.w > 1024 && pic.h > 1024
             if halved { pic = half(pic) }
+            while tight && rough[i] && pic.w > 1024 && pic.h > 1024 { pic = half(pic) }
             let clear = false
             for k in 0..pic.pixels.len() / 4 { if pic.pixels[k * 4 + 3] != 255 { clear = true } }
             if halved { kept[i] = image.png_encode(pic)? }
             if !clear {
-                let small = image.jpeg_encode(pic, 92)?
+                let small = if !tight { image.jpeg_encode(pic, 92)? } else if coarse[i] && !rough[i] { image.jpeg_encode(pic, 86)? } else { image.jpeg_encode_420(pic, 86)? }
                 if small.len() < kept[i].len() { kept[i] = move small }
             }
         }

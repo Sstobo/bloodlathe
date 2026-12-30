@@ -35,6 +35,13 @@ test "arms, neck and trunk are found, and every arm gets its four sides" {
     assert half * 0.75 >= f.wide
     // the left arm lies in the pictures of the left arm
     assert all[4].windows[0].mid.x > 0.3 && all[5].windows[0].mid.x < -0.3
+    // a machine: everything on each of six pictures
+    let whole = whole_pages(f)
+    assert whole.len() == 6
+    let front = whole[0].windows[0]
+    assert front.mid.y + front.tall * 0.5 > f.tall && front.mid.y - front.tall * 0.5 < 0.0 && front.tall / 3.0 > f.wide
+    assert whole[4].windows[0].tall * 0.75 > f.far
+    assert whole[5].windows.len() == 6 && whole[5].windows[0].mid.x > 0.3 && whole[5].windows[1].mid.x < -0.3
 }
 
 test "a body without arms gets no pictures of arms" {

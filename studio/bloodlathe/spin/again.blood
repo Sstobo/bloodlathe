@@ -5,9 +5,11 @@ namespace spin
 /// One photograph: from which side, what is its middle, how much of the body it shows from top to bottom, and only what lies between low and high. The new drawing
 /// paints what lies between from and to.
 /// soft: how far inside from and to the new paint takes to fade in.
-/// far_too: what it can't see for something in front of it is painted by it as well, such as the inner side of a leg.
+/// far_too: what it can't see for something in front of it is painted by it as well, such as the inner side of a leg. far_below: only what lies lower than this.
+/// keep: how much of the photograph's broad colours stays, 1 all of it. Less where the photograph shows no real paint.
+/// square: how squarely the skin has to face the picture to be painted by it, as a cosine.
 @derive(Copy)
-pub struct Window { pub toward: math.Vec3, pub up: math.Vec3, pub mid: math.Vec3, pub tall: f32, pub low: math.Vec3, pub high: math.Vec3, pub from: math.Vec3 = math.Vec3 { x: -1.0e9, y: -1.0e9, z: -1.0e9 }, pub to: math.Vec3 = math.Vec3 { x: 1.0e9, y: 1.0e9, z: 1.0e9 }, pub far_too: bool = false, pub soft: f32 = 0.0 }
+pub struct Window { pub toward: math.Vec3, pub up: math.Vec3, pub mid: math.Vec3, pub tall: f32, pub low: math.Vec3, pub high: math.Vec3, pub from: math.Vec3 = math.Vec3 { x: -1.0e9, y: -1.0e9, z: -1.0e9 }, pub to: math.Vec3 = math.Vec3 { x: 1.0e9, y: 1.0e9, z: 1.0e9 }, pub far_too: bool = false, pub far_below: f32 = -1.0e9, pub keep: f32 = 1.0, pub square: f32 = 0.45, pub soft: f32 = 0.0 }
 
 /// Photographs of one size, side by side and in rows, in one picture. w and h: dots of a single one.
 pub struct Page { pub name: str, pub across: u64, pub w: u64, pub h: u64, pub windows: Vec<Window> }
@@ -208,12 +210,13 @@ pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.
                 let i = part * 4096 + e
                 if !between(m.at[i], v.from, v.to) { continue }
                 let facing = broad[i].dot(v.toward)
-                if v.far_too { facing = std.f32.abs(facing) }
-                let much = shapes.ramp(0.45, 0.75, facing)
+                let through = v.far_too || m.at[i].y < v.far_below
+                if through { facing = std.f32.abs(facing) }
+                let much = shapes.ramp(v.square, v.square + (1.0 - v.square) * 0.55, facing)
                 if much <= 0.0 { continue }
                 let q = page.see(k, m.at[i])
                 if q.x < 6.0 || q.y < 6.0 || q.x > page.w.to_f32() - 7.0 || q.y > page.h.to_f32() - 7.0 { continue }
-                if !v.far_too && near[(q.y + 0.5).to_u64() * page.w + (q.x + 0.5).to_u64()] > q.z + slack { continue }
+                if !through && near[(q.y + 0.5).to_u64() * page.w + (q.x + 0.5).to_u64()] > q.z + slack { continue }
                 if !f.clear(q.x, q.y) || !f.clear(q.x - 4.0, q.y) || !f.clear(q.x + 4.0, q.y) || !f.clear(q.x, q.y - 4.0) || !f.clear(q.x, q.y + 4.0) { continue }
                 if v.soft > 0.0 {
                     let (a, b) = (m.at[i].sub(v.from), v.to.sub(m.at[i]))
@@ -227,7 +230,7 @@ pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.
                 for a in 0..3u64 {
                     let old = at(before[a], w, h, q.x / 4.0 - 0.5, q.y / 4.0 - 0.5)
                     let now = at(after[a], w, h, q.x / 4.0 - 0.5, q.y / 4.0 - 0.5)
-                    if old > 0.0005 && now > 0.0005 { tone[a] = std.f32.clamp(old / now, 0.5, 2.0) }
+                    if old > 0.0005 && now > 0.0005 { tone[a] = 1.0 + (std.f32.clamp(old / now, 0.5, 2.0) - 1.0) * v.keep }
                 }
                 let round = math.Vec3.ZERO
                 for a in 0..8u64 {

@@ -1,8 +1,9 @@
-/// close photo BODY.glb FOLDER
-/// close lay BODY.glb FOLDER OUT.glb [press=0..1]
+/// close photo BODY.glb FOLDER [whole]
+/// close lay BODY.glb FOLDER OUT.glb [whole] [press=0..1] [fine=1..2]
 ///
 /// photo: writes NAME-photo.png of the painted body that spin made: front, back, left, right, arm-left, arm-right. order.sh has them drawn again as NAME.png.
 /// lay: lays on whatever NAME.png is there and says how well each fits. The skin gets twice as fine where it is laid, and folds and seams are pressed into it.
+/// whole: for a body whose head, hands and feet have no sheets of their own, such as a machine: front, back, left, right, above and arms, each with all of it. fine=2 splits the skin twice, for drawings with more than 4 dots to the centimetre.
 /// Eyes and other pieces go through as they are.
 namespace close
 
@@ -25,13 +26,20 @@ priv fn piece(m: model.Model, p: model.Part) -> shapes.Extra {
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let a = std.os.args()
-        let photo = a.len() == 3 && a[0] == "photo"
+        let photo = a.len() >= 3 && a[0] == "photo"
         if !photo && !(a.len() >= 4 && a[0] == "lay") {
-            std.sys.Stdio.eprintln("close photo BODY.glb FOLDER   or   close lay BODY.glb FOLDER OUT.glb [press=0..1]")
+            std.sys.Stdio.eprintln("close photo BODY.glb FOLDER [whole]   or   close lay BODY.glb FOLDER OUT.glb [whole] [press=0..1] [fine=1..2]")
             return 1
         }
         let press: f32 = 1.0
-        if a.len() > 4 && a[4].starts_with("press=") { press = std.num.parse_f64(a[4].split("=")[1])?.to_f32() }
+        let whole = false
+        let times: u64 = 1
+        let words: u64 = if photo { 3 } else { 4 }
+        for w in a[words..] {
+            if w.starts_with("press=") { press = std.num.parse_f64(w.split("=")[1])?.to_f32() }
+            if w == "whole" { whole = true }
+            if w == "fine=2" { times = 2 }
+        }
         let m = model.read(std.sys.Fs.read(a[1])?)?
         let extras: Vec<shapes.Extra> = []
         let n = m.parts.len()
@@ -42,7 +50,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
         if n >= extras.len() { fail model.Bad { why: "no piece called body: this wants the body.glb that spin made" } }
         let f = frame(extras[n].at)
         std.sys.Stdio.eprintln("crown ${f.tall} m, neck ${f.neck}, arms from ${f.armpit} to ${f.wrist}")
-        let all = pages(f)
+        let all = if whole { whole_pages(f) } else { pages(f) }
         let skin = shapes.Mesh { at: extras[n].at.clone(), tri: extras[n].tri.clone() }
         if photo {
             for page in all { std.sys.Fs.write("${a[2]}/${page.name}-photo.png", image.png_encode(spin.photograph(skin, extras[n].tint, page))?)? }
@@ -57,12 +65,17 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
         }
         if !some { fail model.Bad { why: "no drawing in ${a[2]}" } }
         // twice as fine where the drawings lie. The same split for places, colours and ways
-        let mark = [q.y > f.tall * 0.08 && q.y < f.neck + f.tall * 0.02 && q.x.abs() < (if f.wrist > 0.0 { f.wrist } else { 1.0e9 }) + f.tall * 0.02 for q in skin.at]
-        let old = skin.tri.clone()
-        let tint = spin.finer(shapes.Mesh { at: extras[n].tint.clone(), tri: old.clone() }, mark.clone()).at.clone()
-        let ways = [q.normalize_or_zero() for q in spin.finer(shapes.Mesh { at: extras[n].face.clone(), tri: old }, mark.clone()).at]
-        skin = spin.finer(skin, mark)
-        let broad = spin.broadly(shapes.Mesh { at: skin.at.clone(), tri: skin.tri.clone() }, ways, 150)
+        let tint = extras[n].tint.clone()
+        let ways = extras[n].face.clone()
+        for _go in 0..times {
+            let mark = [whole || (q.y > f.tall * 0.08 && q.y < f.neck + f.tall * 0.02 && q.x.abs() < (if f.wrist > 0.0 { f.wrist } else { 1.0e9 }) + f.tall * 0.02) for q in skin.at]
+            let old = skin.tri.clone()
+            tint = spin.finer(shapes.Mesh { at: move tint, tri: old.clone() }, mark.clone()).at.clone()
+            ways = spin.finer(shapes.Mesh { at: move ways, tri: old }, mark.clone()).at.clone()
+            skin = spin.finer(skin, mark)
+        }
+        ways = [q.normalize_or_zero() for q in ways]
+        let broad = spin.broadly(shapes.Mesh { at: skin.at.clone(), tri: skin.tri.clone() }, ways, 150 * times * times)
         for k in 0..all.len() {
             if !there[k] { continue }
             let p = image.decode(std.sys.Fs.read("${a[2]}/${all[k].name}.png")?, image.Caps.default())?
