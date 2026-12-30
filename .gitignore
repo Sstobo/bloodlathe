@@ -1,3 +1,4 @@
 out/
+!stage/out/
 target/
 .env.local

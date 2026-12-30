@@ -28,7 +28,7 @@ git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe example      # builds a small wooden chest, to see that all works
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character. The result is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character. When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 
