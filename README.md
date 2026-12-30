@@ -6,9 +6,15 @@
 
 <p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
 
+<p align="center"><a href="film.mp4"><img src="film.webp" width="640" alt="Characters fall over, a hive queen crawls, a lava giant and a pirate ship turn. Click for the whole film, one minute with sound"></a></p>
+
+<p align="center"><a href="film.mp4">▶ Watch the film</a> (1 minute, with sound)</p>
+
 ## Get started
 
-Give your coding agent a picture of your character and paste this:
+**We suggest [Codex](https://openai.com/codex/).** With the ChatGPT app on a Mac it also makes the drawings, on your ChatGPT plan. **Claude Code or another agent?** Just ask it to set Bloodlathe up for you.
+
+Either way, give it a picture of your character and paste this:
 
 ```text
 Set up Bloodlathe from https://github.com/Sstobo/bloodlathe, read its AGENTS.md, and turn this picture into a 3D character.
@@ -51,7 +57,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 
 | | |
 |---|---|
-| **A coding agent** | One that can run commands and look at pictures, such as Claude Code or Codex. It answers questions about your picture and judges the results |
+| **A coding agent** | Codex is our suggestion. Claude Code or any other that can run commands and look at pictures works too. It answers questions about your picture and judges the results |
 | **An image maker** | One that takes your picture as a reference and follows long instructions. About 8 pictures for a character. [What it must be able to do](docs/drawings.md#which-image-maker) |
 | **A computer** | Linux, or a Mac with Apple silicon |
 | **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. `setup` installs the rest |
