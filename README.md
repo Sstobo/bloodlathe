@@ -6,9 +6,6 @@
 
 <p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
 
-> [!WARNING]
-> Bloodlathe is early and will change. Characters come from one command. The vehicles and buildings above still took [some extra code each](docs/props.md).
-
 ## Get started
 
 Give your coding agent a picture of your character and paste this:
