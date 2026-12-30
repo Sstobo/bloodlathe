@@ -46,9 +46,10 @@ pub struct Material { pub name: str, pub colour: [f32; 4], pub rough: f32, pub m
 pub struct Track { pub bone: u64, pub turns: Vec<math.Quat>, pub places: Vec<math.Vec3>, pub times: Vec<f32> }
 pub struct Move { pub name: str, pub seconds: f32, pub loops: bool, pub hit: f32, pub tracks: Vec<Track> }
 
+/// attack: what it can strike with, for a brain that makes it fight: attack.blood. Whoever has none simply has none.
 /// worn: clothes and long hair that move by themselves (engine/physics/cloth). Kept apart from `parts`, so that whoever measures or weighs a body, or lays it on
 /// the ground, finds only the body. In the file they are parts like the others, told by their names: cloth-, lining- and hair-.
-pub struct Model { pub bones: Vec<Bone>, pub parts: Vec<Part>, pub materials: Vec<Material>, pub pictures: Vec<Vec<u8>>, pub moves: Vec<Move>, pub worn: Vec<Part> = [] }
+pub struct Model { pub bones: Vec<Bone>, pub parts: Vec<Part>, pub materials: Vec<Material>, pub pictures: Vec<Vec<u8>>, pub moves: Vec<Move>, pub worn: Vec<Part> = [], pub attack: Option<Attack> = .None }
 pub fn loose(name: str) -> bool { name.starts_with("cloth-") || name.starts_with("lining-") || name.starts_with("hair-") }
 
 pub fn Model.bone(m: Model, name: str) -> Option<u64> { m.bones.find_index { b => b.name == name } }
@@ -294,7 +295,7 @@ pub fn read(file: [u8]) -> Model fails { Bad } {
             }
         }
     }
-    Model { bones: move bones, parts: move parts, materials: move stuff, pictures: pictures_of(j, bin)?, moves: moves_of(j, bin, bone_of)?, worn: move worn }
+    Model { bones: move bones, parts: move parts, materials: move stuff, pictures: pictures_of(j, bin)?, moves: moves_of(j, bin, bone_of)?, worn: move worn, attack: strikes(j)? }
 }
 
 priv fn materials_of(j: std.json.Value) -> Vec<Material> fails { Bad } {

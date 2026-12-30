@@ -27,7 +27,7 @@ git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe setup
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. The file itself is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 

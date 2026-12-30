@@ -14,7 +14,7 @@ const COMMON = shape => ({
 const EVERY = 'For a painter who draws this part alone and sees the same picture: shape, proportions, surface, colours from top to bottom, small things on it.'
 export const FORMS = {
   beast: group('A body on four legs with one or many long necks', { ...COMMON('beast'),
-    tall: number('How high the back stands, in metres, necks not counted'), kilos: number('Weight in kilos that fits'), necks: number('How many necks, 1 to 9'),
+    tall: number('How high the back stands, in metres, necks not counted'), kilos: number('Weight in kilos that fits'), necks: number('How many necks, 1 to 9'), does: one('What its heads do in a fight. bite and spit for one that breathes fire or spits venom', 'bite', 'bite and spit', 'spit'),
     trunk: text(`${EVERY} The body with its four legs, without necks, heads and tail. Say how thick the legs are, and how many toes and what claws the feet have. No wings: they can't be made yet`),
     head: text(`${EVERY} One head: skull, snout, brows, nostrils, jaw, the inside of the mouth, the tongue. Nothing about teeth or eyes. End with "No fin and no crest on it." if they belong to the neck`),
     neck: text(`${EVERY} One neck. Begin with how many times as long as thick it is, "About eight times as long as it is thick.". Back, sides and underside. End with "NO FIN on it." if there is one`),
@@ -41,7 +41,7 @@ export function written(a, { sha, line }) {
   if (a.shape == 'beast') {
     const necks = Math.round(a.necks); if (!(necks > 0 && necks < 10) || !(a.tall > 0)) throw Error('A beast has 1 to 9 necks and a height');
     const parts = Object.fromEntries(['trunk', 'head', 'neck', 'tail', 'fin'].filter(n => a[n].trim()).map(n => [n, dot(a[n]) + (n == 'trunk' ? off : '') + plain]));
-    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, sheets: { who: a.who, beast: parts, ...back } }, eyes: { iris: rgb(a.eyes.iris), white: rgb(a.eyes.white), iris_size: a.eyes.pupil == 'slit' ? 38 : 26, pupil_size: a.eyes.pupil == 'slit' ? 13 : 11, red: .2, ...(a.eyes.pupil == 'slit' ? { slit: true } : {}) } };
+    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: parts, ...back } }, eyes: { iris: rgb(a.eyes.iris), white: rgb(a.eyes.white), iris_size: a.eyes.pupil == 'slit' ? 38 : 26, pupil_size: a.eyes.pupil == 'slit' ? 13 : 11, red: .2, ...(a.eyes.pupil == 'slit' ? { slit: true } : {}) } };
   }
   const many = Math.round(a.many); if (!(many > 3 && many < 21)) throw Error('A chain has 4 to 20 segments'); if (!(a.knee > .1 && a.ankle > a.knee + .1 && a.ankle < .95)) throw Error('The knee has to be above the ankle, both between 0 and 1');
   const of = `of ${a.who} of the attached picture`, pieces = {

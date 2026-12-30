@@ -78,7 +78,7 @@ Exit code 0 is good. 2 means a check found something wrong: read the lines that 
 
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for a beast or chain. `./bloodlathe show NAME` opens it again.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for a beast or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again.
 
 ## 6. Look, and make it better
 

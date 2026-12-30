@@ -1,7 +1,7 @@
 #!/bin/sh
 # From the drawings of a beast on four legs with one or many long necks to the finished thing: painted, on its own bones, its necks and tail moved by the physics of the white serpent. In the cloud or on the Mac, under 3 minutes, nearly all of it `spin`.
 #   studio/bloodlathe/beast.sh NAME [look] [spin] [dress] [light] [join] [check]      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
-# Reads studio/creatures/NAME/: brief.json ("tall": how high the back stands, in metres, necks not counted; "necks": how many) and source/ with trunk, head, neck, tail, their -normal twins and fin (which may be missing), as skill/scripts/sheets.mjs orders them; source/eyes.json.
+# Reads studio/creatures/NAME/: brief.json ("tall": how high the back stands, in metres, necks not counted; "necks": how many; "attack", if its heads do more than bite: kit/strikes.blood) and source/ with trunk, head, neck, tail, their -normal twins and fin (which may be missing), as skill/scripts/sheets.mjs orders them; source/eyes.json.
 # Every part is drawn and shaped once and used as often as the beast has it: five heads cost their triangles, not five pictures. Where the necks grow, where the knees and the hinge of the jaw are, it reads from the shapes (kit/plan.blood, kit/head.blood).
 # Writes into out/beast/NAME/: NAME.glb, seen.txt with what the check of its moves saw, times.txt with how long each step took. Ends with 2 if something there isn't good.
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
@@ -11,6 +11,8 @@ tall=$(of tall); necks=$(of necks); [ -n "$tall" ] && [ -n "$necks" ] || { echo 
 for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
+fight=testing/limbs/heads
+[ -x out/fight ] && [ -z "$(find testing/limbs/*.blood $fight engine/play/moves engine/model -name '*.blood' -newer out/fight | head -1)" ] || tools/turn blood build $fight/try -o out/fight
 good=0
 for step in ${*:-spin dress light join check}; do from=$(date +%s); case $step in
 look|spin)
@@ -32,8 +34,10 @@ light)
   out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:2200:1024 eye-left:eye=eye-left:60:128 eye-right:eye=eye-right:60:128 > "$o/light-head.log" 2>&1 & b=$!
   wait $a || { tail -5 "$o/light-trunk.log" >&2; exit 1; }; wait $b || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
 # skin for a body, a neck, a tail and a head: half as much again in pictures as a man may have
-join) out/kit join "$o" "$necks" "$o/full.glb"; out/arms lean "$o/full.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" triangles=33000 kilobytes=8000 graphics=75 || good=2 ;;
-check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
+join) out/kit join "$o" "$necks" "$o/full.glb" "$me/brief.json"; out/arms lean "$o/full.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" triangles=33000 kilobytes=8000 graphics=75 || good=2 ;;
+check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2
+  # and what it says about its attacks is tried: half a minute with the brain that every such beast fights by
+  out/fight "$o/$name.glb" >> "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
 exit "$good"

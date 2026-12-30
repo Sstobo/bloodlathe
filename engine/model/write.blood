@@ -152,8 +152,9 @@ pub fn Model.write(m: Model) -> Vec<u8> fails { Bad } {
         moves.push("{\"name\":\"${v.name}\",\"extras\":{\"loop\":${v.loops},\"hit\":${v.hit}},\"channels\":[${commas(ways)}],\"samplers\":[${commas(runs)}]}")
     }
     let dance = if moves.is_empty() { "" } else { ",\"animations\":[${commas(moves)}]" }
+    let fights = if m.attack is .Some(a) { ",\"extras\":{\"attack\":${a.told()}}" } else { "" }
     let size = o.bin.len()
-    let json = "{\"asset\":{\"version\":\"2.0\",\"generator\":\"made in Blood\"},\"scene\":0,\"scenes\":[{\"nodes\":[${commas(top)}]}],\"nodes\":[${commas(nodes)}],\"meshes\":[${commas(meshes)}]$skins,\"materials\":[${commas(stuff)}]$paint$dance,\"accessors\":[${commas(o.lists)}],\"bufferViews\":[${commas(o.views)}],\"buffers\":[{\"byteLength\":$size}]}"
+    let json = "{\"asset\":{\"version\":\"2.0\",\"generator\":\"made in Blood\"},\"scene\":0,\"scenes\":[{\"nodes\":[${commas(top)}]$fights}],\"nodes\":[${commas(nodes)}],\"meshes\":[${commas(meshes)}]$skins,\"materials\":[${commas(stuff)}]$paint$dance,\"accessors\":[${commas(o.lists)}],\"bufferViews\":[${commas(o.views)}],\"buffers\":[{\"byteLength\":$size}]}"
     while json.len() % 4 != 0 { json.push(" ") }
     let out = std.bytes.Bytes.with_capacity(size + json.len() + 28)
     out.push_u32_le(0x46546c67)

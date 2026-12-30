@@ -18,6 +18,35 @@ A hydra, or anything on four legs with 1 to 9 long necks.
 
 `"necks"` and `"tall"`, the height of the back in metres, are in `studio/creatures/NAME/brief.json`.
 
+### It knows how to fight
+
+Every beast's `.glb` says what it can strike with, so one brain can make any of them fight, with no recorded attacks and no code of its own. Each head picks the nearest prey that no other head has taken, rears back, strikes and draws back, and its neck bends to wherever the head goes.
+
+Bones say most of it. They are always called the same: `Neck1_0`, `Neck1_1` and on to `Head1` and `Jaw1`, the same for every other neck, `Tail0` and on, and `FrontLeft`, `FrontRight`, `BackLeft` and `BackRight`, each with `Thigh`, `Shin` and `Foot`. What bones can't say stands in the file's scene, under `extras.attack`:
+
+```json
+{ "kilos": 9000, "parts": [
+  { "from": "Neck1_0", "to": "Head1", "jaw": "Jaw1", "gape": 0.8, "kilos": 146, "does": ["bite", "spit"] }
+] }
+```
+
+| | |
+|---|---|
+| `kilos` | The weight of the whole beast, and in each part the weight of that part |
+| `from`, `to` | The first and the last bone of a part that strikes |
+| `jaw`, `gape` | The bone that opens, and how much farther than in the file, in radians. Left out where there is no jaw |
+| `does` | One or more of `bite`, `spit`, `sting`, `grab`, `whip` |
+
+You don't write any of this. It is worked out from the shape and the brief, and every head bites unless you say otherwise. To change it, put only what is different into `brief.json`, then run `./bloodlathe build NAME join check`:
+
+```json
+"attack": { "parts": [ { "does": ["bite", "spit"] }, { "from": "Neck2_0", "kilos": 200 } ] }
+```
+
+A part without `from` goes for all heads. The build says NOT GOOD if a bone or a value is missing. Then it lets the beast fight for half a minute, without a picture, and says NOT GOOD if a head never strikes or the beast can't keep on its feet.
+
+The brain is [`testing/limbs/heads`](../testing/limbs/heads), written in Blood. It draws nothing, so any game can use it: give it the prey, step it, and read where every bone is and who was bitten. So far it uses necks with heads. The format has room for tails, tentacles and claws. A model without `attack` loads and fights with guessed weights.
+
 ## `chain`: a long body of segments
 
 A centipede of shell or steel, with 4 to 20 segments.

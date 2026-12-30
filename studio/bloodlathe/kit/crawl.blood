@@ -25,6 +25,8 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
     let up = c.stands()
     let out = model.Move { name: a.name.clone(), seconds: a.seconds, loops: a.loops, hit: a.hit, tracks: [] }
     for i in 0..m.bones.len() { out.tracks.push(model.Track { bone: i, turns: [], places: [], times: [] }) }
+    // a track in a file holds turns or places, never both: the segments are moved too, so they have one of each
+    for i in 0..c.many { out.tracks.push(model.Track { bone: i, turns: [], places: [], times: [] }) }
     let walks = a.name == "Walk" || a.name == "Charge"
     let fast = a.name == "Charge"
     // the shortest legs say how long a step may be, for all go over the same ground
@@ -58,7 +60,7 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
             let on_ = b.up ?? 0
             face[i] = face[on_].mul(b.rest.turn).normalize_or_identity()
             place[i] = place[on_].add(face[on_].mul_vec3(b.rest.at))
-            if b.name == "Skull" { face[i] = face[i].mul(math.Quat.from_rotation_y(0.10 * wave(u + 0.6))).mul(math.Quat.from_rotation_x(0.05 * wave(2.0 * u) - 0.25 * back + 0.20 * lunge)).normalize_or_identity() }
+            if b.name == "Skull" { face[i] = face[i].mul(math.Quat.from_rotation_y(0.10 * wave(u + 0.6))).mul(math.Quat.from_rotation_x(0.05 * wave(2.0 * u) - 0.25 * back + 0.04 * lunge)).normalize_or_identity() }
             if b.name == "ClawL" || b.name == "ClawR" {
                 let side = if b.name == "ClawL" { 1.0f32 } else { -1.0 }
                 face[i] = math.Quat.from_rotation_y(side * (0.07 * wave(2.0 * u) + 0.55 * back - 0.30 * lunge)).mul(face[i]).normalize_or_identity()
@@ -85,8 +87,10 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
             let own = if m.bones[i].up is .Some(p) { face[p].conjugate().mul(face[i]) } else { face[i] }
             out.tracks[i].times.push(t)
             out.tracks[i].turns.push(own.normalize_or_identity())
-            // only the segments are moved, not just turned
-            if i < c.many { out.tracks[i].places.push(if m.bones[i].up is .Some(p) { face[p].conjugate().mul_vec3(place[i].sub(place[p])) } else { place[i] }) }
+            if i < c.many {
+                out.tracks[m.bones.len() + i].times.push(t)
+                out.tracks[m.bones.len() + i].places.push(if m.bones[i].up is .Some(p) { face[p].conjugate().mul_vec3(place[i].sub(place[p])) } else { place[i] })
+            }
         }
     }
     move out
