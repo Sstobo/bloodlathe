@@ -5,6 +5,7 @@
 #   orders them; source/eyes.json and gear.json if they are there; moves.txt, the names of moves from library/parts/humanoid/moves.json, one a line, else a few everyday ones; joints.json, only those joints that `stand` can't find by itself.
 #   source/wear.json: a robe of real cloth and long hair, both live in the game (wear/main.blood says what stands in it). `wear` sews them on, tries them in every move (worn.txt) and keeps the figure without them as NAME-bare.glb.
 #   source/fit.json: what goes on last, hard and heavy: a glass globe with water in it round the head, things drawn by themselves on the back or in the hand (loose/fit.blood). `fit` shapes each from source/THING.png and its twin and keeps the figure without them as NAME-unfit.glb.
+#   "wings" in brief.json, "bat" or "feathers": it gets a pair of wings of its own size and the moves to fly with, after everything else (wings.sh).
 #   character.json: who it is and how it moves (docs/movement.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
 #   close/: the painted body drawn again in fine detail, from the photographs `sharp.sh NAME photo` takes. `close` lays it on, and the finished model gets a sheet of 4096 for it. Without them it is skipped, and cloth and metal stay blurred.
 # Writes into out/figure/NAME/: body.glb and report.txt, heavy.glb with the gear on, NAME.glb and NAME-full.glb, and seen.txt with what the check of its moves and falls saw. It ends with 2 if something there isn't good. Each step says how long it took: times.txt.
@@ -31,6 +32,9 @@ eyes_full="eye-left:eye=eye-left:3000:512 eye-right:eye=eye-right:3000:512" eyes
 case $options in *--no-eyes*) eyes_full= eyes_game= eyes_on= ;; esac
 plates=; gear=; [ ! -f "$me/gear.json" ] || gear=$me/gear.json
 good=0
+# wings come last: every step before them works on the body without
+unwing() { for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv "$o/$n-wingless.glb" "$o/$n.glb"; done; }
+[ "${1:-}" = look ] || unwing
 # drawn again in fine detail? Then the sheet has to be large enough to hold it
 side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=10000 graphics=130'; }
 for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); case $step in
@@ -50,7 +54,7 @@ look|spin)
   tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; exit 1; }
   rm -f "$o/body-drawn.glb"
   # eight sides that fit no common shape give toes like spikes: said here, at the first step
-  awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>5){print n": its sides don\047t fit one shape, "$1" % left over, at most 5   NOT GOOD: order the sheet again";b=1}} END{exit b}' "$o/report.txt" || good=2
+  awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>7){print n": its sides don\047t fit one shape, "$1" % left over, at most 7   NOT GOOD: order the sheet again";b=1}} END{exit b}' "$o/report.txt" || good=2
   grep "a hand is" "$o/report.txt" || true; tail -3 "$o/report.txt" ;;
 close)
   [ $side = 4096 ] || { echo "not drawn again in fine detail yet: studio/bloodlathe/sharp.sh $name"; continue; }
@@ -157,5 +161,6 @@ fit)
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
 # what it carries, looked at on the finished figure: gear-seen.png
 if [ -f "$o/$name.glb" ] && { [ -n "$gear" ] || [ -f "$me/source/fit.json" ]; }; then out/loose seen "$o/$name.glb" "$o/gear-seen.png" || good=2; fi
+if [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi
 ls -la "$o/$name.glb" "$o/$name-full.glb" 2>/dev/null || true
 exit $good

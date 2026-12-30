@@ -98,3 +98,31 @@ test "white centre refinement leaves occlusions untouched" {
     assert marks.frames[0].pins[0][0]==12.0 && marks.frames[0].pins[0][1]==35.0
     assert marks.frames[0].pins[0][2]== -10.0 && marks.frames[0].pins[0][3]==15.0
 }
+
+test "a lying piece turns, takes the view it asks for, and one that nothing holds is named" {
+    let bar = Stock { name:"axle", swatch:3, colour:[1.0,1.0,1.0], depth:[], rows:[[0.0,2.0,0.0,0.1,0.1],[0.0,-1.0,0.0,0.1,0.1]], turn:[0.0,0.0,-90.0], paint:"side" }
+    assert valid(bar)
+    let e = piece(bar,16)
+    turned(mut e,bar)
+    let (lo,hi) = (e.at[0],e.at[0])
+    for p in e.at { lo = lo.min(p); hi = hi.max(p) }
+    assert (hi.x-2.0).abs()<0.001 && (lo.x+1.0).abs()<0.001 && hi.y<0.11
+    bar.paint = "below"
+    assert !valid(bar)
+    let lamp = Stock { name:"lamp", swatch:0, colour:[1.0,1.0,1.0], depth:[], rows:[[0.0,3.0,0.0,0.1,0.1],[0.0,2.0,0.0,0.1,0.1]] }
+    let all: Vec<shapes.Extra> = [piece(bar,16),piece(lamp,16)]
+    turned(mut all[0],bar)
+    assert adrift(all).len()==1
+    lamp.rows[1][1] = 0.05
+    all[1] = piece(lamp,16)
+    assert adrift(all).is_empty()
+}
+
+test "a drawn view is found where it stands, at its own size" {
+    let m = panel_mesh([[-1.0,0.0],[1.0,0.0],[1.0,0.5],[0.0,1.2],[-1.0,1.0]],-0.3,0.3)
+    let truth = Frame { x:141.0,y:210.0,s:80.0 }
+    let s = shown(m,0,truth,256,256)
+    let v = View { w:256,h:256,d:distances([if n>EMPTY { 1.0f32 } else { 0.0f32 } for n in s.near],256,256),light:[] }
+    let f = placed_in(m,0,v,0.0)
+    assert (f.x-truth.x).abs()<1.5 && (f.y-truth.y).abs()<1.5 && (f.s-truth.s).abs()<1.0
+}

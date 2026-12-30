@@ -39,6 +39,7 @@ flowchart TB
 | `move` | Works out a stand and a walk from the character's weight, then tests every move | `seen.txt` |
 | `wear` | Robes and long hair, if there are any | `worn.txt` |
 | `fit` | Glass helmets, packs and tools, if there are any | `gear-seen.png` |
+| wings | Last of all, if `brief.json` has `"wings"`. [What they are](creatures.md#wings) | `wings.txt` |
 
 `NAME.glb` is for games: at most 33,000 triangles and 6 MB, or 36,000 and 7 MB with a pack or tools. `NAME-full.glb` has about four times the detail.
 

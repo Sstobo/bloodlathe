@@ -7,7 +7,7 @@
 ///   and eyes-close.png, the eyes from close by: look at that one first.
 ///   Eyes are drawn as empty sockets of flat magenta #FF00FF, on the head sheet, or on the body's where there is no head sheet. Each gets a ball
 ///   of its own, eye-left and eye-right, as eyes.json says. A sheet without sockets is refused, for its eyes would be painted on the skin.
-///   --look       only looks at the drawings, in seconds: which share of each sheet's sides fit no common shape, and which side spoils it. Ends with 2 if a head, a hand or a foot has more than 5 % left over. Say the other words as for shaping.
+///   --look       only looks at the drawings, in seconds: which share of each sheet's sides fit no common shape, and which side spoils it. Ends with 2 if a head, a hand or a foot has more than 7 % left over. Say the other words as for shaping.
 ///   --no-eyes    this creature has none.
 ///   --hold 2     side 2 (1 to 8) of the body takes no part. The finished body is then measured against it.
 ///   --ordered    trust the ordered angles instead of working them out. Only to compare.
@@ -79,7 +79,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let a = std.os.args()
         if a.len() < 1 {
-            std.sys.Stdio.eprintln("spin FOLDER [--prop | --tall METRES] [--hold SIDE] [--ordered] [--straight] [--unturned | --square] [--hand 11] or spin FILE.glb --check-skin")
+            std.sys.Stdio.eprintln("spin FOLDER [--prop | --tall METRES] [--hold SIDE] [--ordered] [--straight] [--unturned | --square] [--hand 11] or spin FILE.glb --check-skin or spin prop.png --views")
             return 1
         }
         if a.len()==2 && a[1]=="--check-skin" {
@@ -91,7 +91,8 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             std.sys.Stdio.write_out("${m.parts.len()} textured parts, ${m.pictures.len()} embedded maps\n")?
             return 0
         }
-        if a.len()==2 && a[1]=="--prop" { return write_prop(a[0])? }
+        if a.len()==2 && a[1]=="--views" { return try_views(a[0]) catch { Unreadable { why } => { std.sys.Stdio.write_out("$why   NOT GOOD\n")?; 2u8 }, _ => ? } }
+        if a.len()==2 && a[1]=="--prop" { return write_prop(a[0]) catch { Unreadable { why } => { std.sys.Stdio.eprintln(why); 1u8 }, _ => ? } }
         let tall: f32 = 2.0
         let hand: f32 = 0.0
         let hold: u64 = 99
@@ -150,9 +151,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                 let line = "$name: ${share(g.after)} of its sides fit no common shape"
                 if !main && g.after > 0.05 {
                     let (k, left) = g.odd_one()
-                    line.push(", at most 5   NOT GOOD: order the sheet again")
+                    // the gold mech's head left 5.3 % and came out well, a bard's with 8.3 % did not
+                    let far = g.after > 0.07
+                    line.push(if far { ", at most 7   NOT GOOD: order the sheet again" } else { ", a little much. Go on, and order it again only if it looks wrong when built" })
                     if left < g.after * 0.6 { line.push(". Side ${k + 1} spoils it, without it ${share(left)} is left") }
-                    good = false
+                    if far { good = false }
                 }
                 std.sys.Stdio.write_out("$line\n")?
             }

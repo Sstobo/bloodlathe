@@ -18,5 +18,6 @@ Workspace {
         "studio/bloodlathe/spin",
         "studio/bloodlathe/wear",
         "studio/bloodlathe/weight",
+        "studio/bloodlathe/wings",
     ],
 }

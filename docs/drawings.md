@@ -59,7 +59,7 @@ Then measure them:
 ./bloodlathe check NAME
 ```
 
-It says how much of each sheet fits no common shape. Up to 5 % is fine. Above that it says NOT GOOD, and which side spoils it if one does.
+It says how much of each sheet fits no common shape. Up to 5 % is fine, and up to 7 % is worth building. Above that it says NOT GOOD, and which side spoils it if one does.
 
 ## When a drawing is wrong
 

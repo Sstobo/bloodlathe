@@ -31,10 +31,13 @@ Then you need a picture. If the user hasn't given you one, ask for it now.
 | `BODY` | For |
 |---|---|
 | | People, robots, monsters on two legs |
-| `beast` | Four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. No wings yet |
+| `beast` | Four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. With wings if you like |
 | `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
+| `prop` | A thing without bones: a car, a ship, a house, a chest. You measure it yourself from four drawings, so follow [Cars, ships, buildings](docs/props.md) in place of steps 3 to 7 |
 
-[More about creatures](docs/creatures.md). No wheels, wings or arms like tentacles yet: say so, and offer the nearest body.
+[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet: say so, and offer the nearest body.
+
+**Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
 **On a Mac with the ChatGPT app,** one command does steps 2 to 4. Run it in the background and show the drawings from `studio/creatures/NAME/source/` as they arrive. It shows the first build, then sharpens it. Then go on with step 7:
 

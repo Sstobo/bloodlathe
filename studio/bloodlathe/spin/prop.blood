@@ -1,13 +1,28 @@
 /// One measured piece of a rigid prop. A depth pair extrudes a front
 /// outline. An empty depth list uses the two radii measured at each level.
+/// turn: degrees about x, then y, then z, round the point `about`. paint: the view of prop.png that is laid on it.
 namespace spin
 
 @derive(std.Json)
-priv struct Stock { name: str, swatch: u64, colour: Vec<f32>, depth: Vec<f32>, rows: Vec<Vec<f32>> }
+priv struct Stock { name: str, swatch: u64, colour: Vec<f32>, depth: Vec<f32>, rows: Vec<Vec<f32>>, turn: Vec<f32> = [], about: Vec<f32> = [], paint: str = "" }
+
+/// views.json, only if prop.png isn't found well enough by itself: for each view, the column and row of the
+/// prop's origin in its quarter of the sheet, and dots to the metre.
+@derive(std.Json)
+priv struct Views { front: Vec<f32> = [], side: Vec<f32> = [], back: Vec<f32> = [], top: Vec<f32> = [], gilded: bool = false }
+
+priv fn turned(mut e: shapes.Extra, p: Stock) {
+    if p.turn.is_empty() { return }
+    let r = math.Quat.from_rotation_z(p.turn[2] * DEGREE).mul(math.Quat.from_rotation_y(p.turn[1] * DEGREE)).mul(math.Quat.from_rotation_x(p.turn[0] * DEGREE))
+    let about = if p.about.is_empty() { math.Vec3.ZERO } else { math.Vec3.new(p.about[0], p.about[1], p.about[2]) }
+    for i in 0..e.at.len() { e.at[i] = r.mul_vec3(e.at[i].sub(about)).add(about); e.face[i] = r.mul_vec3(e.face[i]) }
+}
 
 priv fn valid(p: Stock) -> bool {
     if p.swatch>=4 || p.name.is_empty() || p.colour.len()!=3 { return false }
     for c in p.colour { if c<0.0 || c>1.0 { return false } }
+    if !(p.turn.is_empty() || p.turn.len()==3) || !(p.about.is_empty() || p.about.len()==3) { return false }
+    if !p.paint.is_empty() && SIDES.find_index({ s => s==p.paint }) is .None { return false }
     if p.depth.is_empty() {
         if p.rows.len()<2 { return false }
         for i in 0..p.rows.len() {
@@ -89,24 +104,66 @@ priv fn piece(p: Stock, sides: u64) -> shapes.Extra {
     shapes.Extra { name:p.name.clone(),at:move m.at,tri:move m.tri,face:move face,tint:move tint,uv:move uv }
 }
 
-priv fn write_prop(dir: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, std.Malformed, image.Error, model.Bad } {
+priv fn write_prop(dir: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, std.Malformed, image.Error, model.Bad, Unreadable } {
     let parts = std.json.decode<Vec<Stock>>(std.sys.Fs.read_text("$dir/prop.json")?)?
     if parts.is_empty() { std.sys.Stdio.eprintln("prop.json needs a measured piece"); return 1 }
     for p in parts {
-        if !valid(p) { std.sys.Stdio.eprintln("Check ${p.name} in prop.json. Use descending oval rows or a counterclockwise convex panel and two depths, with a swatch from 0 to 3 and linear RGB."); return 1 }
+        if !valid(p) { std.sys.Stdio.eprintln("Check ${p.name} in prop.json. Use descending oval rows or a counterclockwise convex panel and two depths, with a swatch from 0 to 3 and linear RGB. turn and about take three numbers, paint is front, side, back or top."); return 1 }
     }
     let maps = surface_maps("$dir/surface.png",[0.91,0.89,0.81,0.68],[0.0,0.0,0.68,0.81])?
-    for (name,n) in [("prop-full",32u64),("prop",16)] {
-        let extra: Vec<shapes.Extra> = [piece(p,n) for p in parts]
-        let m = model.read(shapes.glb_with([],extra)?)?
+    let builds: Vec<Vec<shapes.Extra>> = []
+    for n in [32u64,16] { let all = [piece(p,n) for p in parts]; for i in 0..parts.len() { turned(mut all[i],parts[i]) }; builds.push(move all) }
+    for name in adrift(builds[0]) { std.sys.Stdio.write_out("$name touches nothing: it hangs in the air   NOT GOOD\n")? }
+    let painted = false
+    for p in parts { if !p.paint.is_empty() { painted = true } }
+    let sheet = "$dir/prop.png"
+    if std.sys.Fs.exists(sheet)? {
+        let p = image.decode(std.sys.Fs.read(sheet)?,image.Caps.default())?
+        let d = drawn(p)?
+        let known = if std.sys.Fs.exists("$dir/views.json")? { std.json.decode<Views>(std.sys.Fs.read_text("$dir/views.json")?)? } else { Views {} }
+        let game = together(builds[1])
+        let board = Board.new(d.w*3,d.h*4)
+        let frames: Vec<Frame> = Vec.filled(4,Frame { x:0.0,y:0.0,s:0.0 })
+        // the profile first: it is the longest, and gives the others their scale
+        for k in [1u64,0,2,3] {
+            let g: view Vec<f32> = if k==0 { known.front } else if k==1 { known.side } else if k==2 { known.back } else { known.top }
+            let f = if g.len()==3 { Frame { x:g[0],y:g[1],s:g[2] } } else { placed_in(game,k,d.views[k],frames[1].s) }
+            frames[k] = f
+            let now = shown(game,k,f,d.w,d.h)
+            board.drawing(0,k*d.h,d.views[k])
+            board.clay(d.w,k*d.h,now)
+            board.differs(d.w*2,k*d.h,now,d.views[k])
+            std.sys.Stdio.write_out("${SIDES[k]}: ${share(match_of(now,d.views[k]))} of the drawing and the prop agree, at [${tenth(f.x)}, ${tenth(f.y)}, ${tenth(f.s)}]${if match_of(now,d.views[k])<0.6 { "   NOT GOOD" } else { "" }}\n")?
+        }
+        std.sys.Fs.write("$dir/fit.png",board.file()?)?
+        if painted {
+            let cloth = image.decode(maps[0],image.Caps.default())?
+            let own = [plain_colour(cloth,k) for k in 0u64..4]
+            let spots: Vec<([u64;4],u64,[u8;3])> = []
+            for i in 0..parts.len() {
+                let .Some(side) = SIDES.find_index({ s => s==parts[i].paint }) else { continue }
+                spots.push((covers(builds[0][i],side,frames[side],d),side,own[parts[i].swatch]))
+                let f = frames[side]
+                for all in mut builds { for j in 0..all[i].at.len() {
+                    let q = seen(all[i].at[j],side)
+                    all[i].uv[j] = math.Vec2.new((0.5*(side%2).to_f32()+(f.x+q.x*f.s+0.5)/p.w.to_f32()).max(0.0).min(1.0),(0.5*(side/2).to_f32()+(f.y-q.y*f.s+0.5)/p.h.to_f32()).max(0.0).min(1.0))
+                } }
+            }
+            for m in sheet_maps(p,d,spots,known.gilded)? { maps.push(m.clone()) }
+        }
+    } else if painted { std.sys.Stdio.eprintln("A piece asks for paint, and $sheet is missing"); return 1 }
+    for (k,name) in [(0u64,"prop-full"),(1,"prop")] {
+        let m = model.read(shapes.glb_with([],builds[k])?)?
         m.pictures = maps.clone()
         for i in 0..parts.len() {
-            m.materials[i].picture = .Some(0)
-            m.materials[i].normal = .Some(1)
-            m.materials[i].surface = .Some(2)
+            let own = parts[i].paint.is_empty()
+            let at = if own { 0u64 } else { 3 }
+            m.materials[i].picture = .Some(at)
+            m.materials[i].normal = .Some(at+1)
+            m.materials[i].surface = .Some(at+2)
             m.materials[i].metal = 1.0
             m.materials[i].rough = 1.0
-            m.materials[i].bumps = 0.74
+            m.materials[i].bumps = if own { 0.74 } else { 0.38 }
         }
         let file = m.write()?
         check_skin(model.read(file)?)?
@@ -114,3 +171,5 @@ priv fn write_prop(dir: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { s
     }
     0
 }
+
+priv fn tenth(x: f32) -> f32 { (x*10.0).round()/10.0 }

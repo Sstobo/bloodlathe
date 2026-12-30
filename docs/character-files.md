@@ -22,6 +22,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `kilos` | Weight. Guessed from the height if it is missing |
 | `arms` | Whose ready-made hands. Required: `man`, `woman`, or `own` for hooves and paws |
 | `feet` | `man`, `woman` or `own`. Bare feet follow `arms` by themselves |
+| `wings` | `bat` or `feathers`, with `size=` and `colours=` behind it if you like. [More](creatures.md#wings) |
 | `hand_percent` | Wrist to fingertip in hundredths of the height. 11 for every person |
 | `kind` | `human`, `dwarf`, `goblin-big` and so on. The build then says which proportions are off |
 | `spin` | Words for the first step. `--straight --unturned` if it is missing |

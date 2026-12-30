@@ -4,7 +4,10 @@
 
 <p align="center"><b>AI game design in the <a href="https://github.com/anomalyco/blood">Blood</a> language.</b><br>One picture in, a walking 3D character or creature out, ready for your game. Built to be run by your coding agent.</p>
 
-<p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
+<p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a> · <a href="#coming-up">Coming up</a> · <a href="#changelog">Changelog</a></p>
+
+> [!IMPORTANT]
+> **This is an early trial and it changes fast.** Things will break, probably because I broke them. Fork it, split off your own branch and do whatever you want with it. If you need it to stay still, stay on a commit that works for you.
 
 <p align="center"><a href="film.mp4"><img src="film.webp" width="640" alt="Characters fall over, a hive queen crawls, a lava giant and a pirate ship turn. Click for the whole film, one minute with sound"></a></p>
 
@@ -29,7 +32,7 @@ git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe setup
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 
@@ -73,7 +76,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
-| [Creatures](docs/creatures.md) | Hydras, centipedes and other bodies that aren't a person's |
+| [Creatures](docs/creatures.md) | Hydras, centipedes, wings and other bodies that aren't a person's |
 | [Movement](docs/movement.md) | Ready-made moves, and a walk of its own |
 | [Props](docs/props.md) | Barrels, chests and other things without bones |
 | [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
@@ -91,6 +94,33 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [`engine/play/moves`](engine/play/moves) | Moves, necks, and a walk worked out from the body's weight |
 
 They draw nothing, and compile to native code or to WebAssembly for the browser. The models themselves are plain `.glb` files for any engine.
+
+## Coming up
+
+In this order, and it may change:
+
+1. **A quick first model.** Fewer drawings and a shorter build, so you see something soon. Sharpening it comes after, if you want it.
+2. **Checks that advise and don't stop you.** Today a drawing that doesn't fit can halt the build. `ANYWAY=1` before the command builds it regardless.
+3. **Extras as normal commands.** The captain and the minotaur with the lute in the picture at the top still needed some code of their own.
+4. **More of the working notes,** for your agent to read.
+5. **A studio for bodies on many legs,** in the browser.
+
+Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
+
+## Changelog
+
+Newest first.
+
+**30 December 2026**
+
+- **Wings** for any finished body, bat or feathered: `./bloodlathe wings NAME bat`
+- **Cars, ships and buildings** with a command of their own: `BODY` is `prop`
+- The check of the drawings is less strict and lets more of them through
+- `./bloodlathe sharpen`, for textures that stay sharp close up
+- Beasts know how to attack: what each head can do stands in the file
+- Hydras, long-necked beasts and centipedes
+- A finished model opens in the stage, a page in your browser
+- First version: one picture in, a walking 3D character out
 
 ## Issues and licence
 

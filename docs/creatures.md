@@ -70,3 +70,24 @@ Counts and sizes are in one line of `brief.json`, in heights of a segment:
 ```
 
 Change it, then `./bloodlathe build NAME join check` takes seconds. `ONLY="tail" ./bloodlathe build NAME spin` shapes only that piece again.
+
+## Wings
+
+For a person, a monster on two legs or a `beast`. Not for a `chain` yet.
+
+```sh
+./bloodlathe wings NAME bat
+./bloodlathe wings NAME feathers size=0.8 colours=#8a5a40,#2a1a14
+./bloodlathe wings NAME none
+```
+
+It takes seconds. The word goes into `brief.json` as `"wings": "bat"`, so every later build keeps them. The body without them stays beside it as `NAME-wingless.glb`.
+
+- **Nobody draws them.** `bat` is skin between an arm and three long fingers, for dragons, gargoyles and demons. `feathers` is 29 long feathers a wing under rows of small ones, for angels and birds.
+- **Size and place come from the body,** its skeleton and its back. `size=0.8` makes them smaller.
+- **Colours come from its skin.** `colours=` sets them: over the bones or on the small feathers first, then between the bones or on the long feathers.
+- **They are folded in every move it has,** and it gets two more: `Hover` and `Fly`. Both are loops. In the file it hangs just high enough that no wingtip meets the ground, and your game moves it from there.
+- **The beat isn't made up.** It is one beat of a flyer worked out by physics, whose wings push air and follow a measured bat.
+- **Bones:** `LeftWingArm`, `LeftWingFore`, then `LeftWingFinger1` to `3`, each with a `LeftWingTip1` to `3`, and `LeftWingFlank`. Or `LeftWingHand` and `LeftWingFeather1` to `12`, each for two or three long feathers. The same with `Right`.
+- **It is checked:** nothing goes through the ground, the loops close, the skin doesn't tear, and folded wings stay out of the body.
+- Weak spots: a pack on the back sits between the wings, long hair and robes don't make room for them, and the body doesn't take off or land by itself.
