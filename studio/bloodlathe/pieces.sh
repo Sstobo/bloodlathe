@@ -1,11 +1,12 @@
 #!/bin/sh
 # From the drawings of a long body of hard pieces (a centipede, a worm of steel) to the finished thing: every piece shaped and painted once, used as often as the body has it, each on a bone of its own. In the cloud or on the Mac.
 #   ONLY="tail tank" ... spins just those
-#   studio/bloodlathe/pieces.sh NAME [look] [spin] [light] [join] [check]      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
+#   studio/bloodlathe/pieces.sh NAME [look] [spin] [light] [join] [check], or NAME quick, a first model shaped more coarsely      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
 # Reads studio/creatures/NAME/: brief.json ("chain": sizes and counts, see kit/chain.blood) and source/ with segment, skull, leg and, where the beast has them, claw, tail, tank and pod, with or without their -normal twins, as skill/scripts/sheets.mjs orders them under "pieces".
 # Writes into out/beast/NAME/: a folder for each piece with body.glb and body-beside.png, NAME.glb, times.txt. seen.txt with what the check of its moves (kit/crawl.blood) saw. Ends with 2 if something there isn't good.
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
-name=${1:?which beast?}; shift; me=studio/creatures/$name; o=out/beast/$name; mkdir -p "$o"
+name=${1:?which beast?}; shift; quick=; [ "${1:-}" != quick ] || { quick=--quick; shift; }
+me=studio/creatures/$name; o=out/beast/$name; mkdir -p "$o"
 chain=$(sed -n 's/^ *"chain": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1)
 for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
@@ -19,11 +20,11 @@ good=0
 for step in ${*:-spin light join check}; do from=$(date +%s); case $step in
 look|spin)
   jobs=
-  for n in ${ONLY:-$all}; do mkdir -p "$o/$n"; cp "$me/source/$n.png" "$o/$n/body.png"; cp "$me/source/$n.png" "$o/$n/body-paint.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/$n/body-normal.png"
+  for n in ${ONLY:-$all}; do mkdir -p "$o/$n"; cp "$me/source/$n.png" "$o/$n/body.png"; cp "$me/source/$n.png" "$o/$n/body-paint.png"; rm -f "$o/$n/body-normal.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/$n/body-normal.png"
     # shellcheck disable=SC2046
     [ "$step" = spin ] || { echo "$n:"; out/spin "$o/$n" --look --no-eyes $(ways "$n") || good=2; continue; }
     # shellcheck disable=SC2046
-    out/spin "$o/$n" --tall 1 --no-eyes $(ways "$n") > "$o/$n/log" 2>&1 & jobs="$jobs $n:$!"
+    out/spin "$o/$n" --tall 1 $quick --no-eyes $(ways "$n") > "$o/$n/log" 2>&1 & jobs="$jobs $n:$!"
   done
   [ "$step" = spin ] || continue
   for j in $jobs; do wait "${j#*:}" || { echo "${j%:*}:"; tail -5 "$o/${j%:*}/log"; good=1; }; done; [ $good = 0 ] || exit 1 ;;

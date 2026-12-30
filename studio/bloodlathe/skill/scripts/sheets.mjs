@@ -4,6 +4,7 @@
 //   NAME: body head hand hand-right foot foot-right hat, and NAME-normal, the twin that gives the depth.
 //   A cloth's -back is ordered by its name, once its -front is there.
 //   all    = every sheet the brief tells of and every twin, all ordered at once: each waits only for the pictures it is drawn from. The head and foot then follow the master alone.
+//   quick  = only what a quick first model needs (figure.sh, beast.sh or pieces.sh NAME quick): twins for body and head alone, no feet, and a hand only if the ready-made one takes its paint from it: gloves, scales, fur.
 //   --push BRANCH: each picture goes to that branch on GitHub as it comes, so that building can begin somewhere else.
 //   bodies = body.   rest = head hand foot and what else the brief tells of.   twins = the -normal of every sheet that is there.
 // FOLDER holds brief.json and source/. A sheet that is there is not ordered again: move a bad one to source/old/ with its words, and run the line again.
@@ -65,7 +66,8 @@ const words = n => {
   stop(`The brief tells nothing of "${n}"`)
 }
 const sheets = beast ? Object.keys(beasts).filter(n => beast[n]) : ['body', 'head', 'hand', 'foot', 'hand-right', 'foot-right'].filter(n => n == 'body' && !brief.chain || s[n] && !(given && n.startsWith('foot'))).concat(Object.keys(pieces))
-const wanted = asked.flatMap(a => a == 'all' && s.prop ? ['prop', 'surface'] : a == 'all' ? [...sheets, ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...sheets.filter(n => n != 'fin' && !(brief.chain && /^(tank|pod)$/.test(n))).map(n => n + '-normal')] : a == 'bodies' ? ['body'] : a == 'rest' ? sheets.slice(1, sheets.length - Object.keys(pieces).length).concat(Object.keys(pieces), Object.keys(flats).map(n => n + '-front')) : a == 'twins' ? ['body', 'head', 'hand', 'foot', 'hand-right', 'foot-right', ...Object.keys(pieces)].filter(n => existsSync(file(n))).map(n => n + '-normal') : [a])
+const first = beast ? [...sheets, 'trunk-normal', 'head-normal'] : brief.chain ? sheets : [...sheets.filter(n => !/^(hand|foot)/.test(n) || n == 'hand' && / skin/.test(brief.arms)), ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...['body', 'head'].filter(n => sheets.includes(n)).map(n => n + '-normal')]
+const wanted = asked.flatMap(a => a == 'quick' && !s.prop ? first : (a == 'all' || a == 'quick') && s.prop ? ['prop', 'surface'] : a == 'all' ? [...sheets, ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...sheets.filter(n => n != 'fin' && !(brief.chain && /^(tank|pod)$/.test(n))).map(n => n + '-normal')] : a == 'bodies' ? ['body'] : a == 'rest' ? sheets.slice(1, sheets.length - Object.keys(pieces).length).concat(Object.keys(pieces), Object.keys(flats).map(n => n + '-front')) : a == 'twins' ? ['body', 'head', 'hand', 'foot', 'hand-right', 'foot-right', ...Object.keys(pieces)].filter(n => existsSync(file(n))).map(n => n + '-normal') : [a])
 // one push at a time; somebody else may have pushed in between
 let line = Promise.resolve()
 const push = n => line = line.then(() => { if (!branch) return

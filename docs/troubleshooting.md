@@ -6,8 +6,9 @@
 
 | It says | Do this |
 |---|---|
-| `NOT GOOD: order the sheet again` | The sides of that drawing don't fit one shape. [Order that one again](drawings.md#when-a-drawing-is-wrong). `ANYWAY=1 ./bloodlathe build NAME` goes on regardless |
-| `no empty eye sockets` | The eyes were drawn, or the magenta is not `#FF00FF`. Order the sheet again |
+| `NOT GOOD: drawn again it would come out better` | A remark, and the build goes on. The sides of that drawing don't fit one shape. If it shows in the model, [order that one again](drawings.md#when-a-drawing-is-wrong) |
+| `no empty eye sockets` | The eyes were drawn, or the magenta is not `#FF00FF`. The quick model keeps them painted on. `better` needs the sheet drawn again |
+| `its bones did not come` | You have the painted figure, but it can't move. The lines above say why, most often arms that aren't stretched out in `body.png` |
 | `Blood needs Clang 16 or newer` | Install it, or name it in `BLOOD_CC` |
 | `The picture has to be a PNG` | Convert it. On a Mac: `sips -s format png IN --out OUT.png` |
 | `has a brief already` | The name is taken. Use another, or remove `studio/creatures/NAME/` |
@@ -22,7 +23,8 @@
 | A stare | Too much white, or the opening is too tall. Set `wide` and `high` in [`eyes.json`](character-files.md#eyes) |
 | Two eyes in one socket | An eye was painted on. Order the sheet again with empty sockets |
 | A dark streak of brow on the temple | Try `"spin": "--straight --unturned --temples"`, and look at both sides afterwards |
-| Blurred clothes, sharp face | It is the first build. `./bloodlathe sharpen NAME`: [why, and how](drawings.md#sharp-cloth-hide-and-metal) |
+| Coarse hands, feet or folds | It is the quick first model. `./bloodlathe better NAME` |
+| Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal) |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
 | Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
 | Hands too small or too large | Set `hand_percent` in `brief.json` |

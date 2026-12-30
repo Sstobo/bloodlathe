@@ -1,6 +1,6 @@
 #!/bin/sh
 # The one way from a two-legged figure's drawings to a finished one: painted, on the human skeleton, walking by its own weight, and tried at falling. People and monsters alike. Runs on the Mac and in the cloud, about 6 minutes, 4 of them `spin`.
-#   studio/bloodlathe/figure.sh NAME [look] [spin] [close] [light] [stand] [arms] [move] [wear] [fit]      from anywhere; without steps, all of them. look: only measures the drawings, in seconds
+#   studio/bloodlathe/figure.sh NAME [look] [spin] [close] [light] [stand] [arms] [move] [wear] [fit], or NAME quick      from anywhere; without steps, all of them. look: only measures the drawings, in seconds
 # Reads studio/creatures/NAME/: brief.json ("tall" in metres; "kilos", else guessed from the height; "spin" if the body wants other words than --straight --unturned; "hand_percent": 11 for every human, the length of a hand in hundredths of the height; "feet": the same for bare feet, see arms/main.blood; "arms": "man", "woman" or "man broad=1.3", which ready-made forearm and hand it gets, see arms/main.blood, for a creature with hands "man broad=1.2 skin claws=3.5", then the hide of its drawn hand lies over the ready-made one and every finger gets a claw of so many centimetres; "own" only where a hand is nothing like a person's; "kind": "human" or another of studio/bloodlathe/parts/shares.json, to be told which proportions are off), source/ with body, head, hand, foot (and hand-right, foot-right) and their -normal twins, as scripts/sheets.mjs
 #   orders them; source/eyes.json and gear.json if they are there; moves.txt, the names of moves from library/parts/humanoid/moves.json, one a line, else a few everyday ones; joints.json, only those joints that `stand` can't find by itself.
 #   source/wear.json: a robe of real cloth and long hair, both live in the game (wear/main.blood says what stands in it). `wear` sews them on, tries them in every move (worn.txt) and keeps the figure without them as NAME-bare.glb.
@@ -9,9 +9,12 @@
 #   character.json: who it is and how it moves (docs/movement.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
 #   close/: the painted body drawn again in fine detail, from the photographs `sharp.sh NAME photo` takes. `close` lays it on, and the finished model gets a sheet of 4096 for it. Without them it is skipped, and cloth and metal stay blurred.
 # Writes into out/figure/NAME/: body.glb and report.txt, heavy.glb with the gear on, NAME.glb and NAME-full.glb, and seen.txt with what the check of its moves and falls saw. It ends with 2 if something there isn't good. Each step says how long it took: times.txt.
+# quick in place of the steps: a first model in about a minute, from body.png, head.png and their twins alone, with only the slim model and no long checks. It always leaves one, without bones if need be.
+# Nothing the checks say stops a build: a sheet that doesn't fit is said in a line and shaped all the same.
 # Where the face and the hands lie, and so where the triangles go, it reads from the model itself.
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
-name=${1:?which figure?}; shift; me=studio/creatures/$name; o=out/figure/$name; rig=library/parts/humanoid; mkdir -p "$o"
+name=${1:?which figure?}; shift; quick=; both="full game"; [ "${1:-}" != quick ] || { quick=1; both=game; shift; }
+me=studio/creatures/$name; o=out/figure/$name; rig=library/parts/humanoid; mkdir -p "$o"
 tall=$(sed -n 's/.*"tall": *\([0-9.]*\).*/\1/p' "$me/brief.json" | head -1); [ -n "$tall" ] || { echo "brief.json doesn't say how tall" >&2; exit 1; }
 for t in spin:spin weigh:weight perform-tool:perform light:light loose:loose arms:arms wear:wear; do
   [ -x "out/${t%%:*}" ] && [ -z "$(find "studio/bloodlathe/${t#*:}" studio/bloodlathe/shapes engine/play engine/model engine/physics/cloth -name '*.blood' -newer "out/${t%%:*}" | head -1)" ] || tools/turn blood build "studio/bloodlathe/${t#*:}" -o "out/${t%%:*}"
@@ -25,13 +28,16 @@ arms=$(sed -n 's/.*"arms": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -
 # Bare feet come ready-made as well. "feet": man or woman, else those of the arms if the brief says its feet are bare; own for boots and for feet that are nothing like a person's.
 feet=$(sed -n 's/^  "feet": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -n "$feet" ] || { feet=own; ! grep -q '"feet": *"bare"' "$me/brief.json" || [ "$arms" = own ] || feet=${arms%% *}; }
 # where the sleeves come later, as real cloth, the body may have none to look for, unless he wears a shirt under it: then the ready-made skin begins below the elbow
-case $arms in *" skin"*) arms="${arms%% skin*} skin=$me/source/hand.png${arms#* skin}" ;; esac
+case $arms in *" skin"*) by=" skin=$me/source/hand.png"; [ -z "$quick" ] || [ -f "$me/source/hand.png" ] || by=; arms="${arms%% skin*}$by${arms#* skin}" ;; esac
 case $arms in own|*cut=*) ;; *) [ ! -f "$me/source/wear.json" ] || ! grep -q '"robe"' "$me/source/wear.json" || arms="$arms bare=0.2" ;; esac
 # a closed helm or a mask: no eyes to slim or to hang on the head
 eyes_full="eye-left:eye=eye-left:3000:512 eye-right:eye=eye-right:3000:512" eyes_game="eye-left:eye=eye-left:400:256 eye-right:eye=eye-right:400:256" eyes_on="eye-left=Head eye-right=Head"
 case $options in *--no-eyes*) eyes_full= eyes_game= eyes_on= ;; esac
 plates=; gear=; [ ! -f "$me/gear.json" ] || gear=$me/gear.json
 good=0
+[ -z "$quick" ] || { options="$options --quick"; for n in "$name" "$name-full"; do rm -f "$o/$n.glb" "$o/$n-bare.glb" "$o/$n-unfit.glb" "$o/$n-wingless.glb"; done; rm -f "$o/game.glb"
+  # whatever goes wrong with the bones, the painted body is there to be seen
+  trap 'c=$?; [ $c != 1 ] || [ -f "$o/$name.glb" ] || [ ! -f "$o/game.glb" ] || { cp "$o/game.glb" "$o/$name.glb"; echo "It stands there painted, but its bones did not come: the lines above say why"; exit 2; }' EXIT; }
 # wings come last: every step before them works on the body without
 unwing() { for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv "$o/$n-wingless.glb" "$o/$n.glb"; done; }
 [ "${1:-}" = look ] || unwing
@@ -41,25 +47,28 @@ for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s)
 look|spin)
   for f in "$me"/source/body.png "$me"/source/head.png "$me"/source/hand.png "$me"/source/foot.png "$me"/source/hand-right.png "$me"/source/foot-right.png; do
     n=$(basename "$f" .png); rm -f "$o/$n.png" "$o/$n-paint.png" "$o/$n-normal.png"; [ -f "$f" ] || continue
+    # the quick one is shaped from the body and the head alone
+    [ -z "$quick" ] || case $n in body|head) ;; *) continue ;; esac
     # a foot that is taken off again needn't be shaped
     case $n in foot*) [ "$feet" = own ] || continue ;; hand*) case $arms in *skin=*) continue ;; esac ;; esac
     cp "$f" "$o/$n.png"; cp "$f" "$o/$n-paint.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/"
   done
   [ ! -f "$me/source/eyes.json" ] || cp "$me/source/eyes.json" "$o/"
-  # the drawings first, in seconds: a head whose sides don't fit one another costs four minutes and then has to be drawn again anyway
   # shellcheck disable=SC2086
-  out/spin "$o" --look $options || { [ -n "${ANYWAY:-}" ] || { [ "$step" = spin ] || exit 2; echo "nothing is shaped yet. Order that sheet again, or build it all the same with ANYWAY=1 before the command" >&2; exit 2; }; good=2; }
-  [ "$step" = spin ] || exit $good
+  if [ "$step" = look ]; then out/spin "$o" --look $options || good=2; exit $good; fi
   # shellcheck disable=SC2086
-  tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; exit 1; }
+  tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; [ -n "$quick" ] && [ -f "$o/head.png" ] || exit 1
+    echo "once more without the drawing of the head"; rm -f "$o"/head*.png; tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; exit 1; }; }
   rm -f "$o/body-drawn.glb"
   # eight sides that fit no common shape give toes like spikes: said here, at the first step
-  awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>7){print n": its sides don\047t fit one shape, "$1" % left over, at most 7   NOT GOOD: order the sheet again";b=1}} END{exit b}' "$o/report.txt" || good=2
+  awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>7){print n": its sides don\047t fit one shape, "$1" % left over, at most 7   NOT GOOD: drawn again it would come out better";b=1}} END{exit b}' "$o/report.txt" || good=2
   grep "a hand is" "$o/report.txt" || true; tail -3 "$o/report.txt" ;;
 close)
   [ $side = 4096 ] || { echo "not drawn again in fine detail yet: studio/bloodlathe/sharp.sh $name"; continue; }
   studio/bloodlathe/sharp.sh "$name" lay || { c=$?; [ $c = 2 ] || exit 1; good=2; } ;;
 light)
+  # drawn without sockets, so no eyes of its own
+  [ -z "$quick" ] || grep -q '^[1-9][0-9]* eyes; ' "$o/report.txt" || { eyes_full=; eyes_game=; eyes_on=; }
   if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else cp "$o/body.glb" "$o/heavy.glb"; fi
   out/weigh find "$o/body.glb" > "$o/joints.txt"
   kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || out/weigh shares "$o/body.glb" "$kind" studio/bloodlathe/parts/shares.json
@@ -70,8 +79,10 @@ light)
   # its own hands go again: few triangles and little of the sheet for them
   slim=30000; [ "$arms" = own ] || { care=$(echo "$care" | sed 's/,4 /,0.2 /g'); slim=26000; }
   g= f=; [ -z "$gear" ] || { g=$(out/loose words "$gear" game); f=$(out/loose words "$gear" full); }
+  # of the quick one only the joints are read from its larger model
+  large=120000:4096; [ -z "$quick" ] || large=60000:512
   # shellcheck disable=SC2086
-  out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:120000:4096 $eyes_full $f & a=$!
+  out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:$large $eyes_full $f & a=$!
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/game.glb" $care body:cloth=body:$slim:$side $eyes_game $g & b=$!
   wait $a; wait $b ;;
@@ -92,7 +103,7 @@ stand)
   done ;;
 arms)
   rm -f "$o/$name-bare.glb" "$o/$name-full-bare.glb" "$o/$name-unfit.glb" "$o/$name-full-unfit.glb"
-  for n in full game; do
+  for n in $both; do
     to=$o/$name-full.glb; [ $n = full ] || to=$o/$name.glb
     if [ "$arms" = own ]; then cp "$o/$n-strung.glb" "$o/$n-armed.glb"
     # shellcheck disable=SC2086
@@ -115,6 +126,7 @@ move)
   fi
   : > "$o/seen.txt"
   for to in "$o/$name.glb" "$o/$name-full.glb"; do
+    [ -f "$to" ] || continue
     [ "$to" = "$o/$name.glb" ] && show=$o/show.glb || show=
     echo "$(basename "$to")" >> "$o/seen.txt"
     # shellcheck disable=SC2086
@@ -125,19 +137,20 @@ move)
     # and nobody stands in the floor: the skin that is handed over, in every move, the ready-made ones too
     out/weigh soles "$to" "$to" >> "$o/seen.txt" 2>&1 || good=2
   done
-  out/perform-tool sure "$sheet" "$o/$name.glb" >> "$o/seen.txt" || good=2
-  out/weigh falls "$o/$name.glb" >> "$o/seen.txt" 2>&1 || good=2
+  [ -n "$quick" ] || out/perform-tool sure "$sheet" "$o/$name.glb" >> "$o/seen.txt" || good=2
+  [ -n "$quick" ] || out/weigh falls "$o/$name.glb" >> "$o/seen.txt" 2>&1 || good=2
   cat "$o/seen.txt" ;;
 wear)
   # loose clothes and long hair, last of all: what comes before takes everything for skin
   [ -f "$me/source/wear.json" ] || continue
   for n in "$name" "$name-full"; do
+    [ -f "$o/$n.glb" ] || [ -f "$o/$n-bare.glb" ] || continue
     [ -f "$o/$n-bare.glb" ] || cp "$o/$n.glb" "$o/$n-bare.glb"
     rm -f "$o/$n-unfit.glb"
     c=0; out/wear on "$me/source/wear.json" "$o/$n-bare.glb" "$o/$n.glb" || c=$?
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
   done
-  out/wear try "$o/$name.glb" 2 > "$o/worn.txt" || { good=2; grep "NOT GOOD" "$o/worn.txt"; }
+  [ -n "$quick" ] || out/wear try "$o/$name.glb" 2 > "$o/worn.txt" || { good=2; grep "NOT GOOD" "$o/worn.txt"; }
   # shellcheck disable=SC2086
   out/arms weigh "$o/$name.glb" $heavy ;;
 fit)
@@ -151,6 +164,7 @@ fit)
     } &
   done < "$o/things.txt"; wait
   for n in "$name" "$name-full"; do
+    [ -f "$o/$n.glb" ] || [ -f "$o/$n-unfit.glb" ] || continue
     [ -f "$o/$n-unfit.glb" ] || cp "$o/$n.glb" "$o/$n-unfit.glb"
     c=0; out/loose fit "$me/source/fit.json" "$o/$n-unfit.glb" "$o/$n.glb" "$o" || c=$?
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac

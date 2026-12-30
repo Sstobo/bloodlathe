@@ -46,14 +46,13 @@ flowchart LR
   B --> C[<b>Image maker</b><br>draws it from<br>eight sides]
   C --> D[<b>Bloodlathe</b><br>carves, paints,<br>adds bones]
   D --> E([character<br>.glb])
-  D -. doesn't fit:<br>draw it again .-> C
 ```
 
 An image maker is good at drawing one character from many sides, and bad at 3D. So it only draws. Ordinary code does the 3D, the way a lathe cuts a shape from its outline.
 
 - **No 3D AI model and no graphics card.** The same drawings give the same model, on a Mac or a small Linux machine.
 - **Ready to move.** The `.glb` has bones and recorded moves, plus a walk worked out from the character's own weight.
-- **It checks itself.** Bad drawings are caught before anything is carved. Joints, feet and falls are tested on the finished figure.
+- **Quick first.** Four or five drawings and a build of one to three minutes give you a model that moves. A finer pass comes after, only if you want it.
 
 [Every step](docs/how-it-works.md)
 
@@ -62,7 +61,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 | | |
 |---|---|
 | **A coding agent** | Codex is our suggestion. Claude Code or any other that can run commands and look at pictures works too. It answers questions about your picture and judges the results |
-| **An image maker** | One that takes your picture as a reference and follows long instructions. About 8 pictures for a character, and 6 more to make it sharp close up. [What it must be able to do](docs/drawings.md#which-image-maker) |
+| **An image maker** | One that takes your picture as a reference and follows long instructions. 4 or 5 pictures for a quick character. The finer passes take about 6 more each. [What it must be able to do](docs/drawings.md#which-image-maker) |
 | **A computer** | Linux, or a Mac with Apple silicon |
 | **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. `setup` installs the rest |
 
@@ -99,11 +98,9 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 In this order, and it may change:
 
-1. **A quick first model.** Fewer drawings and a shorter build, so you see something soon. Sharpening it comes after, if you want it.
-2. **Checks that advise and don't stop you.** Today a drawing that doesn't fit can halt the build. `ANYWAY=1` before the command builds it regardless.
-3. **Extras as normal commands.** The captain and the minotaur with the lute in the picture at the top still needed some code of their own.
-4. **More of the working notes,** for your agent to read.
-5. **A studio for bodies on many legs,** in the browser.
+1. **Extras as normal commands.** The captain and the minotaur with the lute in the picture at the top still needed some code of their own.
+2. **More of the working notes,** for your agent to read.
+3. **A studio for bodies on many legs,** in the browser.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
 
@@ -113,9 +110,10 @@ Newest first.
 
 **30 December 2026**
 
+- **A quick first model:** four or five drawings, then one to three minutes of building. `./bloodlathe better NAME` makes the careful one
+- **Checks only make remarks.** Nothing they say stops a build
 - **Wings** for any finished body, bat or feathered: `./bloodlathe wings NAME bat`
 - **Cars, ships and buildings** with a command of their own: `BODY` is `prop`
-- The check of the drawings is less strict and lets more of them through
 - `./bloodlathe sharpen`, for textures that stay sharp close up
 - Beasts know how to attack: what each head can do stands in the file
 - Hydras, long-necked beasts and centipedes

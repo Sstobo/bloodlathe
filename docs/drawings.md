@@ -22,7 +22,7 @@ Give it at least 1774 × 887 for the wide sheets and 1254 × 1254 for the square
 | **ChatGPT Images**, through the ChatGPT app on a Mac | Everything in this repository was drawn with it. `./bloodlathe make` orders by itself. It uses the image allowance of your plan and no API key. A sheet takes about a minute, and they run side by side |
 | **Any other** | Untested. `./bloodlathe orders` prints words that are not tied to one maker. Try `body` first and look at it: if the eight views hold together, the rest usually does |
 
-A person takes 6 to 8 pictures. A hat, a robe or a tool adds two each. Plan for one or two to be drawn again.
+The quick first model of a person takes four pictures: `body`, `head` and the twin of each. Gloves, scales or fur on the hands add one, a hat, a pack or a tool one each, a robe two. `./bloodlathe better NAME` asks for the rest later: hands, feet and the other twins.
 
 **Your agent needs eyes too.** Its model has to be able to look at pictures, both to describe your character and to judge the drawings. No other AI model is used.
 
@@ -43,7 +43,7 @@ The picture on the [front page](../README.md#how-it-works) shows a full set.
 
 ## Look at each drawing
 
-Look at every picture yourself before you order the ones that depend on it.
+This is what a good one looks like. Small faults are fine for a first model: build it and see.
 
 - **The same one figure in every cell,** at the same size and height, with empty margin around it. Nothing cut off.
 - **The two three-quarter front views look in opposite directions.** This goes wrong most often.
@@ -53,13 +53,13 @@ Look at every picture yourself before you order the ones that depend on it.
 - **Marks stay on their side.** A scar on the left cheek is on the left cheek in all views.
 - **A twin has the same outlines as its sheet.** Clothes patterns must not show in it, folds must.
 
-Then measure them:
+If a model came out wrong and you want to know which drawing did it, measure them:
 
 ```sh
 ./bloodlathe check NAME
 ```
 
-It says how much of each sheet fits no common shape. Up to 5 % is fine, and up to 7 % is worth building. Above that it says NOT GOOD, and which side spoils it if one does.
+It says how much of each sheet fits no common shape. Up to 5 % is fine. Above 7 % it says NOT GOOD, and which side spoils it if one does. It is a remark: nothing stops a build.
 
 ## When a drawing is wrong
 
@@ -79,13 +79,13 @@ If the same thing goes wrong twice, change the words in `"sheets"` of `brief.jso
 
 ## Sharp cloth, hide and metal
 
-On the body sheet a person is only about two dots to the centimetre, so a first build looks blurred close up. A larger texture can't mend that. After the first build, the painted body is photographed, drawn again in fine detail and painted once more, with about ten dots to the centimetre and a texture of 4096:
+On the body sheet a person is only about two dots to the centimetre, so a first build looks blurred close up. A larger texture can't mend that. After `./bloodlathe better NAME`, the painted body is photographed, drawn again in fine detail and painted once more, with about ten dots to the centimetre and a texture of 4096:
 
 ```sh
 ./bloodlathe sharpen NAME
 ```
 
-- **On a Mac with the ChatGPT app** it does all of it. That takes six more drawings for a person or machine, and four for a beast. `make` does it by itself after it has shown you the first build.
+- **On a Mac with the ChatGPT app** it does all of it. That takes six more drawings for a person or machine, and four for a beast.
 - **Everywhere else** it takes the photographs and prints the words for each drawing. Attach the pictures in the order given, the photograph first, save each as `studio/creatures/NAME/close/VIEW.png`, front and back before the others, and run the same command again.
 - **The outline has to stay where it is.** The build measures it: under 2 % off is good. Over 8 %, that drawing is left out and the build says NOT GOOD. Delete it and run the command again.
 - **After a change to the body or its sheets,** delete `studio/creatures/NAME/close/` and sharpen again, or the drawings no longer fit.

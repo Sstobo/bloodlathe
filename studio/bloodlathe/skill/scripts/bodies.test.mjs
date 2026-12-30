@@ -15,7 +15,9 @@ test('what the heads do goes into the brief, and nothing where they only bite', 
 test('nonsense is refused', () => { assert.throws(() => of({ ...prop, materials: ['wood'] })); assert.throws(() => of({ ...chain, knee: .9 })); assert.throws(() => of({ ...beast, necks: 0 })) })
 test('the orders come from it: a twin for all but fin, tank and pod', () => {
   const here = mkdtempSync(join(tmpdir(), 'body-')), png = join(here, 'p.png'); writeFileSync(png, Buffer.from('89504e470d0a1a0a', 'hex'))
-  const run = (...a) => spawnSync('node', a, { encoding: 'utf8' }), names = d => [...run('studio/bloodlathe/skill/scripts/sheets.mjs', d, 'all', '--dry').stdout.matchAll(/^== (\S+)/gm)].map(m => m[1])
+  const run = (...a) => spawnSync('node', a, { encoding: 'utf8' }), names = (d, which = 'all') => [...run('studio/bloodlathe/skill/scripts/sheets.mjs', d, which, '--dry').stdout.matchAll(/^== (\S+)/gm)].map(m => m[1])
   try { for (const [a, want] of [[{ ...beast, fin: 'A sail' }, ['trunk', 'head', 'neck', 'tail', 'fin', 'trunk-normal', 'head-normal', 'neck-normal', 'tail-normal']], [chain, ['segment', 'skull', 'leg', 'claw', 'tank', 'segment-normal', 'skull-normal', 'leg-normal', 'claw-normal']], [prop, ['prop', 'surface']]]) {
-    const d = join(here, a.shape), f = join(here, a.shape + '.json'); writeFileSync(f, JSON.stringify(a)); assert.equal(run('studio/bloodlathe/skill/scripts/bodies.mjs', a.shape, d, png, 'it', '--answers', f).status, 0); assert.deepEqual(names(d), want) } } finally { rmSync(here, { recursive: true }) }
+    const d = join(here, a.shape), f = join(here, a.shape + '.json'); writeFileSync(f, JSON.stringify(a)); assert.equal(run('studio/bloodlathe/skill/scripts/bodies.mjs', a.shape, d, png, 'it', '--answers', f).status, 0); assert.deepEqual(names(d), want)
+    // the quick first model: twins for a beast's trunk and head alone, none for a chain
+    assert.deepEqual(names(d, 'quick'), want.filter(n => !n.endsWith('-normal') || a.shape == 'beast' && /^(trunk|head)-/.test(n))) } } finally { rmSync(here, { recursive: true }) }
 })

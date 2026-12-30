@@ -8,6 +8,7 @@
 ///   Eyes are drawn as empty sockets of flat magenta #FF00FF, on the head sheet, or on the body's where there is no head sheet. Each gets a ball
 ///   of its own, eye-left and eye-right, as eyes.json says. A sheet without sockets is refused, for its eyes would be painted on the skin.
 ///   --look       only looks at the drawings, in seconds: which share of each sheet's sides fit no common shape, and which side spoils it. Ends with 2 if a head, a hand or a foot has more than 7 % left over. Say the other words as for shaping.
+///   --quick      a first look in a fifth of the time: larger cubes, and the finest of them left out. A head without sockets keeps its painted eyes.
 ///   --no-eyes    this creature has none.
 ///   --hold 2     side 2 (1 to 8) of the body takes no part. The finished body is then measured against it.
 ///   --ordered    trust the ordered angles instead of working them out. Only to compare.
@@ -106,6 +107,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         let plates = false
         let plain = false
         let only_look = false
+        let quick = false
         let i: u64 = 1
         while i < a.len() {
             let word: view str = a[i]
@@ -119,6 +121,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             if word == "--unturned" { turns = false }
             if word == "--plain" { plain = true }
             if word == "--look" { only_look = true }
+            if word == "--quick" { quick = true }
             if word == "--tall" && i + 1 < a.len() { tall = std.num.parse_f64(a[i + 1])?.to_f32() }
             if word == "--hand" && i + 1 < a.len() { hand = std.num.parse_f64(a[i + 1])?.to_f32() / 100.0 }
             if word == "--hold" {
@@ -138,6 +141,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         let eyed = marked(if face is .Some(f) { f.clone() } else { drawn.clone() })
         let dots: u64 = 0
         for on in eyed { if on { dots += 1 } }
+        if dots < 12 && !blind && quick && !only_look {
+            // a first look is worth more than none
+            std.sys.Stdio.eprintln("no empty eye sockets: its eyes are only painted on. Drawn as openings of flat magenta #FF00FF it gets real ones")
+            blind = true
+        }
         if dots < 12 && !blind {
             std.sys.Stdio.eprintln("${if face is .Some(_) { "head.png" } else { "body.png" }}: no empty eye sockets. Draw every eye as an opening of flat magenta #FF00FF, or say --no-eyes")
             return 1
@@ -153,7 +161,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                     let (k, left) = g.odd_one()
                     // the gold mech's head left 5.3 % and came out well, a bard's with 8.3 % did not
                     let far = g.after > 0.07
-                    line.push(if far { ", at most 7   NOT GOOD: order the sheet again" } else { ", a little much. Go on, and order it again only if it looks wrong when built" })
+                    line.push(if far { ", at most 7   NOT GOOD: drawn again it would come out better" } else { ", a little much. Go on, and order it again only if it looks wrong when built" })
                     if left < g.after * 0.6 { line.push(". Side ${k + 1} spoils it, without it ${share(left)} is left") }
                     if far { good = false }
                 }
@@ -161,7 +169,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             }
             return if good { 0 } else { 2 }
         }
-        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain) catch {
+        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick) catch {
             Unreadable { why } => {
                 std.sys.Stdio.eprintln("body.png: $why")
                 return 1
@@ -181,7 +189,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         for kind in [Kind.Head, Kind.Hand, Kind.Foot] {
             let name = match kind { Kind.Head => "head", Kind.Hand => "hand", Kind.Foot => "foot" }
             if roomy(out, name, "")? is .Some(sheet) {
-                let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, false, turns, square, level) catch {
+                let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, false, turns, square, level, false, quick) catch {
                     Unreadable { why } => {
                         std.sys.Stdio.eprintln("$name.png: $why")
                         return 1
@@ -205,7 +213,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                 if kind != Kind.Head {
                     let other = part.clone()
                     if roomy(out, "$name-right", "")? is .Some(second) {
-                        other = made(second, roomy(out, "$name-right", "-normal")?, 99, trust, false, turns, square, level) catch {
+                        other = made(second, roomy(out, "$name-right", "-normal")?, 99, trust, false, turns, square, level, false, quick) catch {
                             Unreadable { why } => {
                                 std.sys.Stdio.eprintln("$name-right.png: $why")
                                 return 1
@@ -234,8 +242,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                 std.sys.Stdio.eprintln("$name: ${ms(clock)} ms")
             }
         }
-        let body = shapes.mesh_of(whole.solid, whole.lo, whole.hi, std.f32.max(high / 370.0, 0.8))
+        // a thing much wider than high would cost the quick one minutes at the grain of its height
+        let long = if quick { std.f32.max(high, std.f32.max(whole.hi.x - whole.lo.x, whole.hi.z - whole.lo.z)) } else { high }
+        let body = shapes.mesh_of(whole.solid, whole.lo, whole.hi, std.f32.max(long / 370.0, if quick { 1.2f32 } else { 0.8 }))
         if field.limbs.len() > 0 {
+            let fine = high / if quick { 640.0f32 } else { 900.0 }
             let lo = whole.lo
             let hi = whole.hi
             for l in field.limbs {
@@ -244,11 +255,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                 hi = hi.max(b)
             }
             for r in field.masts { for p in [r.top, r.foot] { lo = lo.min(p.sub(math.Vec3.splat(r.wide + 4.0))); hi = hi.max(p.add(math.Vec3.splat(r.wide + 4.0))) } }
-            let (skin, holes) = shapes.mesh_sparse(field, lo, hi, high / 900.0, 1.5)
+            let (skin, holes) = shapes.mesh_sparse(field, lo, hi, fine, 1.5)
             // where two forms flow into each other the distances are far from true: look at more of the room until the skin is closed
             for loose in [3.0f32, 6.0, 12.0] {
                 if holes == 0 { break }
-                let (again, left) = shapes.mesh_sparse(field, lo, hi, high / 900.0, loose)
+                let (again, left) = shapes.mesh_sparse(field, lo, hi, fine, loose)
                 skin = move again
                 holes = left
             }
@@ -338,7 +349,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                 balls.push(shapes.Extra { name: name, face: shapes.Mesh { at: own.clone(), tri: ball.tri.clone() }.ups(), at: move own, uv: Vec.filled(ball.at.len(), math.Vec2.ZERO), tint: hue.clone(), tri: ball.tri.clone(), rough: 0.12, made_of: "eye" })
             }
             text.push("\n")
-            if eyes.len() == 0 {
+            if eyes.len() == 0 && !quick {
                 std.sys.Stdio.eprintln("the magenta sockets lie nowhere on the body")
                 return 1
             }

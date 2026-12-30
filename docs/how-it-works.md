@@ -22,13 +22,12 @@ flowchart TB
   end
   A -->|the words for<br>each drawing| B
   C --> D
-  D -->|the sides don't fit| B
   H --> I([NAME.glb])
 ```
 
 ## The steps
 
-`./bloodlathe build NAME` runs all of them. `./bloodlathe build NAME arms move` runs only those two. Everything lands in `out/figure/NAME/`.
+`./bloodlathe build NAME` runs them quickly, for a first model: from the body and head drawings alone, with larger cubes and without the long tests. `./bloodlathe better NAME` runs them with care, from all drawings. `./bloodlathe build NAME arms move` runs only those two. Everything lands in `out/figure/NAME/`.
 
 | Step | What it does | What to look at |
 |---|---|---|
@@ -41,7 +40,7 @@ flowchart TB
 | `fit` | Glass helmets, packs and tools, if there are any | `gear-seen.png` |
 | wings | Last of all, if `brief.json` has `"wings"`. [What they are](creatures.md#wings) | `wings.txt` |
 
-`NAME.glb` is for games: at most 33,000 triangles and 6 MB, or 36,000 and 7 MB with a pack or tools. `NAME-full.glb` has about four times the detail.
+`NAME.glb` is for games: at most 33,000 triangles and 6 MB, or 36,000 and 7 MB with a pack or tools. `NAME-full.glb`, from `better`, has about four times the detail.
 
 ## Why it is built this way
 
@@ -49,7 +48,7 @@ flowchart TB
 - **Eyes are never painted on.** The drawings have empty magenta sockets. Each eye is a ball of its own under real lids, so it can turn.
 - **Hands and bare feet come ready-made.** They are the hardest part to draw the same way twice. They take on the character's own size and skin colour, and scales or claws if it has any.
 - **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth.
-- **Bad drawings stop early.** Sides of a head that don't fit one shape can't be saved later. That is measured before anything is carved.
+- **Checks make remarks.** They say what doesn't fit and go on, for a model with a fault is worth more than none.
 
 ## Where the code is
 
