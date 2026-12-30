@@ -1,0 +1,83 @@
+<p align="center"><img src="models.jpg" alt="Ten 3D models: a minotaur with a lute, a brass robot, a lava giant, a captain in a feathered hat, a deep-sea creature, an astronaut, a race car, a temple gate, a pirate ship and an airship"></p>
+
+<h1 align="center">Bloodlathe</h1>
+
+<p align="center"><b>One picture in, a walking 3D character out. Built to be run by your coding agent.</b></p>
+
+<p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
+
+> [!WARNING]
+> Bloodlathe is early and will change. Characters come from one command. The vehicles and buildings above still took [some extra code each](docs/props.md).
+
+## Get started
+
+Give your coding agent a picture of your character and paste this:
+
+```text
+Set up Bloodlathe from https://github.com/Sstobo/bloodlathe, read its AGENTS.md, and turn this picture into a 3D character.
+```
+
+Or set it up yourself:
+
+```sh
+git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
+./bloodlathe setup
+./bloodlathe example      # builds a small wooden chest, to see that all works
+```
+
+Then [AGENTS.md](AGENTS.md) takes you from picture to character. The result is a `.glb`, which any glTF viewer opens.
+
+## How it works
+
+<p align="center"><img src="fish-engineer.jpg" alt="A picture of a fish man in a glass diving helmet, the eight drawings made from it, and the finished 3D model"></p>
+
+<p align="center"><sub>The picture, the drawings made from it, and the finished model. Magenta marks where the eyes go in.</sub></p>
+
+```mermaid
+flowchart LR
+  A([Your<br>picture]) --> B[<b>Your agent</b><br>describes it]
+  B --> C[<b>Image maker</b><br>draws it from<br>eight sides]
+  C --> D[<b>Bloodlathe</b><br>carves, paints,<br>adds bones]
+  D --> E([character<br>.glb])
+  D -. doesn't fit:<br>draw it again .-> C
+```
+
+An image maker is good at drawing one character from many sides, and bad at 3D. So it only draws. Ordinary code does the 3D, the way a lathe cuts a shape from its outline.
+
+- **No 3D AI model and no graphics card.** The same drawings give the same model, on a Mac or a small Linux machine.
+- **Ready to move.** The `.glb` has bones and recorded moves, plus a walk worked out from the character's own weight.
+- **It checks itself.** Bad drawings are caught before anything is carved. Joints, feet and falls are tested on the finished figure.
+
+[Every step](docs/how-it-works.md)
+
+## What you need
+
+| | |
+|---|---|
+| **A coding agent** | One that can run commands and look at pictures, such as Claude Code or Codex. It answers questions about your picture and judges the results |
+| **An image maker** | One that takes your picture as a reference and follows long instructions. About 8 pictures for a character. [What it must be able to do](docs/drawings.md#which-image-maker) |
+| **A computer** | Linux, or a Mac with Apple silicon |
+| **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. `setup` installs the rest |
+
+With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your ChatGPT plan. It needs no API key. With any other image maker, your agent gets the exact words for each one.
+
+## Docs
+
+| | |
+|---|---|
+| [AGENTS.md](AGENTS.md) | From picture to character, step by step |
+| [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
+| [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
+| [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
+| [Movement](docs/movement.md) | Ready-made moves, and a walk of its own |
+| [Props](docs/props.md) | Barrels, chests and other things without bones |
+| [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
+| [Troubleshooting](docs/troubleshooting.md) | What goes wrong, and what to do |
+
+Bloodlathe is written in [Blood](https://github.com/anomalyco/blood).
+
+## Issues and licence
+
+Bugs and ideas are welcome as issues. This repository is generated from a larger one, so an accepted pull request is carried over by hand.
+
+[MIT](LICENSE). What comes from others keeps its own licence: [THIRD-PARTY.md](THIRD-PARTY.md).

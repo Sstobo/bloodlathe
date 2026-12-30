@@ -1,0 +1,18 @@
+Workspace {
+    members: [
+        "engine/model",
+        "engine/play/moves",
+        "engine/physics/cloth",
+        "engine/physics/air",
+        "studio/motion/sinew",
+        "studio/bloodlathe/arms",
+        "studio/bloodlathe/close",
+        "studio/bloodlathe/light",
+        "studio/bloodlathe/loose",
+        "studio/bloodlathe/perform",
+        "studio/bloodlathe/shapes",
+        "studio/bloodlathe/spin",
+        "studio/bloodlathe/wear",
+        "studio/bloodlathe/weight",
+    ],
+}

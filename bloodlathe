@@ -1,0 +1,62 @@
+#!/bin/sh
+# One picture in, a walking 3D character out.
+#
+#   ./bloodlathe setup                                   install what is missing, once
+#   ./bloodlathe example                                 build a wooden chest, to see that all works
+#   ./bloodlathe make NAME PICTURE.png "who it is"       everything, on a Mac with the ChatGPT app
+#
+# Step by step, with any image maker:
+#   ./bloodlathe questions                               the questions about a picture, as a JSON schema
+#   ./bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json
+#   ./bloodlathe orders NAME [SHEET ...]                 the words for each drawing that is still missing
+#   ./bloodlathe check NAME                              measure the drawings before building
+#   ./bloodlathe build NAME [STEP ...]                   build the character, or only some steps
+#   ./bloodlathe next NAME                               what this character needs now
+#
+# Things without bones:
+#   ./bloodlathe prop FOLDER                             a barrel, a chest, from measured pieces: docs/props.md
+#
+# NAME is small letters, digits and hyphens. More: AGENTS.md
+set -eu
+cd_from=$PWD; cd "$(dirname "$0")"; export PATH="$HOME/.blood/bin:$PATH"
+scripts=studio/bloodlathe/skill/scripts
+stop() { echo "$*" >&2; exit 1; }
+path() { case $1 in /*) echo "$1" ;; *) echo "$cd_from/$1" ;; esac; }
+named() { case ${1:-} in ''|*[!a-z0-9-]*) stop "Give the character a name of small letters, digits and hyphens" ;; esac; }
+known() { named "${1:-}"; [ -f "studio/creatures/$1/brief.json" ] || stop "There is no character \"$1\" yet. Begin with: ./bloodlathe start $1 PICTURE.png \"who it is\" ANSWERS.json"; }
+ready() { command -v blood >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; }
+missing() { node $scripts/sheets.mjs "studio/creatures/$1" all --dry | sed -n 's/^== \([^ ]*\) .*/\1/p'; }
+
+do=${1:-help}; [ $# -eq 0 ] || shift
+case $do in
+setup)
+  command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || stop "Install Node 22 or newer first: https://nodejs.org"
+  command -v perl >/dev/null 2>&1 || stop "Install perl first"
+  sh tools/blood/setup.sh; blood pkg fetch
+  echo "Ready. Try: ./bloodlathe example" ;;
+example) ready; mkdir -p out/chest; cp studio/bloodlathe/spin/examples/chest.json out/chest/prop.json; cp studio/bloodlathe/spin/examples/surface.png out/chest/; exec ./bloodlathe prop out/chest ;;
+make) ready; [ $# -eq 3 ] || stop './bloodlathe make NAME PICTURE.png "who it is"'; named "$1"; exec studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" ;;
+questions) exec node $scripts/brief.mjs --ask ;;
+start)
+  [ $# -eq 4 ] || stop './bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json'; named "$1"
+  node $scripts/brief.mjs "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")"; exec ./bloodlathe next "$1" ;;
+orders) known "${1:-}"; name=$1; shift; [ $# -gt 0 ] || set -- all; exec node $scripts/sheets.mjs "studio/creatures/$name" "$@" --dry ;;
+check) ready; known "${1:-}"; exec studio/bloodlathe/figure.sh "$1" look ;;
+prop) ready; [ -f "$(path "${1:-}")/prop.json" ] || stop "./bloodlathe prop FOLDER, with prop.json and surface.png in it: docs/props.md"
+  [ -x out/spin ] || tools/turn blood build studio/bloodlathe/spin -o out/spin
+  out/spin "$(path "$1")" --prop; echo "Built: $1/prop.glb and $1/prop-full.glb" ;;
+build) ready; known "${1:-}"; exec studio/bloodlathe/figure.sh "$@" ;;
+next)
+  known "${1:-}"; left=$(missing "$1"); o=out/figure/$1
+  if [ -n "$left" ]; then
+    echo "Drawings still missing in studio/creatures/$1/source/:"; for n in $left; do echo "  $n.png"; done
+    echo "Their words: ./bloodlathe orders $1"
+  elif [ ! -f "$o/$1.glb" ] || [ -n "$(find "studio/creatures/$1" -type f -newer "$o/$1.glb" ! -name character.json | head -1)" ]; then
+    echo "All drawings are there. Measure them, then build:"; echo "  ./bloodlathe check $1"; echo "  ./bloodlathe build $1"
+  else
+    echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
+    for f in eyes-close.png head-painted.png gear-seen.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
+  fi ;;
+help|-h|--help) sed -n '2,/^set/{/^#/s/^# \{0,1\}//p;}' bloodlathe ;;
+*) stop "Unknown: $do. Try ./bloodlathe help" ;;
+esac

@@ -1,0 +1,83 @@
+/// close photo BODY.glb FOLDER
+/// close lay BODY.glb FOLDER OUT.glb [press=0..1]
+///
+/// photo: writes NAME-photo.png of the painted body that spin made: front, back, left, right, arm-left, arm-right. order.sh has them drawn again as NAME.png.
+/// lay: lays on whatever NAME.png is there and says how well each fits. The skin gets twice as fine where it is laid, and folds and seams are pressed into it.
+/// Eyes and other pieces go through as they are.
+namespace close
+
+priv fn real(b: [u8], at: u64) -> f32 { std.f32.from_bits(std.bytes.load_u32_le(b, at)) }
+priv fn three(b: [u8], at: u64) -> math.Vec3 { math.Vec3.new(real(b, at), real(b, at + 4), real(b, at + 8)) }
+
+/// A piece as it came: its points, ways and colours.
+priv fn piece(m: model.Model, p: model.Part) -> shapes.Extra {
+    let e = shapes.Extra { name: p.name.clone(), at: [], face: [], uv: [], tint: [], tri: [std.bytes.load_u32_le(p.order, i * 4) for i in 0..p.count], rough: m.materials[p.material].rough, made_of: if p.name.starts_with("eye-") { "eye" } else { "" } }
+    for i in 0..p.points.len() / model.POINT {
+        let k = i * model.POINT
+        e.at.push(three(p.points, k))
+        e.face.push(three(p.points, k + 12))
+        e.uv.push(math.Vec2.ZERO)
+        e.tint.push(three(p.points, k + 40))
+    }
+    e
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let a = std.os.args()
+        let photo = a.len() == 3 && a[0] == "photo"
+        if !photo && !(a.len() >= 4 && a[0] == "lay") {
+            std.sys.Stdio.eprintln("close photo BODY.glb FOLDER   or   close lay BODY.glb FOLDER OUT.glb [press=0..1]")
+            return 1
+        }
+        let press: f32 = 1.0
+        if a.len() > 4 && a[4].starts_with("press=") { press = std.num.parse_f64(a[4].split("=")[1])?.to_f32() }
+        let m = model.read(std.sys.Fs.read(a[1])?)?
+        let extras: Vec<shapes.Extra> = []
+        let n = m.parts.len()
+        for p in m.parts {
+            if p.name == "body" { n = extras.len() }
+            extras.push(piece(m, p))
+        }
+        if n >= extras.len() { fail model.Bad { why: "no piece called body: this wants the body.glb that spin made" } }
+        let f = frame(extras[n].at)
+        std.sys.Stdio.eprintln("crown ${f.tall} m, neck ${f.neck}, arms from ${f.armpit} to ${f.wrist}")
+        let all = pages(f)
+        let skin = shapes.Mesh { at: extras[n].at.clone(), tri: extras[n].tri.clone() }
+        if photo {
+            for page in all { std.sys.Fs.write("${a[2]}/${page.name}-photo.png", image.png_encode(spin.photograph(skin, extras[n].tint, page))?)? }
+            return 0
+        }
+        let there: Vec<bool> = []
+        let some = false
+        for page in all {
+            let yes = std.sys.Fs.exists("${a[2]}/${page.name}.png")?
+            there.push(yes)
+            some = some || yes
+        }
+        if !some { fail model.Bad { why: "no drawing in ${a[2]}" } }
+        // twice as fine where the drawings lie. The same split for places, colours and ways
+        let mark = [q.y > f.tall * 0.08 && q.y < f.neck + f.tall * 0.02 && q.x.abs() < (if f.wrist > 0.0 { f.wrist } else { 1.0e9 }) + f.tall * 0.02 for q in skin.at]
+        let old = skin.tri.clone()
+        let tint = spin.finer(shapes.Mesh { at: extras[n].tint.clone(), tri: old.clone() }, mark.clone()).at.clone()
+        let ways = [q.normalize_or_zero() for q in spin.finer(shapes.Mesh { at: extras[n].face.clone(), tri: old }, mark.clone()).at]
+        skin = spin.finer(skin, mark)
+        let broad = spin.broadly(shapes.Mesh { at: skin.at.clone(), tri: skin.tri.clone() }, ways, 150)
+        for k in 0..all.len() {
+            if !there[k] { continue }
+            let p = image.decode(std.sys.Fs.read("${a[2]}/${all[k].name}.png")?, image.Caps.default())?
+            for l in spin.laid_again(mut skin, broad, mut tint, all[k], p, press * f.tall / 372.0) {
+                std.sys.Stdio.eprintln("${all[k].name}: moved ${l.x}, ${l.y}, times ${l.s}; ${l.off * 100.0} % of the outline disagrees${if l.off > 0.04 { ". Look at it, or order it again" } else { "" }}")
+            }
+        }
+        extras[n].face = skin.ups()
+        if extras[n].face.len() != skin.at.len() { fail model.Bad { why: "the body has points no triangle uses" } }
+        extras[n].uv = Vec.filled(skin.at.len(), math.Vec2.ZERO)
+        extras[n].at = skin.at.clone()
+        extras[n].tri = skin.tri.clone()
+        extras[n].tint = move tint
+        std.sys.Fs.write(a[3], shapes.glb_with([], extras)?)?
+        std.sys.Stdio.eprintln("body: ${skin.at.len()} points")
+        0
+    }
+}

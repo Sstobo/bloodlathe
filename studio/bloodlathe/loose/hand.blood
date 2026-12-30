@@ -1,0 +1,184 @@
+/// Things a finished figure holds: a tool in its fist, a load in both arms. Any figure on the human skeleton takes them, a goblin as well as a fish man.
+/// The thing is measured from where it is held, for the 1.83 m mannequin, and grows or shrinks with the figure.
+///   hand  the space of `moves.Grasp`: y along the handle towards the thumb, x the edge. So a game can also place the same file itself, with `Grasp.held`.
+///   arms  0 lies between both palms, as they are in the carrying move; x to its left, y up, z forward.
+namespace loose
+
+/// How high the head joint of the mannequin lies.
+const HEAD: f32 = 1.569
+const CARRIES: str = "Walk_Carry_Loop"
+
+priv fn there(m: model.Model, name: str) -> u64 fails { Wrong } { m.bone(name) ?? fail Wrong { why: "no bone $name: only a figure on the human skeleton can hold something" } }
+priv fn at_rest(m: model.Model) -> Vec<model.Stand> { [model.Stand { turn: b.rest.turn, at: b.rest.at } for b in m.bones] }
+
+/// The way back from where a bone stands: it turns and shifts, but never changes size.
+priv fn back_from(m: math.Mat4) -> math.Mat4 {
+    let (x, y, z, o) = (m.x_axis, m.y_axis, m.z_axis, m.w_axis)
+    math.Mat4.from_cols(
+        math.Vec4.new(x.x, y.x, z.x, 0.0), math.Vec4.new(x.y, y.y, z.y, 0.0), math.Vec4.new(x.z, y.z, z.z, 0.0),
+        math.Vec4.new(0.0 - x.x * o.x - x.y * o.y - x.z * o.z, 0.0 - y.x * o.x - y.y * o.y - y.z * o.z, 0.0 - z.x * o.x - z.y * o.y - z.z * o.z, 1.0)
+    )
+}
+
+/// The middle of a closed hand, as `handtools.palm` has it.
+priv fn palm(m: model.Model, at: Vec<math.Mat4>, side: str) -> math.Vec3 fails { Wrong } {
+    let wrist = at[there(m, "hand_$side")?].transform_point3(math.Vec3.ZERO)
+    let knuckle = at[there(m, "middle_01_$side")?].transform_point3(math.Vec3.ZERO)
+    let finger = at[there(m, "middle_03_$side")?].transform_point3(math.Vec3.ZERO)
+    wrist.lerp(knuckle, 0.5).add(finger.sub(knuckle).scale(0.55))
+}
+
+priv fn later(p: Option<u64>, by: u64) -> Option<u64> { match p { .Some(k) => .Some(k + by), .None => .None } }
+
+/// Puts `thing` into the right hand, or into both arms, and closes the fist in every move. In the hand it is kept off the floor. `only`: the moves to keep, none for all.
+/// Answers with the lowest spot of the thing in each move, in metres above the floor, and when.
+pub fn given(mut m: model.Model, thing: model.Model, how: str, only: [str]) -> Vec<(str, f32, f32)> fails { Wrong, moves.Bad } {
+    for name in only { if m.move_named(name) is .None { fail Wrong { why: "it has no move $name" } } }
+    let now = at_rest(m)
+    let at: Vec<math.Mat4> = []
+    let skin: Vec<math.Mat4> = []
+    m.stand(now, mut at, mut skin)
+    let size = at[there(m, "Head")?].transform_point3(math.Vec3.ZERO).y / HEAD
+    let (on, lies) = if how == "hand" {
+        let grip = moves.Grasp.of(m, moves.Frame.of(m, moves.Names.rig())?)
+        // the fingers it bends stay bent, whatever the move does with them
+        let open = at_rest(m)
+        grip.close(mut now)
+        for i in 0..now.len() {
+            if now[i].turn == open[i].turn { continue }
+            for mv in mut m.moves {
+                mv.tracks.retain { t => t.bone != i || t.turns.is_empty() }
+                mv.tracks.push(model.Track { bone: i, turns: [now[i].turn], places: [], times: [0.0] })
+            }
+        }
+        let hand = there(m, "hand_r")?
+        (hand, back_from(at[hand]).mul(grip.held(math.Mat4.IDENTITY, at)))
+    } else if how == "arms" {
+        let which = m.move_named(CARRIES) ?? fail Wrong { why: "it has no move $CARRIES, which says where its arms hold a load" }
+        m.pose(which, 0.0, mut now)
+        m.stand(now, mut at, mut skin)
+        let back = there(m, "spine_02")?
+        (back, back_from(at[back]).mul(math.Mat4.from_translation(palm(m, at, "l")?.lerp(palm(m, at, "r")?, 0.5))))
+    } else { fail Wrong { why: "hold it how? hand or arms, not $how" } }
+    lies = lies.mul(math.Mat4.from_scale(math.Vec3.splat(size)))
+    if !only.is_empty() { m.moves.retain { v => only.any({ n => n == v.name }) } }
+    if how == "hand" { off_the_floor(mut m, thing, on, lies) }
+    carried(mut m, thing, on, lies)?
+    let out: Vec<(str, f32, f32)> = []
+    for v in 0..m.moves.len() {
+        let (low, when) = (1.0e9f32, 0.0f32)
+        for i in 0u64..61 {
+            let t = m.moves[v].seconds * i.to_f32() / 60.0
+            m.pose(v, t, mut now)
+            m.stand(now, mut at, mut skin)
+            let way = at[on].mul(lies)
+            for p in thing.parts {
+                for k in 0..p.points.len() / model.POINT {
+                    let y = way.transform_point3(p.lies.transform_point3(spot(p, k))).y
+                    if y < low { low = y; when = t }
+                }
+            }
+        }
+        out.push((m.moves[v].name.clone(), low, when))
+    }
+    out
+}
+
+/// A long thing in the fist would dip into the floor in moves made for a short one. The wrist then tilts it towards level, at every moment just far enough, and never more than this.
+const TILTS: f32 = 0.7
+/// How far over the floor its ends stay, metres.
+const CLEAR: f32 = 0.03
+
+priv fn off_the_floor(mut m: model.Model, thing: model.Model, on: u64, lies: math.Mat4) {
+    // its two ends, in the space of the hand
+    let (low, high) = (math.Vec3.splat(1.0e9), math.Vec3.splat(-1.0e9))
+    for p in thing.parts { for k in 0..p.points.len() / model.POINT { let q = p.lies.transform_point3(spot(p, k)); low = low.min(q); high = high.max(q) } }
+    let mid = low.lerp(high, 0.5)
+    // a sword is long along the handle, a gun across it
+    let ends = if high.x - low.x > high.y - low.y { [lies.transform_point3(math.Vec3.new(low.x, mid.y, mid.z)), lies.transform_point3(math.Vec3.new(high.x, mid.y, mid.z))] } else { [lies.transform_point3(math.Vec3.new(mid.x, low.y, mid.z)), lies.transform_point3(math.Vec3.new(mid.x, high.y, mid.z))] }
+    let now = at_rest(m)
+    let at: Vec<math.Mat4> = []
+    let skin: Vec<math.Mat4> = []
+    for v in 0..m.moves.len() {
+        let many = (m.moves[v].seconds * 60.0).ceil().to_u64() + 1
+        let loops = m.moves[v].loops
+        let first: Vec<math.Quat> = []
+        // what is still missing after a round is added in the next, ever closer to its moment
+        for near in [7i64, 5, 3, 2] {
+            let (needs, turns, times): (Vec<math.Vec3>, Vec<math.Quat>, Vec<f32>) = ([], [], [])
+            for i in 0..many {
+                let t = m.moves[v].seconds * i.to_f32() / std.num.max(many - 1, 1).to_f32()
+                // the last key of a loop is its end, not its beginning again
+                m.pose(v, if i + 1 == many { t - 0.0001 } else { t }, mut now)
+                m.stand(now, mut at, mut skin)
+                let hand = at[on]
+                let wrist = hand.transform_point3(math.Vec3.ZERO)
+                let axis = back_from(hand).transform_vector3(hand.transform_vector3(ends[1].sub(ends[0])).cross(math.Vec3.Y)).normalize_or_zero()
+                let need = 0.0f32
+                for e in 0u64..2 {
+                    let r = hand.transform_point3(ends[e]).sub(wrist)
+                    let long = r.length()
+                    if long < 0.01 { continue }
+                    let lack = std.f32.asin(((CLEAR - wrist.y) / long).max(-1.0).min(1.0)) - std.f32.asin((r.y / long).max(-1.0).min(1.0))
+                    // the lower end goes up: one way round for the one, the other way for the other
+                    if lack > std.f32.abs(need) { need = if e == 1 { lack } else { -lack } }
+                }
+                needs.push(axis.scale(need))
+                turns.push(now[on].turn)
+                times.push(t)
+            }
+            if first.is_empty() { first = turns.clone() }
+            if !(needs.any { x => x.length() > 0.001 }) { break }
+            // it begins a little before it has to and ends a little after, without a jerk
+            let wide: Vec<math.Vec3> = [reach(needs, i.to_i64(), near, loops) for i in 0..many]
+            let out: Vec<math.Quat> = []
+            for i in 0..many {
+                let sum = math.Vec3.ZERO
+                for d in -near..near + 1 { sum = sum.add(wide[beside(i.to_i64() + d, many, loops)]) }
+                let turn = sum.scale(1.0 / (2 * near + 1).to_f32())
+                let to = turns[i].mul(math.Quat.from_axis_angle(turn.normalize_or_zero(), turn.length())).normalize_or_identity()
+                // all rounds together no farther than a wrist goes
+                let far = 2.0 * std.f32.acos(std.f32.abs(first[i].dot(to)).min(1.0))
+                out.push(if far > TILTS { first[i].slerp(to, TILTS / far) } else { to })
+            }
+            for k in mut m.moves[v].tracks { if k.bone == on { k.turns = [] } }
+            m.moves[v].tracks.retain { k => k.bone != on || !k.places.is_empty() }
+            m.moves[v].tracks.push(model.Track { bone: on, turns: move out, places: [], times: move times })
+        }
+    }
+}
+/// The moment beside this one: a loop goes on at its other end, anything else stops there.
+priv fn beside(i: i64, many: u64, loops: bool) -> u64 {
+    let last = many.to_i64() - 1
+    if last < 1 { return 0 }
+    if !loops { return std.num.min(std.num.max(i, 0), last).to_u64() }
+    (((i % last) + last) % last).to_u64()
+}
+/// The largest tilt that is needed near this moment.
+priv fn reach(needs: [math.Vec3], i: i64, near: i64, loops: bool) -> math.Vec3 {
+    let most = math.Vec3.ZERO
+    for d in -near..near + 1 { let x = needs[beside(i + d, needs.len(), loops)]; if x.length() > most.length() { most = x } }
+    most
+}
+
+/// Hangs a finished thing on a bone of a finished figure, with its own paint.
+fn carried(mut m: model.Model, thing: model.Model, on: u64, lies: math.Mat4) fails { Wrong } {
+    let (stuff, pictures) = (m.materials.len(), m.pictures.len())
+    for p in thing.pictures { m.pictures.push(p.clone()) }
+    for s in thing.materials {
+        let c = s.clone()
+        c.picture = later(s.picture, pictures)
+        c.normal = later(s.normal, pictures)
+        c.surface = later(s.surface, pictures)
+        c.glow_picture = later(s.glow_picture, pictures)
+        m.materials.push(move c)
+    }
+    for p in thing.parts {
+        if (m.parts.any { q => q.name == p.name }) { fail Wrong { why: "it already has a piece called ${p.name}" } }
+        let c = p.clone()
+        c.material = p.material + stuff
+        c.on = .Some(on)
+        c.lies = lies.mul(p.lies)
+        m.parts.push(move c)
+    }
+}

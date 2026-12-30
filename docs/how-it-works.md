@@ -1,0 +1,65 @@
+# How it works
+
+An image maker is good at drawing one character from several sides. It is bad at 3D. Bloodlathe takes the drawings and does the rest with ordinary code, so the same drawings always give the same model.
+
+```mermaid
+flowchart TB
+  subgraph you [Your agent]
+    A[Looks at the picture and<br>answers a fixed list of questions]
+  end
+  subgraph maker [An image maker]
+    B[Body, head, foot, hat<br>from eight sides]
+    C[A twin of each: which way<br>every spot faces]
+    B --> C
+  end
+  subgraph lathe [Bloodlathe, ordinary code]
+    D[Measures the drawings]
+    E[Carves the body, presses in<br>the relief, lays on the paint,<br>puts in the eyes]
+    F[Thins it, adds hats and straps]
+    G[Bones, ready-made hands, moves]
+    H[Tests joints, feet, falls]
+    D --> E --> F --> G --> H
+  end
+  A -->|the words for<br>each drawing| B
+  C --> D
+  D -->|the sides don't fit| B
+  H --> I([NAME.glb])
+```
+
+## The steps
+
+`./bloodlathe build NAME` runs all of them. `./bloodlathe build NAME arms move` runs only those two. Everything lands in `out/figure/NAME/`.
+
+| Step | What it does | What to look at |
+|---|---|---|
+| `spin` | Measures the drawings, carves one closed body from the outlines, presses in the relief, lays on the paint and puts in the eyeballs. This is most of the time | `eyes-close.png`, `head-painted.png`, `head-beside.png` (bare shape), `report.txt` |
+| `light` | Adds hats and straps, then thins the body and saves the lost relief as textures | `game.glb`, `full.glb` |
+| `stand` | Finds the joints, fits the skeleton, ties skin to bone, adds the recorded moves | |
+| `arms` | Sets in the ready-made forearms and hands, and feet if the character is barefoot. Keeps the file small | `NAME.glb`, `NAME-full.glb` |
+| `move` | Works out a stand and a walk from the character's weight, then tests every move | `seen.txt` |
+| `wear` | Robes and long hair, if there are any | `worn.txt` |
+| `fit` | Glass helmets, packs and tools, if there are any | `gear-seen.png` |
+
+`NAME.glb` is for games: at most 33,000 triangles and 6 MB, or 36,000 and 7 MB with a pack or tools. `NAME-full.glb` has about four times the detail.
+
+## Why it is built this way
+
+- **One drawing owns each spot of skin.** Two drawings of a face never match to the pixel. Averaging them shows every nostril twice.
+- **Eyes are never painted on.** The drawings have empty magenta sockets. Each eye is a ball of its own under real lids, so it can turn.
+- **Hands and bare feet come ready-made.** They are the hardest part to draw the same way twice. They take on the character's own size and skin colour, and scales or claws if it has any.
+- **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth.
+- **Bad drawings stop early.** Sides of a head that don't fit one shape can't be saved later. That is measured before anything is carved.
+
+## Where the code is
+
+| Folder | What it is |
+|---|---|
+| `studio/bloodlathe/figure.sh` | The build, step by step |
+| `studio/bloodlathe/skill/scripts/` | The brief and the words for the drawings |
+| `studio/bloodlathe/spin/` | Drawings to body, paint and eyes |
+| `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools |
+| `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |
+| `studio/bloodlathe/wear/` | Robes and long hair |
+| `studio/bloodlathe/parts/` | The ready-made hands and feet |
+| `library/parts/humanoid/` | The skeleton and the recorded moves |
+| `engine/`, `studio/motion/` | Models, physics and cloth that the steps share |
