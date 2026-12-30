@@ -1,12 +1,9 @@
 # Props
 
-A prop has no bones, so it takes another way: you measure it. The barrel and the chest are included and take seconds. `./bloodlathe example` does this:
+A prop has no bones, so it takes another way: you measure it. This writes `prop.glb` and `prop-full.glb` into its folder, in seconds:
 
 ```sh
-mkdir -p out/chest
-cp studio/bloodlathe/spin/examples/chest.json out/chest/prop.json
-cp studio/bloodlathe/spin/examples/surface.png out/chest/
-./bloodlathe prop out/chest      # writes prop.glb and prop-full.glb there
+./bloodlathe prop out/NAME
 ```
 
 A prop is a folder with two files.
@@ -21,6 +18,15 @@ A prop is a folder with two files.
 | Flat, like a board | Back and front, `[-0.28, 0.28]` | The outline from the front, x and y, counterclockwise and without dents |
 
 Every piece also has a `name`, a `swatch` from 0 to 3 and a `colour` that tints it, `[1, 1, 1]` for none.
+
+A barrel's staves and its lid:
+
+```json
+[
+ {"name":"oak","swatch":0,"colour":[1,1,1],"depth":[],"rows":[[0,0.95,0,0.294,0.294],[0,0.48,0,0.360,0.360],[0,0,0,0.294,0.294]]},
+ {"name":"lid","swatch":1,"colour":[1,1,1],"depth":[],"rows":[[0,0.96,0,0.26,0.26],[0,0.94,0,0.26,0.26]]}
+]
+```
 
 To measure, order one drawing with four views at the same scale: front, side, back and top. Read the sizes off it.
 

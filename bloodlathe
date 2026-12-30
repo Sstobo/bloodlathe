@@ -1,12 +1,15 @@
 #!/bin/sh
-# One picture in, a walking 3D character out.
+# One picture in, a walking 3D character or creature out.
 #
 #   ./bloodlathe setup                                   install what is missing, once
-#   ./bloodlathe example                                 build a wooden chest, to see that all works
-#   ./bloodlathe make NAME PICTURE.png "who it is"       everything, on a Mac with the ChatGPT app
+#   ./bloodlathe make NAME PICTURE.png "who it is" [BODY]   everything, on a Mac with the ChatGPT app
+#
+# BODY, only for one that isn't a person's:
+#   beast   four legs and one or many long necks: a hydra
+#   chain   a long body of segments with legs: a centipede
 #
 # Step by step, with any image maker:
-#   ./bloodlathe questions                               the questions about a picture, as a JSON schema
+#   ./bloodlathe questions [BODY]                        the questions about a picture, as a JSON schema
 #   ./bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json
 #   ./bloodlathe orders NAME [SHEET ...]                 the words for each drawing that is still missing
 #   ./bloodlathe check NAME                              measure the drawings before building
@@ -24,6 +27,10 @@ scripts=studio/bloodlathe/skill/scripts
 stop() { echo "$*" >&2; exit 1; }
 path() { case $1 in /*) echo "$1" ;; *) echo "$cd_from/$1" ;; esac; }
 named() { case ${1:-} in ''|*[!a-z0-9-]*) stop "Give the character a name of small letters, digits and hyphens" ;; esac; }
+# which body a character has, by its brief, and where it ends up
+body() { if grep -q '^ *"beast": *{' "studio/creatures/$1/brief.json" 2>/dev/null; then echo beast; elif grep -q '^ *"chain": *"' "studio/creatures/$1/brief.json" 2>/dev/null; then echo chain; else echo figure; fi; }
+place() { if [ "$(body "$1")" = figure ]; then echo "out/figure/$1"; else echo "out/beast/$1"; fi; }
+tool() { case $(body "$1") in beast) echo beast.sh ;; chain) echo pieces.sh ;; *) echo figure.sh ;; esac; }
 known() { named "${1:-}"; [ -f "studio/creatures/$1/brief.json" ] || stop "There is no character \"$1\" yet. Begin with: ./bloodlathe start $1 PICTURE.png \"who it is\" ANSWERS.json"; }
 ready() { command -v blood >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; }
 missing() { node $scripts/sheets.mjs "studio/creatures/$1" all --dry | sed -n 's/^== \([^ ]*\) .*/\1/p'; }
@@ -33,7 +40,7 @@ shown() { code=$1; if [ "$code" -eq 0 ] || { [ "$code" -eq 2 ] && [ "$3" -nt out
 # an earlier build stays, to compare with and to go back to
 keep() {
   mkdir -p out; touch out/began
-  f=out/figure/$1/$1.glb; [ -f "$f" ] || return 0; mkdir -p out/kept; n=1
+  f=$(place "$1")/$1.glb; [ -f "$f" ] || return 0; mkdir -p out/kept; n=1
   while [ -f "out/kept/$1-$n.glb" ]; do ! cmp -s "$f" "out/kept/$1-$n.glb" || return 0; n=$((n + 1)); done
   cp -p "$f" "out/kept/$1-$n.glb"
 }
@@ -44,23 +51,26 @@ setup)
   command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || stop "Install Node 22 or newer first: https://nodejs.org"
   command -v perl >/dev/null 2>&1 || stop "Install perl first"
   sh tools/blood/setup.sh; blood pkg fetch
-  echo "Ready. Try: ./bloodlathe example" ;;
-example) ready; mkdir -p out/chest; cp studio/bloodlathe/spin/examples/chest.json out/chest/prop.json; cp studio/bloodlathe/spin/examples/surface.png out/chest/; exec ./bloodlathe prop out/chest ;;
-make) ready; [ $# -eq 3 ] || stop './bloodlathe make NAME PICTURE.png "who it is"'; named "$1"; keep "$1"; code=0; studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" || code=$?; shown $code "$1" "out/figure/$1/$1.glb" ;;
-questions) exec node $scripts/brief.mjs --ask ;;
+  # the first tool every character needs: if it builds, the rest will
+  tools/turn blood build studio/bloodlathe/spin -o out/spin
+  echo "Ready. Now it needs a picture of a character: ask the user for one" ;;
+make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTURE.png "who it is" [beast|chain]'; named "$1"; case ${4:-beast} in beast|chain) ;; *) stop "BODY is beast or chain, or left out for a person's" ;; esac
+  keep "$1"; code=0; studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" ${4:+"$4"} || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+questions) case ${1:-} in '') exec node $scripts/brief.mjs --ask ;; beast|chain) exec node $scripts/bodies.mjs "$1" --ask ;; *) stop "./bloodlathe questions, or questions beast, or questions chain" ;; esac ;;
 start)
   [ $# -eq 4 ] || stop './bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json'; named "$1"
-  node $scripts/brief.mjs "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")"; exec ./bloodlathe next "$1" ;;
+  shape=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).shape ?? ""' "$(path "$4")")
+  case $shape in beast|chain) node $scripts/bodies.mjs "$shape" "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")" ;; *) node $scripts/brief.mjs "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")" ;; esac; exec ./bloodlathe next "$1" ;;
 orders) known "${1:-}"; name=$1; shift; [ $# -gt 0 ] || set -- all; exec node $scripts/sheets.mjs "studio/creatures/$name" "$@" --dry ;;
-check) ready; known "${1:-}"; exec studio/bloodlathe/figure.sh "$1" look ;;
+check) ready; known "${1:-}"; exec studio/bloodlathe/"$(tool "$1")" "$1" look ;;
 prop) ready; [ -f "$(path "${1:-}")/prop.json" ] || stop "./bloodlathe prop FOLDER, with prop.json and surface.png in it: docs/props.md"
   [ -x out/spin ] || tools/turn blood build studio/bloodlathe/spin -o out/spin
   out/spin "$(path "$1")" --prop; echo "Built: $1/prop.glb and $1/prop-full.glb"
   case $(cd "$(path "$1")" && pwd) in "$PWD"/out/*) shown 0 "$(basename "$1")" "$(path "$1")/prop.glb" ;; esac ;;
-build) ready; known "${1:-}"; keep "$1"; code=0; studio/bloodlathe/figure.sh "$@" || code=$?; shown $code "$1" "out/figure/$1/$1.glb" ;;
+build) ready; known "${1:-}"; keep "$1"; code=0; studio/bloodlathe/"$(tool "$1")" "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
 next)
-  known "${1:-}"; left=$(missing "$1"); o=out/figure/$1
+  known "${1:-}"; left=$(missing "$1"); o=$(place "$1")
   if [ -n "$left" ]; then
     echo "Drawings still missing in studio/creatures/$1/source/:"; for n in $left; do echo "  $n.png"; done
     echo "Their words: ./bloodlathe orders $1"
@@ -68,7 +78,7 @@ next)
     echo "All drawings are there. Measure them, then build:"; echo "  ./bloodlathe check $1"; echo "  ./bloodlathe build $1"
   else
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
-    for f in eyes-close.png head-painted.png gear-seen.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
+    for f in eyes-close.png head-painted.png gear-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
     echo "See it move: ./bloodlathe show $1"
   fi ;;
 help|-h|--help) sed -n '2,/^set/{/^#/s/^# \{0,1\}//p;}' bloodlathe ;;

@@ -1,6 +1,6 @@
 # Bloodlathe, for agents
 
-You turn one picture into a painted 3D character that walks. You run the commands, get the drawings made, and look at every picture. The checks measure shape and movement. Only you can see whether it looks right.
+You turn one picture into a painted 3D character or creature that walks. You run the commands, get the drawings made, and look at every picture. The checks measure shape and movement. Only you can see whether it looks right.
 
 Run everything from the root of this repository. `./bloodlathe next NAME` always says what a character needs now.
 
@@ -18,25 +18,34 @@ Run everything from the root of this repository. `./bloodlathe next NAME` always
 
 ```sh
 ./bloodlathe setup
-./bloodlathe example      # proves the setup: ends in out/chest/prop.glb
 ```
 
-The first build also compiles the tools. Run it in the background if your commands have a time limit.
+Then you need a picture. If the user hasn't given you one, ask for it now.
 
 ## 2. Begin a character
 
 `NAME` is small letters, digits and hyphens. The picture has to be a PNG of the whole figure.
 
+**Which body has it?** Leave `BODY` out for people and anything on two legs.
+
+| `BODY` | For |
+|---|---|
+| | People, robots, monsters on two legs |
+| `beast` | Four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. No wings yet |
+| `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
+
+[More about creatures](docs/creatures.md). No wheels, wings or arms like tentacles yet: say so, and offer the nearest body.
+
 **On a Mac with the ChatGPT app,** one command does steps 2 to 4. Run it in the background and show the drawings from `studio/creatures/NAME/source/` as they arrive. Then go on with step 5:
 
 ```sh
-./bloodlathe make NAME PICTURE.png "who it is, in one line"
+./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY
 ```
 
 **Everywhere else,** look at the picture and answer the questions about it yourself. They come as a JSON schema, and every field needs an answer:
 
 ```sh
-./bloodlathe questions > questions.json
+./bloodlathe questions BODY > questions.json
 # write answers.json
 ./bloodlathe start NAME PICTURE.png "who it is, in one line" answers.json
 ```
@@ -51,7 +60,7 @@ Your answers go straight into the words for the drawings. Write plain, exact Eng
 
 This prints, for each drawing that is missing, its name, its aspect ratio, the pictures to attach and the words. Use your image tool. Attach the pictures in the order given, send the words unchanged, and save the result as `studio/creatures/NAME/source/SHEET.png`.
 
-- A drawing whose attached pictures don't exist yet has to wait for them. Each `-normal` comes after its own sheet. Everything else can be made at the same time, but look at `body` first.
+- A drawing whose attached pictures don't exist yet has to wait for them. Each `-normal` comes after its own sheet. Everything else can be made at the same time, but look at `body` first, or `trunk`, or `segment`.
 - **No image tool?** Give the user the words, the pictures to attach and the file name, one drawing at a time, and wait.
 
 Look at each drawing before you go on, and show it to the user. [How to tell a good one](docs/drawings.md#look-at-each-drawing).
@@ -69,11 +78,11 @@ Exit code 0 is good. 2 means a check found something wrong: read the lines that 
 
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and `out/figure/NAME/NAME.glb` right away.** `./bloodlathe show NAME` opens it again.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for a beast or chain. `./bloodlathe show NAME` opens it again.
 
 ## 6. Look, and make it better
 
-Open these in `out/figure/NAME/`, in this order:
+`./bloodlathe next NAME` lists the pictures to open. For a person they are in `out/figure/NAME/`, in this order:
 
 1. `eyes-close.png`: both eyes look straight ahead, with lids, and no magenta is left.
 2. `head-painted.png`: one nose, one mouth, nothing doubled or blurred.

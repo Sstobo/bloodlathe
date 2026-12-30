@@ -7,6 +7,7 @@ Workspace {
         "studio/motion/sinew",
         "studio/bloodlathe/arms",
         "studio/bloodlathe/close",
+        "studio/bloodlathe/kit",
         "studio/bloodlathe/light",
         "studio/bloodlathe/loose",
         "studio/bloodlathe/perform",

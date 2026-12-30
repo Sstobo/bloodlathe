@@ -2,7 +2,7 @@
 
 <h1 align="center">Bloodlathe</h1>
 
-<p align="center"><b>One picture in, a walking 3D character out. Built to be run by your coding agent.</b></p>
+<p align="center"><b>One picture in, a walking 3D character or creature out. Built to be run by your coding agent.</b></p>
 
 <p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a></p>
 
@@ -25,10 +25,9 @@ Or set it up yourself:
 ```sh
 git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe setup
-./bloodlathe example      # builds a small wooden chest, to see that all works
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character. When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. The file itself is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 
@@ -72,6 +71,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
+| [Creatures](docs/creatures.md) | Hydras, centipedes and other bodies that aren't a person's |
 | [Movement](docs/movement.md) | Ready-made moves, and a walk of its own |
 | [Props](docs/props.md) | Barrels, chests and other things without bones |
 | [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
