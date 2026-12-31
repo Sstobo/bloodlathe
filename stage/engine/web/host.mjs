@@ -72,6 +72,7 @@ export function host(canvas, m, tell) {
     async host_faults() { await settle(); return faults },
     host_gpu_ms: () => gpuMs, host_samples: () => one ? 1 : 4,
     host_name(at) { named = m.words(at) }, host_name_text(at, n) { named = m.text(at, n) },
+    host_unsaid(way) { console.warn(`${things[PIPELINE][way]?.name}: its things don't say how large they are (round or seen of draw.Sight), so they are sent even behind one's back`) },
     host_hold_mouse(on) { held = !!on; if (!on) document.exitPointerLock?.() },
     host_look(at) {
       measure(); const f = m.f32(at, 10), u = m.u32(at + 40, 24), p = navigator.getGamepads?.().find(g => g?.mapping == 'standard');

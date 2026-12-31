@@ -388,3 +388,92 @@ test "a rod whose foot hangs free finds the nearest spot of the shape, and none 
     let rod = Mast { top: from, foot: end, wide: 1.0 }
     assert rod.dist(from.add(math.Vec3.new(0.0, 4.0, 0.0))) > 2.9 && rod.dist(end) < 0.0
 }
+
+test "of a long body the side that shows the eye wider owns it: the profile of a shark, the front of a wolf" {
+    provide { std.tasks.PoolTasks } {
+        // the front's eyes are 30 dots wide; the profile's a little wider, or narrower
+        for (across, long, side_owns) in [(34u64, false, false), (34, true, true), (20, true, false)] {
+            let pic = eyed()
+            for j in 0..20u64 { for i in 0..across { let k = ((120 + j) * 600 + 450 + i) * 4; pic.pixels[k] = 255; pic.pixels[k + 1] = 0; pic.pixels[k + 2] = 255 } }
+            let views = views_of(grown_over(pic)) catch { _ => { assert false; return } }
+            eyes_owned(mut views, pic, long)
+            assert (views[0].quiet.len() > 0) == side_owns
+            let open = marked(pic)
+            given_up(mut open, 600, views)
+            let (front, side) = (0u64, 0u64)
+            for i in 0..open.len() { if open[i] { if i % 600 < 300 { front += 1 } else { side += 1 } } }
+            assert (front == 0) == side_owns
+            assert side > 100
+        }
+    }
+}
+
+test "the one arm a profile shows before the chest is set in left and right" {
+    let views: Vec<View> = []
+    let cams: Vec<Cam> = []
+    for k in 0..8u64 {
+        let on: Vec<f32> = Vec.filled(400 * 240, 0.0)
+        for y in 0..240u64 { for x in 0..400u64 {
+            let (u, up) = (x.to_f32() - 200.0, 220.0 - y.to_f32())
+            // a trunk, long from the side; legs; and an arm that hangs ahead of it
+            let trunk = if k % 4 == 0 { std.f32.hypot(u, up - 130.0) < 45.0 } else { std.f32.hypot(u / 3.0, up - 130.0) < 45.0 }
+            let legs = if k % 4 == 0 { up > 0.0 && up < 120.0 && std.f32.abs(std.f32.abs(u) - 28.0) < 10.0 } else { up > 0.0 && up < 120.0 && std.f32.abs(u) < 12.0 }
+            let ahead = if k == 6 { -u } else { u }
+            let arm = k % 4 == 2 && std.f32.abs(ahead + 100.0) < 5.0 && up > 70.0 && up < 125.0
+            if trunk || legs || arm { on[y * 400 + x] = 1.0 }
+        } }
+        views.push(View { w: 400, h: 240, d: distances(on, 400, 240), light: [] })
+        cams.push(Cam { yaw: k.to_f32() * 45.0 * DEGREE, cx: 200.0, cy: 220.0 })
+    }
+    let s = Solid { lo: math.Vec3.new(-80.0, -10.0, -160.0), step: 3.0, nx: 54, ny: 70, nz: 107, v: Vec.filled(54 * 70 * 107, 20.0) }
+    let r = s.two_arms(views, cams, 200.0)
+    assert r > 3.0 && r < 8.0
+    let (left, middle, right) = (0u64, 0u64, 0u64)
+    for i in 0..s.v.len() {
+        if s.v[i] >= 0.0 { continue }
+        let x = s.spot(i % 54, 0, 0).x
+        if x < -15.0 { right += 1 } else if x > 15.0 { left += 1 } else { middle += 1 }
+    }
+    assert left > 20 && right > 20 && middle == 0
+}
+
+/// A head seen from one side in a cell of 100 dots: a block behind, and ahead of it a snout and, if `open`, a jaw under a gap. ahead: 1 if it looks to the right, -1 to the left, 0 if it looks at us or away.
+priv fn jawed_side(ahead: i64, open: bool) -> View {
+    let on: Vec<f32> = Vec.filled(10000, 0.0)
+    for y in 20u64..80 { for x in 5u64..95 {
+        let z = if ahead == 1 { x.to_i64() - 50 } else { 50 - x.to_i64() }
+        on[y * 100 + x] = if ahead == 0 { if x >= 25 && x < 75 { 1.0 } else { 0.0 } } else if z < 5 { 1.0 } else if y < 45 || (y >= 65 || !open) { 1.0 } else { 0.0 }
+    } }
+    View { w: 100, h: 100, d: distances(on, 100, 100), light: [] }
+}
+
+test "a jaw drawn free of the snout is a broad scoop, and a shut mouth stays as it is" {
+    let cams: Vec<Cam> = [Cam { yaw: k.to_f32() * 45.0 * DEGREE, cx: 50.0, cy: 80.0 } for k in 0u64..8]
+    for open in [true, false] {
+        let views: Vec<View> = [jawed_side(if k == 2 { -1 } else if k == 6 { 1 } else { 0 }, open) for k in 0u64..8]
+        // nothing there yet
+        let s = Solid { lo: math.Vec3.new(-50.0, -10.0, -50.0), step: 2.0, nx: 50, ny: 50, nz: 50, v: Vec.filled(125000, 30.0) }
+        let long = s.scooped(views, cams)
+        assert (long > 30.0) == open
+        // in the jaw's middle and well to its side, but not in the gap over it
+        assert (s.at(math.Vec3.new(0.0, 7.0, 25.0)) < 0.0) == open
+        assert (s.at(math.Vec3.new(10.0, 7.0, 25.0)) < 0.0) == open
+        assert s.at(math.Vec3.new(0.0, 25.0, 25.0)) > 0.0
+        assert s.at(math.Vec3.new(24.0, 7.0, 42.0)) > 0.0
+    }
+}
+
+test "the flat face of a cut neck is no skin, a painted one is" {
+    let pic = image.Image { w: 400, h: 200, pixels: Vec.filled(400 * 200 * 4, 255) }
+    for i in 0u64..80000 {
+        let (x, y) = (i % 400, i / 400)
+        let (u, v) = (x % 100, y % 100)
+        let c = if u < 20 || u >= 80 || v < 20 || v >= 80 { [31u8, 63, 208] } else if x < 100 && y < 100 && u >= 50 { [128u8, 116, 104] } else { let n = ((x * 7 + y * 13) % 5 * 20).to_u8(); [60u8 + n, 50 + n, 40 + n] }
+        for k in 0u64..3 { pic.pixels[i * 4 + k] = c[k] }
+    }
+    let on: Vec<f32> = [if i % 100 >= 20 && i % 100 < 80 && i / 100 >= 20 && i / 100 < 80 { 1.0f32 } else { 0.0 } for i in 0u64..10000]
+    let views: Vec<View> = [View { w: 100, h: 100, d: distances(on, 100, 100), light: [] } for _k in 0u64..8]
+    assert cut_off(mut views, pic) > 500
+    assert views[0].bare[50 * 100 + 65] && !views[0].bare[50 * 100 + 30]
+    for k in 1u64..8 { assert views[k].bare.len() == 0 }
+}

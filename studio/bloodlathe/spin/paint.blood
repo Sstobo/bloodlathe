@@ -46,7 +46,7 @@ priv fn wash(p: image.Image, k: u64, across: u64, v: View) -> [Vec<f32>; 3] {
         red.push(c.x)
         green.push(c.y)
         blue.push(c.z)
-        inside.push(if v.d[i] < -1.5 { 1.0 } else { 0.0 })
+        inside.push(if v.d[i] < -1.5 && !(v.bare.len() > 0 && v.bare[i]) { 1.0 } else { 0.0 })
     }
     let wide = v.w.to_f32() / 45.0
     [soft_of(red, inside, v.w, v.h, wide), soft_of(green, inside, v.w, v.h, wide), soft_of(blue, inside, v.w, v.h, wide)]
@@ -89,6 +89,8 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
     let ties = ties_of(m)
     let broad = ups.clone()
     for _go in 0..700 { broad = eased(broad, ties, 1.0) }
+    let cut = false
+    for v in views { if v.bare.len() > 0 { cut = true } }
     let looks: Vec<Look> = Vec.filled(n * many, Look { x: 0.0, y: 0.0, much: 0.0 })
     std.tasks.par_for_chunks_mut(mut looks.view_of_mut(), 4096 * many, { (part: u64, mut some: [Look]) -> () =>
         for e in 0..some.len() {
@@ -116,6 +118,8 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
             let x = p.x
             let y = p.y
             let d = at(v.d, w, h, x, y)
+            // a shoulder behind a head that was cut from its neck: the head's rim, drawn out over it, would lie there as a fan of streaks. The body's own sheet knows better
+            if cut && d > 6.0 { continue }
             for _step in 0..3 {
                 if d < -2.5 { break }
                 let gx = at(v.d, w, h, x + 1.0, y) - at(v.d, w, h, x - 1.0, y)
@@ -126,6 +130,7 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
                 d = at(v.d, w, h, x, y)
             }
             if d > -0.6 { continue }
+            if v.bare.len() > 0 && v.bare[std.num.min((y + 0.5).to_u64(), h - 1) * w + std.num.min((x + 0.5).to_u64(), w - 1)] { continue }
             // the front comes first only on what faces it: at the temples it shows the hair that hangs in front of them
             let first = if rank(c) > 1.0 { shapes.mix(0.6, rank(c), shapes.ramp(0.5, 0.85, facing)) } else { rank(c) }
             // healed skin is plain: good for a temple, not for the corner of an eye that the side only sees at a slant. Where healing dragged the brow across the temple, --temples puts it last. Where every side shows the eye and is healed, the profile comes before the slanted ones: its scales go on
@@ -254,6 +259,28 @@ pub fn no_splinters(m: shapes.Mesh, ties: Ties, many: u64, least: f32, mut calm:
         for k in 0..many { if border[k] > 0 && (best == many || border[k] > border[best]) { best = k } }
         for a in patch { for k in 0..many { if k != best { calm[a * many + k] = 0.0 } } }
     }
+}
+
+/// The step from a broad shoulder to a narrower neck, close behind a head, faces the back of that head: no side sees it, and filled from its rim it is a fan of streaks.
+/// There the flank just behind it goes on, laid round the corner. m, cams, views, paint: the body's, eight sides. near: which points are meant. Says how many it painted.
+pub fn Coat.folded(mut coat: Coat, m: shapes.Mesh, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, near: Vec<bool>) -> u64 {
+    if views.len() != 8 { return 0 }
+    let wide: [f32; 2] = [0.0, 0.0]
+    for i in 0..m.at.len() { if near[i] && coat.sure[i] < 0.004 { let side: u64 = if m.at[i].x > 0.0 { 0 } else { 1 }; wide[side] = wide[side].max(m.at[i].x.abs()) } }
+    let (fx, fy) = (paint.w.to_f32() / (views[0].w * 4).to_f32(), paint.h.to_f32() / (views[0].h * 2).to_f32())
+    let done = 0u64
+    for i in 0..m.at.len() {
+        if !near[i] || coat.sure[i] >= 0.004 { continue }
+        let p = m.at[i]
+        let k: u64 = if p.x > 0.0 { 2 } else { 6 }
+        let q = cams[k].see(math.Vec3.new(p.x, p.y, p.z - (wide[if k == 2 { 0u64 } else { 1 }] - p.x.abs())))
+        let v: view View = views[k]
+        if q.x < 1.0 || q.y < 1.0 || q.x > (v.w - 2).to_f32() || q.y > (v.h - 2).to_f32() || at(v.d, v.w, v.h, q.x, q.y) > -3.0 { continue }
+        coat.c[i] = hue_at(paint, ((k % 4 * v.w).to_f32() + q.x) * fx, ((k / 4 * v.h).to_f32() + q.y) * fy)
+        coat.sure[i] = 0.004
+        done += 1
+    }
+    done
 }
 
 /// What no side sees takes the colour of the skin round it.

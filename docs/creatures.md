@@ -16,7 +16,8 @@ A wolf, a horse, a bull, a stag, a lion, a griffin, or a [dinosaur](#dinosaurs).
 - **Its size** is `"tall"`, the height of its back in metres.
 - **With wings** it gets `Hover` and `Fly` too: a griffin, or a horse that flies.
 - Every leg, the back, the neck and the tail are found in the shape by themselves. If one isn't, the last lines of the build say which, and you still get the painted figure.
-- Weak spots: it can't open its mouth, and an animal much fatter or longer in the leg than the free one moves less well.
+- **Does it bite?** The questions ask (`"jaws"`). If it does, its head is drawn with its mouth open and without teeth. The build gives it a jaw and teeth and shuts its mouth again; it opens in the attack and snaps when the bite lands. One drawing is enough: a shut mouth hides what is inside, an open one shows both.
+- Weak spots: an animal much fatter or longer in the leg than the free one moves less well.
 
 ### Dinosaurs
 
@@ -31,7 +32,7 @@ Also `animal`. Six of the skeletons are dinosaurs:
 | `velociraptor` | A small quick one on two legs |
 | `parasaurolophus` | A plant eater on two legs |
 
-They have Idle, Walk, Gallop, Jump, Attack and Death. Those on two legs are drawn on two legs, with their arms clear of the chest, and don't find their own footing with `./bloodlathe legs` yet. They can't open their mouths either.
+They have Idle, Walk, Gallop, Jump, Attack and Death. Those on two legs are drawn on two legs, with their arms clear of the chest, and don't find their own footing with `./bloodlathe legs` yet. Their two thin arms come from the side view and are set in left and right. Tried with ChatGPT's drawings on a tyrannosaur.
 
 ## `fish`: whatever swims
 
@@ -45,7 +46,7 @@ A shark, a whale, a dolphin, or a fish that is tall and flat, slim or round.
 - **Whose bones?** `shark`, `dolphin`, `whale`, `fish-finned`, `fish-slim` or `fish-striped`. Sharks and fish beat their tail sideways, dolphins and whales up and down.
 - **Its size** is `"long"`, from snout to tail in metres.
 - **Moves:** `Swim`, and only that one.
-- Weak spots: fins at its sides come out ragged if they lie flat, because no drawing looks down on them: the words ask for fins that slant down. It can't open its mouth, it has no `sharpen` yet, and flat rays such as a manta don't work. Tried so far only with drawings made from ready models.
+- Weak spots: fins at its sides come out ragged if they lie flat, because no drawing looks down on them: the words ask for fins that slant down. It has no `sharpen` yet, and flat rays such as a manta don't work. Tried with ChatGPT's drawings on a shark.
 
 The animals, dinosaurs, fish and their moves are by [Quaternius](https://quaternius.com), free for any use (CC0).
 

@@ -97,6 +97,8 @@ pub struct Worn {
     pub damp: f32 = 0.9
     /// how much it sticks to skin, 0 to 1
     pub sticks: f32 = 0.35
+    /// How far cloth may come from where the body alone would have it, for each metre of it between there and where it is sewn on. 0: as far as it goes, as in a storm or in the air. With 0.3 a long robe swings and trails, and still nobody walks or turns out of it.
+    pub leash: f32 = 0.0
     /// At most so many steps are worked out for a picture. As many as it takes keep the cloth stiff and right; with fewer it gives a little more, and a slow picture can't make the next one slower still.
     pub most: u64 = 6
     /// how often the threads of cloth are pulled straight in each step
@@ -574,6 +576,12 @@ priv fn Worn.part(mut w: Worn, before: Vec<Placed>, here: Vec<Placed>, a: air.Ai
                 let d = w.at[i].sub(w.at[root.to_u64()])
                 let far = d.length()
                 if far > long * 1.02 { w.at[i] = w.at[root.to_u64()].add(d.scale(long * 1.02 / far)) }
+                if w.leash > 0.0 && !w.hair[i] {
+                    let goal = mix(w.begin[i], w.goal[i], t)
+                    let off = w.at[i].sub(goal)
+                    let most = 0.02 + w.leash * long
+                    if off.length_sq() > most * most { w.at[i] = goal.add(off.scale(most / off.length())) }
+                }
             }
             for e in w.first[i].to_u64()..w.first[i + 1].to_u64() {
                 let k = w.near[e].to_u64()

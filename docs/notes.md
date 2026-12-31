@@ -4,7 +4,7 @@ What was learned while making characters with this, for the agent that has to me
 
 **The rule above all others:** when something goes wrong on one character, mend the tool or add a word to that character's files. Never write code for one character. The next one then has it from the start.
 
-- [Shape](#shape) · [Paint](#paint) · [Eyes](#eyes) · [Hands and feet](#hands-and-feet) · [Machines](#machines) · [Things that are worn](#things-that-are-worn) · [Robes and hair](#robes-and-hair)
+- [Shape](#shape) · [Paint](#paint) · [Eyes](#eyes) · [Mouths](#mouths) · [Hands and feet](#hands-and-feet) · [Machines](#machines) · [Things that are worn](#things-that-are-worn) · [Robes and hair](#robes-and-hair)
 - [Skin on bones](#skin-on-bones) · [Movement](#movement) · [Beasts](#beasts-with-necks) · [Chains](#chains-and-other-hard-pieces) · [Snakes](#snakes) · [Symptoms](#symptoms-and-where-to-look) · [Tried, and worse](#tried-and-worse) · [Still weak](#still-weak)
 
 ## Shape
@@ -12,7 +12,8 @@ What was learned while making characters with this, for the agent that has to me
 - **One drawing owns each spot of skin,** for shape and for paint. Two drawings of a face never line up to the dot. An average shows every nostril twice.
 - **The slanted sides are the least true.** An image maker rarely turns a head by exactly 45°. `--straight` lets the front, back and profiles rule, and is the first thing to try on a doubled nose.
 - **A normal map is what gives relief.** An outline can't say that a chest is hollow or a plate has a rim. Without its twin one dragoon had three mouths and a centipede's plates were a smooth lump.
-- **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself.
+- **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself. The patches come from the upper part of a drawing only: a T. rex once had its pale belly on its back.
+- **Two thin arms before a chest look like one** in both profiles, and the front hides them against the body. On two legs, that lump is taken off and set in twice, left and right.
 - **Fine tips get lost.** Fingertips, a long nose, horns: what both profiles show standing out in the middle is kept from the slanted sides. Thin rods are measured by themselves.
 - **When you compare a model with its drawing,** line up each view first by a small shift. Three pixels off look like a wrong shape. Then score body, head, hands and feet apart: one number for all hides a bad hand.
 - **If front and side disagree about the far arm,** believe the front.
@@ -29,7 +30,17 @@ What was learned while making characters with this, for the agent that has to me
 - **Sockets are empty and magenta in every sheet that shapes or paints.** An eye that is painted on stays on, and then there are two.
 - **A stare** comes from white above the iris. An opening is about 0.42 of the distance between the pupils wide, and a third of that high.
 - **The socket seen from the side never falls on the one seen from the front.** The straight side that shows the eye widest owns it.
+- **On an animal it depends.** The front of a long body is drawn at another size than its side, so a T. rex and a shark each got four eyes. Heights and widths are compared as shares of each outline now, and whoever shows the eye wider keeps it: the profile of a shark, the front of a wolf.
 - **Ragged lids** have too few triangles. White slivers mean the lid lies too close to the ball.
+
+## Mouths
+
+- **Draw a mouth that bites open, and never twice.** From an open one the build can shut it. A shut one hides gums, tongue and where the jaw ends, and two drawings of one head never line up.
+- **No teeth in the drawing.** Drawn teeth melt into the lips. The build sets real ones along both edges of the mouth.
+- **The jaw's hinge lies behind the corner of the mouth,** about a third of the mouth's length. It is read from the finished head's own outline seen from its left, so there has to be backdrop between the jaws in profile.
+- **A free jaw comes out as a spike.** The front drawing shows its breadth only against the cheeks behind it. So the build gives it that breadth, with a round tip.
+- **What lies behind a cut neck belongs to the body's sheet.** The flat face of the cut once lay on the neck as a grey patch, and the rim of the head, drawn out over the shoulder, as a fan of streaks. Neither is painted now.
+- **Nothing shows the underside of a chin.** Its paint is drawn out there, and you see it when the head lifts in an attack.
 
 ## Hands and feet
 

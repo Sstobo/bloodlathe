@@ -14,7 +14,7 @@ for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv "$o/$n-win
 rm -f "$o/wings.txt"
 wings=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).wings ?? ""' "$me/brief.json"); [ -n "$wings" ] || exit 0
 [ -x out/wings ] && [ -z "$(find studio/bloodlathe/wings testing/limbs/*.blood engine/play/moves engine/model -name '*.blood' -newer out/wings | head -1)" ] || tools/turn blood build studio/bloodlathe/wings -o out/wings
-good=0
+good=0; from=$(date +%s)
 for n in "$name" "$name-full"; do
   [ -f "$o/$n.glb" ] || continue
   cp -p "$o/$n.glb" "$o/$n-wingless.glb"
@@ -22,4 +22,5 @@ for n in "$name" "$name-full"; do
   out/wings on "$o/$n-wingless.glb" "$o/$n.glb" $wings || { mv "$o/$n-wingless.glb" "$o/$n.glb"; exit 1; }
 done
 out/wings check "$o/$name.glb" > "$o/wings.txt" || good=2
+node studio/bloodlathe/skill/scripts/steps.mjs built "$name" wings "$from" "$o" || true
 cat "$o/wings.txt"; exit "$good"

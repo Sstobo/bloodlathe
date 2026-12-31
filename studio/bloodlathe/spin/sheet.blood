@@ -3,10 +3,17 @@ namespace spin
 
 /// One drawn side. d: how far each dot lies from the outline, in dots, minus inside. light: 0 to 1.
 /// quiet: dots round an eye that belongs to another side, see `eyes_owned`; empty if there are none.
+/// bare: dots that are no skin at all, see `cut_off`; empty if there are none.
 /// last: those dots paint only what no other side sees, see --temples. folded: they are healed with what lies round about, turned over their rim, so that scales go on where an eye was drawn.
-pub struct View { pub w: u64, pub h: u64, pub d: Vec<f32>, pub light: Vec<f32>, pub quiet: Vec<bool> = [], pub last: bool = false, pub folded: bool = false }
+pub struct View { pub w: u64, pub h: u64, pub d: Vec<f32>, pub light: Vec<f32>, pub quiet: Vec<bool> = [], pub bare: Vec<bool> = [], pub last: bool = false, pub folded: bool = false }
 
 pub struct Unreadable { pub why: str }
+
+/// The highest row on which something is drawn.
+pub fn View.top(v: View) -> u64 {
+    for i in 0..v.d.len() { if v.d[i] < 0.0 { return i / v.w } }
+    v.h
+}
 
 /// Without bites and holes up to twice `wide` across, and each row filled from rim to rim: for a smooth piece of glass, whose light parts look like backdrop.
 pub fn View.closed(mut v: View, wide: f32) {

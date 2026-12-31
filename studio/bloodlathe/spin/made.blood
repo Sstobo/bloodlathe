@@ -17,7 +17,7 @@ pub struct Sided { pub views: Vec<View>, pub cams: Vec<Cam>, pub use: Vec<u64>, 
 pub fn laid(sheet: image.Image, hold: u64, trust: bool, straight: bool, turns: bool, square: bool = false, level: bool = false, plain: bool = false) -> Sided needs { std.tasks.Tasks } fails { Unreadable } {
     let views = views_of(grown_over(sheet))?
     if plain { for v in mut views { v.closed(8.0) } }
-    eyes_owned(mut views, sheet)
+    eyes_owned(mut views, sheet, level)
     if hold != 99 && hold >= views.len() { fail Unreadable { why: "reserved side is missing from the sheet" } }
     let use: Vec<u64> = []
     for k in 0..views.len() { if k != hold && !(straight && views.len() > 4 && k % 2 == 1) { use.push(k) } }
@@ -47,7 +47,7 @@ pub fn Sided.odd_one(g: Sided) -> (u64, f32) needs { std.tasks.Tasks } {
 }
 
 /// sheet: as drawn, magenta sockets and all. second: the same sheet with each dot coloured by the way the skin looks. hold: a side that takes no part. trust: take the ordered angles as they are. straight: of eight sides only the four straight ones shape the body. turns: may a drawing be turned from its ordered angle, or only shifted? square: may only the slanted ones be turned? level: painters draw the front of a long body larger than its side; seen from far away every side is equally high, so each is brought to the height of the highest.
-pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: bool, straight: bool, turns: bool, square: bool = false, level: bool = false, plain: bool = false, coarse: bool = false, beast: bool = false) -> Made needs { std.tasks.Tasks } fails { Unreadable } {
+pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: bool, straight: bool, turns: bool, square: bool = false, level: bool = false, plain: bool = false, coarse: bool = false, beast: bool = false, arms: bool = false) -> Made needs { std.tasks.Tasks } fails { Unreadable } {
     let g = laid(sheet, hold, trust, straight, turns, square, level, plain)?
     let (views, cams, use, half, high, before, after) = (g.views, g.cams, g.use, g.half, g.high, g.before, g.after)
     let text = "The drawings leave ${share(before)} that no common body can fill at the ordered angles, ${share(after)} at the angles used.\n"
@@ -110,6 +110,7 @@ pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: b
     }
     // the pictures shape what is there, and they thin a leg that one of them hides
     if beast { solid.on_fours(views, cams, high) }
+    if arms { let r = solid.two_arms(views, cams, high); if r > 0.0 { text.push("two arms of ${tenths(r)} dots set in before the chest\n") } }
     Made { solid: move solid, views: move views, alike: move alike, cams: move cams, use: move held, lo: lo, hi: hi, high: high, text: move text }
 }
 

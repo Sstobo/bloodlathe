@@ -16,7 +16,8 @@
 ///   --unturned   a drawing is shifted and scaled to fit the others, never turned from its ordered angle.
 ///   --square     front, sides and back are never turned, only the slanted ones. For a wide, even body: a small turn of its sides fits the outlines a little better, but puts an eye from the side beside the one from the front.
 ///   --plates     a machine: size and place of its head are read from the pictures, not from the skins (placed.blood).
-///   --level      a body longer than it is wide, whose front was drawn larger than its side: brings all sides to one height.
+///   --level      a body longer than it is wide, whose front was drawn larger than its side: brings all sides to one height, and whoever shows the eyes wider for its size owns them.
+///   --arms       on two legs with a tail held out: the small arm before the chest in the profile is set in left and right.
 ///   --plain      a smooth piece without a twin, such as a tank of glass: its light and dark is paint, and presses no form into it.
 ///   --temples    try it when a dark streak of brow or hair lies across a temple: what was healed round an eye then paints only what no other side sees. It helped the bald wizard; another man only got his streak on the other temple.
 ///   --hand 11    a hand is this long from wrist to fingertip, in hundredths of the body's height. 11 is right for people, men and women. Without it the hand is as large as it fits best, often too small.
@@ -106,6 +107,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         let level = false
         let plates = false
         let beast = false
+        let arms = false
         let plain = false
         let only_look = false
         let quick = false
@@ -120,6 +122,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             if word == "--level" { level = true }
             if word == "--plates" { plates = true }
             if word == "--beast" { beast = true }
+            if word == "--arms" { arms = true }
             if word == "--unturned" { turns = false }
             if word == "--plain" { plain = true }
             if word == "--look" { only_look = true }
@@ -171,7 +174,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             }
             return if good { 0 } else { 2 }
         }
-        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick, beast) catch {
+        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick, beast, arms) catch {
             Unreadable { why } => {
                 std.sys.Stdio.eprintln("body.png: $why")
                 return 1
@@ -200,13 +203,15 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                     _ => ?
                 }
                 for v in mut part.views { if temples { v.last = true } }
+                if beast && kind == Kind.Head { let long = part.solid.scooped(part.views, part.cams); if long > 0.0 { text.push("head: its mouth stands open, the jaw is ${tenths(long / part.high * 100.0)} % of its height long\n") } }
+                if beast && kind == Kind.Head { let dots = cut_off(mut part.views, sheet); if dots > 0 { text.push("head: $dots dots of the flat face where its neck was cut aren't painted\n") } }
                 let shown: Option<Seat> = .None
                 if plates && kind == Kind.Head {
                     let l = laid_over(views[0], part.views[0])
                     text.push("head: laid over the body's front the pictures are ${share(l.alike)} alike\n")
                     if l.alike > 0.35 { shown = .Some(l.seat(cams[0], part.cams[0])) }
                 }
-                let on = if beast && kind == Kind.Head && many == 8 && part.views.len() == 8 { let (s, alike) = beast_seat(whole, part, drawn, sheet); text.push("head: its profile laid over the body's is ${share(alike.max(0.0))} alike\n"); if alike > 0.2 { Option.Some(s) } else { Option<Seat>.None } } else { Option<Seat>.None }
+                let on = if beast && kind == Kind.Head && many == 8 && part.views.len() == 8 { let (s, alike, sure) = beast_seat(whole, part, drawn, sheet); text.push("head: its profile laid over the body's is ${share(alike.max(0.0))} alike\n"); if sure || alike > 0.2 { Option.Some(s) } else { Option<Seat>.None } } else { Option<Seat>.None }
                 let (seat, off) = if on is .Some(s) { (s, 0.0f32) } else { seated(whole.solid, high, part, kind, false, hand, std.f32.min(whole.hi.x - 10.0, tips.0), shown) }
                 text.push("$name: drawn ${tenths(1.0 / seat.size)} times as large as on the body; there the two skins lie ${share(off)} of its height apart\n")
                 if kind == Kind.Hand { text.push("a hand is ${tenths(wrist(part.solid, part.high) * seat.size / high * 100.0)} % of the body's height from wrist to fingertip; people's are 11 %\n") }
@@ -330,6 +335,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             let (near, ways) = seen_from(body, ups, seat)
             let look = if std.sys.Fs.exists("$out/eyes.json")? { std.json.decode<Eye>(std.sys.Fs.read_text("$out/eyes.json")?)? } else { Eye {} }
             let open = lidded(sheet, look)
+            if level {
+                let sides = views.clone()
+                for l in field.limbs { if l.kind == Kind.Head { sides = l.made.views.clone() } }
+                given_up(mut open, sheet.w.to_u64(), sides)
+            }
             let eyes = sockets_of(sheet, from, shots(near, ways, from, wide, tall_of), open)
             // a person's pupil lies above the middle of the opening: 3.5 mm under the upper lid and 5.2 over the lower
             if look.high > 0.0 { for e in mut eyes { e.lift = e.high * 0.1; e.at = e.at.add(math.Vec3.Y.scale(e.lift)) } }
@@ -387,14 +397,20 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                         if t <= 0.0 { continue }
                         // where only one of the two sees a point, that one counts
                         let x = t * std.f32.min(own.sure[q] * 20.0, 1.0)
-                        let y = (1.0 - t) * std.f32.min(skin.sure[q] * 20.0, 1.0)
+                        let y = (1.0 - x) * std.f32.min(skin.sure[q] * 20.0, 1.0)
                         if x + y > 0.0 { skin.c[q] = skin.c[q].scale(y / (x + y)).add(own.c[q].scale(x / (x + y))) }
-                        skin.sure[q] = shapes.mix(skin.sure[q], own.sure[q], t)
+                        skin.sure[q] = std.f32.max(shapes.mix(skin.sure[q], own.sure[q], t), y * skin.sure[q])
                     }
                 }
             }
         }
         if skin.c.len() > 0 {
+            if beast && many == 8 { for l in field.limbs {
+                if l.kind != Kind.Head || !l.ahead { continue }
+                let (lo, hi) = l.block()
+                let back = lo.z - (hi.z - lo.z) * 0.4
+                if roomy(out, "body", "-paint")? is .Some(paint) { std.sys.Stdio.eprintln("behind the head: ${skin.folded(body, cams, views, eyes_healed(paint, views), [p.z > back && p.y > lo.y for p in body.at])} points no side sees go on as the flank does") }
+            } }
             skin.filled(ties)
             if roomy(out, "body", "-paint")? is .Some(paint) {
                 let done = skin.topped(body, views, eyes_healed(paint, views))

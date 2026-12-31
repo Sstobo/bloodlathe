@@ -24,7 +24,7 @@
 //            Nothing hides anything that way, and nothing has to be uncoiled. trunk and head on eight sides; neck and tail as three rows, from above, from the side, from below; fin flat from the side
 //            A snake ("snake" in the brief, snake.sh) has { head, middle, tail }: middle is a straight length of its body, evenly thick, used again and again
 //   prop     { front, parts, materials } for a thing without bones (prop.sh): two sheets, prop with its four views and surface with its four materials
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { basename, join, resolve } from 'node:path'; import { steps } from './steps.mjs'
 const stop = t => { console.error(t); process.exit(1) }, words_in = process.argv.slice(2), dry = words_in.includes('--dry'), where = words_in.indexOf('--push'), branch = where < 0 ? null : words_in[where + 1], [folder, ...asked] = words_in.filter((a, i) => a != '--dry' && (where < 0 || i != where && i != where + 1)), all = asked.includes('all')
 if (!folder || !asked.length) stop('sheets.mjs FOLDER bodies|rest|twins|NAME... [--dry]')
 const brief = JSON.parse(readFileSync(join(folder, 'brief.json'), 'utf8')), s = brief.sheets ?? stop('Write "sheets" into the brief first: see the top of this file'), file = n => join(folder, 'source', n + '.png')
@@ -44,11 +44,14 @@ const toes = 'It is the same LEFT foot in all eight views, never mirrored. The B
 const square = 'It stands calm and square on all four legs, each leg straight down under its shoulder or hip, all four feet flat on one level. Seen from the front there is clear backdrop between its left and its right legs, and in exact profile clear backdrop between the front legs and the hind legs, the far legs exactly hidden behind the near ones. The neck is carried as such an animal carries it when it looks ahead, the head level, looking straight forward along the body, mouth closed. The tail is held straight out behind, level with the back like a pole and in line with the spine, never hanging and never to one side: in the front view the body hides it completely, and in the profiles it reaches out far behind the hind legs with clear backdrop under it. The same fixed pose in all eight views, its left and right half exactly alike.'
 const given = s.feet == 'bare' && brief.feet != 'own' && brief.arms != 'own'
 const near = all ? [master] : [master, file('body')]
+// whoever bites is drawn with its mouth open: shut, it hides the gums and where the jaw ends. The build shuts it again
+const agape = 'THE MOUTH IS OPEN by about 35 degrees, the same in all eight views, with clear backdrop between the jaws in exact profile. ALL TEETH ARE TAKEN OUT: smooth bare gums, no tooth and no fang anywhere. The tongue lies flat in the lower jaw.'
+const bites = !!brief.jaws
 const beast = s.beast, snake = !!brief.snake, stub = 'cut off there by one straight clean cut, the cut face plain and flat'
 const rows = 'Three horizontal rows, one above the other, showing the SAME straight thing three times at exactly the same size, its left ends exactly below each other and its right ends exactly below each other: top row seen from straight ABOVE (its back), middle row its exact SIDE, bottom row seen from straight BELOW (its belly). It is stretched out perfectly straight and level like a pole, a round thick tube without any bend, wave or curl. It fills nearly the whole width, 4% margin left and right, wide empty blue between the rows.'
 const beasts = {
   trunk: () => ['2:1', `${eight} The figure is ONLY THE TRUNK AND THE FOUR LEGS of ${s.who} of the attached picture. ${beast.trunk} ALL ITS NECKS AND HEADS ARE TAKEN AWAY: in front, where they grew, there is one broad, smooth, rounded shoulder hump, closed all over with the same hide, no holes, no stumps, no wounds. THE TAIL IS TAKEN AWAY too: a short thick stub, ${stub}. It stands on all four legs like a heavy lizard on straight pillars: every leg straight down, all four feet flat on the same ground, wide clear blue between the legs, left and right half exactly alike. The same fixed pose in all eight views. ${even}`, [master]],
-  head: () => ['2:1', `${eight} The figure is ONLY ONE HEAD of ${s.who} of the attached picture, ${snake ? '' : 'a whole and unhurt one, '}with a short piece of its neck. ${same} ${beast.head} The head is level, its snout pointing straight forward; the piece of neck goes straight back from it, level, as long as half the head, ${stub}. THE MOUTH IS OPEN by about 35 degrees, the same in all eight views, with clear blue between the jaws in exact profile. ALL TEETH ARE TAKEN OUT: smooth bare gums, no tooth and no fang anywhere. The tongue lies flat in the lower jaw. ${sockets} ${even}`, [master]],
+  head: () => ['2:1', `${eight} The figure is ONLY ONE HEAD of ${s.who} of the attached picture, ${snake ? '' : 'a whole and unhurt one, '}with a short piece of its neck. ${same} ${beast.head} The head is level, its snout pointing straight forward; the piece of neck goes straight back from it, level, as long as half the head, ${stub}. ${agape} ${sockets} ${even}`, [master]],
   neck: () => ['2:1', `${rows} It is ONLY ONE NECK of ${s.who} of the attached picture, without its head and without its body. ${same} ${beast.neck} The LEFT end, where it leaves the body, is the thickest; it gets evenly thinner to the RIGHT end, where the head was. Both ends ${stub}. ${even}`, [master]],
   // a snake is this length again and again, so both ends have to be alike
   middle: () => ['2:1', `${rows} It is ONLY ONE STRAIGHT LENGTH from the MIDDLE OF THE BODY of ${s.who} of the attached picture, without its head and without its tail, about eight times as long as it is thick. ${same} ${beast.middle} It is EVENLY THICK from one end to the other, like a piece of pipe, and its pattern comes again evenly all along. The scales lie as they do when its head is to the RIGHT and its tail to the LEFT. Both ends ${stub}. ${even}`, [master]],
@@ -65,8 +68,8 @@ const things = s.prop && {
 const words = n => {
   if (things) return things[n] ? things[n]() : stop(`A prop has no "${n}"`)
   if (beast) return beasts[n] ? beasts[n]() : stop(`A beast has no "${n}"`)
-  if (brief.animal && n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole animal from nose to tail${brief.swims ? '' : ' and down to its feet'}, nobody on it or beside it. ${s.body} ${brief.swims ? afloat : brief.on_two ? on_two : square} ${sockets} ${even}`, [master]]
-  if (brief.animal && n == 'head') return ['2:1', `${eight} The figure is ONLY THE HEAD of ${s.who} with the front half of its neck. ${same} ${s.head} The head is level, looking straight forward, mouth closed. The neck goes from the head back and down as on the animal, and ends there in one straight clean cut, the cut face plain and flat. ${sockets} ${even}`, [master]]
+  if (brief.animal && n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole animal from nose to tail${brief.swims ? '' : ' and down to its feet'}, nobody on it or beside it. ${s.body} ${brief.swims ? (bites ? afloat.replace(', mouth closed', '') + ' ' + agape : afloat) : brief.on_two ? on_two : square} ${sockets} ${even}`, [master]]
+  if (brief.animal && n == 'head') return ['2:1', `${eight} The figure is ONLY THE HEAD of ${s.who} with the front half of its neck. ${same} ${s.head} The head is level, looking straight forward${bites ? '. Even if the attached picture shows its mouth shut, ' + agape : ', mouth closed.'} The neck goes from the head back and down as on the animal, and ends there in one straight clean cut, square to the way the head looks, so that exact profile shows the cut only as an edge; the cut face plain and flat. ${sockets} ${even}`, [master]]
   if (n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole person from head to toe, same face, same build, same clothes. ${pose} ${s.sides ?? ''} ${s.off ?? ''} ${sockets} ${even}`, [master]]
   if (n == 'head') return ['2:1', `${eight} The figure is ONLY the head and neck of ${s.who}. ${same} ${s.head} ${s.off ?? ''} ${s.ears === 'wide' ? 'THE EARS STAND STRAIGHT OUT TO THE SIDES, level, never swept back. In both exact profiles the near ear points STRAIGHT AT THE VIEWER, so it is seen end-on, very much foreshortened, as a small upright leaf shape no wider than a third of the skull. ' : ''}Mouth closed, looking straight ahead. ${sockets} ${even}`, near]
   if (n == 'hand' || n == 'hand-right') return ['1:1', `${four} The thing is ONLY ${n == 'hand' ? 'the LEFT hand' : 'the RIGHT hand, but DRAWN AS A LEFT HAND,'} of ${s.who}. ${same} ${s[n]} ${hands} ${even}`, near]
@@ -86,7 +89,8 @@ const push = n => line = line.then(() => { if (!branch) return
   for (let k = 0; k < 4; k++) { if (git('push', 'origin', `HEAD:refs/heads/${branch}`).status == 0) return; git('fetch', 'origin', branch); git('rebase', 'FETCH_HEAD') }
   console.error(`${n}: drawn, but not pushed`)
 })
-const under_way = {}
+const under_way = {}, tell = steps(basename(resolve(folder))), to_come = dry ? [] : [...new Set(wanted)].filter(n => !existsSync(file(n))); let there = 0
+if (to_come.length) tell.say(`Drawing ${to_come.length} pictures now, about a minute each, some side by side: ${to_come.join(', ')}`)
 const one = n => under_way[n] ??= (async () => {
   if (existsSync(file(n))) return 0
   const [aspect, told, refs] = n.endsWith('-normal') ? [/^hand/.test(n) ? '1:1' : '2:1', slants, [file(n.slice(0, -7))]] : words(n)
@@ -95,9 +99,9 @@ const one = n => under_way[n] ??= (async () => {
   if (dry) { console.log(`== ${n} ${aspect}  ${refs.join(' ')}\n${text}\n`); return 0 }
   // what it is drawn from may be on its way in this same run
   for (const m of wanted) if (m != n && refs.includes(file(m))) await one(m)
-  const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); return 1 }
+  const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); tell.say(`The drawing ${n} did not come: the one it is made from is missing`); return 1 }
   mkdirSync(join(folder, 'source'), { recursive: true }); const from = Date.now()
   const c = await new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${text} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done))
-  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); if (!c) await push(n); return c ?? 1
+  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); tell.say(c ? `The drawing ${n} did not come` : `Drawing ${++there} of ${to_come.length} is there: ${n}`, c ? [] : [resolve(file(n))]); if (!c) await push(n); return c ?? 1
 })()
 const ends = await Promise.all(wanted.map(one)); await line; process.exitCode = ends.some(Boolean) ? 1 : 0

@@ -8,7 +8,7 @@ priv const FULL: f32 = 0.42
 /// A neck with its head weighs so much of what as much of the trunk would: the hydra that walks well in our games carries 4 of 100 parts of its weight in each of five. With all their volume it would fall on its noses.
 priv const LIGHT: f32 = 0.32
 /// No jaw opens farther than this, all in all, in radians. What the drawing has open already comes off.
-priv const WIDEST: f32 = 1.35
+const WIDEST: f32 = 1.35
 
 /// The points that hang most on each bone.
 priv fn on_bones(m: model.Model) -> Vec<Vec<math.Vec3>> {

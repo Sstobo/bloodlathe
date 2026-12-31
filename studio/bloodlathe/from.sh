@@ -11,7 +11,8 @@ case $1 in *[!a-z0-9-]*|'') echo "a name of small letters, digits and hyphens" >
 case $2 in /*) picture=$2 ;; *) picture=$PWD/$2 ;; esac
 cd "$(dirname "$0")/../.."; me=studio/creatures/$1; s=studio/bloodlathe/skill/scripts
 if [ -f "$me/brief.json" ]; then kind=$(node $s/skeletons.mjs kind "$me"); else kind=${4:-$(node $s/skeletons.mjs choose "$picture" "$3")} || exit 1
-  case $kind in person) node $s/brief.mjs "$me" "$picture" "$3" ;; *) node $s/bodies.mjs "$kind" "$me" "$picture" "$3" ;; esac; fi
+  case $kind in person) node $s/brief.mjs "$me" "$picture" "$3" ;; *) node $s/bodies.mjs "$kind" "$me" "$picture" "$3" ;; esac
+  node $s/steps.mjs say "$1" "The picture is read. What was seen in it stands in $me/brief.json" || true; fi
 [ "$kind" != prop ] || { echo "It is a thing without bones: studio/bloodlathe/prop.sh" >&2; exit 1; }
 set -- "$1" "$kind"; q=; [ -z "${QUICK:-}" ] || q=quick
 # one drawing that did not come need not end it: the build says what it misses

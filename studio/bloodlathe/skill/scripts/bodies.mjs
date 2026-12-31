@@ -16,6 +16,7 @@ const COMMON = shape => ({
   shape: one('Which kind of body this form is for', shape), ...(shape != 'prop' && { skeleton: question() }), who: text('How to call it in an order to a painter, a few words with "the": "the hydra"'),
   identity: text('One or two sentences: what it is, its build, colours, what makes it special'), alone: text('What else is in the picture and doesn\'t belong to it: "Not the knight at the bottom, not the green venom". Empty if nothing'),
   backdrop: one('The colour behind the drawings. blue, but orange if the creature itself is blue or violet', 'blue', 'orange') })
+const jaws = () => ({ type: 'boolean', description: 'Does it bite, or has it long jaws? true for a wolf, a lion, a crocodile, a T. rex, a shark: then its mouth is drawn OPEN and without teeth, and the build cuts the jaw free, sets teeth in and lets it bite and shut its mouth. false for whatever grazes, has a beak or a tiny mouth: a horse, a cow, a griffin, a trout' })
 const EVERY = 'For a painter who draws this part alone and sees the same picture: shape, proportions, surface, colours from top to bottom, small things on it.'
 export const ANIMALS = named('animal'), FISH = named('fish');
 // these go on their hind legs and carry their hands
@@ -34,11 +35,11 @@ export const FORMS = {
     wings: one('Its wings. They come ready-made and need no drawing: bat for skin between long fingers, as a dragon has them, feathers for a bird\'s', 'none', 'bat', 'feathers'),
     wing_colours: text('The colours of its wings, two as #rrggbb,#rrggbb: the small feathers over the bones, then the long feathers; of skin, over the bones, then between them. Empty if it has none, or if they should take the colours of its back'),
     body: text(`${EVERY} The whole animal: chest, back, belly, legs, feet with the number of toes or hooves, neck, mane, tail. Saddle, armour and harness too if it wears them. NO WINGS: if it has some, it is drawn without them, its back smooth and closed where they grow. Nothing about the way it stands`),
-    head: text(`${EVERY} The head with the front half of the neck: skull, snout, nose, ears, horns or antlers, cheeks, mane. Nothing about teeth or eyes`),
+    head: text(`${EVERY} The head with the front half of the neck: skull, snout, nose, ears, horns or antlers, cheeks, mane, and if it bites the inside of the mouth and the tongue. Nothing about teeth or eyes`), jaws: jaws(),
     eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb. Most animals show little white: a dark brown fits'), pupil: one('Its shape', 'round', 'slit') }) }),
   fish: group('One that swims: a shark, a whale, a dolphin, a fish', { ...COMMON('fish'),
     long: number('How long it is from snout to tip of the tail fin, in metres. A trout 0.4, a dolphin 2.5, a shark 4, a whale 15'), kilos: number('Weight in kilos that fits'),
-    body: text(`${EVERY} The whole animal from snout to tail fin: head and mouth, gills or blowhole, back, belly, every fin with its place and shape, scales or smooth skin and the pattern on it. Nothing about teeth or eyes, nor about how it swims`),
+    body: text(`${EVERY} The whole animal from snout to tail fin: head and mouth, gills or blowhole, back, belly, every fin with its place and shape, scales or smooth skin and the pattern on it. Nothing about teeth or eyes, nor about how it swims`), jaws: jaws(),
     eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb. A shark\'s is black'), pupil: one('Its shape', 'round', 'slit') }) }),
   chain: group('A long body of many segments alike, each with one pair of legs', { ...COMMON('chain'),
     many: number('How many segments the body has, head and tail not counted, 4 to 20. 12 looks long'), thin: number('How much thinner the last segment is than the first: 0 the same, 0.4 usual'),
@@ -84,13 +85,13 @@ export function written(a, { sha, line }) {
   }
   if (a.shape == 'fish') {
     const like = a.skeleton.closest; if (!FISH.includes(like) || !(a.long > 0)) throw Error('A fish has a length, and a skeleton like one of: ' + FISH.join(', '));
-    return { brief: { ...base, animal: like, swims: true, long: a.long, kilos: a.kilos, spin: '--straight --unturned --level', sheets: { who: a.who, body: dot(a.body) + off + plain, ...back } }, eyes: eyes(a.eyes) };
+    return { brief: { ...base, animal: like, swims: true, ...(a.jaws && { jaws: true }), long: a.long, kilos: a.kilos, spin: '--straight --unturned --level', sheets: { who: a.who, body: dot(a.body) + off + plain, ...back } }, eyes: eyes(a.eyes) };
   }
   if (a.shape == 'animal') {
     // answers from before there was a picture of the skeletons say `like`
     a = { ...a, like: a.skeleton?.closest ?? a.like }; if (!ANIMALS.includes(a.like) || !(a.tall > 0)) throw Error('An animal has a height, and bones like one of: ' + ANIMALS.join(', '));
     const bare = a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '';
-    return { brief: { ...base, animal: a.like, ...(ON_TWO.includes(a.like) && { on_two: true }), tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(a.wing_colours.replaceAll(' ', '')) ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
+    return { brief: { ...base, animal: a.like, ...(ON_TWO.includes(a.like) && { on_two: true }), ...(a.jaws && { jaws: true }), tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(a.wing_colours.replaceAll(' ', '')) ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
   }
   if (a.shape == 'snake') {
     if (!(a.long > 0) || !(a.slim >= 10 && a.slim <= 60)) throw Error('A snake has a length in metres, and is 10 to 60 times as long as thick');
@@ -127,7 +128,7 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
     a = await answer({ codex: findCodex() ?? stop("The ChatGPT app isn't on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: kind == 'prop' ? [picture] : [picture, SHEET], schema: kind == 'prop' ? form : { ...form, properties: { ...form.properties, skeleton: question(named(kind)) } },
       prompt: `The ${kind == 'prop' ? 'attached' : 'first attached'} picture shows ${kind == 'prop' ? 'a thing' : 'a creature'} for a game.${kind == 'prop' ? '' : ' The second one shows every skeleton we have, for the question about it.'} Its owner says about it: "${line}". Look closely and answer every question of the form. ${kind == 'prop' ? 'We measure it from four drawn views' : 'We build it in 3D from parts that are each drawn once'}: your words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` });
   }
-  const missing = form.required.filter(q => a[q] == null && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
+  const missing = form.required.filter(q => a[q] == null && q != 'jaws' && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
   let w, bones; try { bones = kind == 'prop' ? '' : picked(a.skeleton, kind); w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }) } catch (e) { stop(e.message) }
   const put = (f, x) => writeFileSync(join(folder, f), JSON.stringify(x, null, 2) + '\n'); mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'));
   put('answers.json', a); if (w.eyes) put('source/eyes.json', w.eyes); put('brief.json', w.brief); console.log(`${folder}: the brief is written`); if (bones) console.log(bones);

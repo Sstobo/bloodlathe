@@ -38,5 +38,5 @@ check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2
   # and whether it finds its own footing: half a minute over rubble, two legs taken off on the way
   out/walk "$o/$name.glb" >> "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 exit "$good"

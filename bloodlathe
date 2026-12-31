@@ -29,6 +29,7 @@
 #   ./bloodlathe build NAME STEP ...                     only some steps of the careful build
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
 #   ./bloodlathe far NAME [MOVE ...]                      for far away and for crowds: a light body, and snapshots from all sides
+#   ./bloodlathe watch NAME                              while one of these is at work: waits for its next step and says which pictures to show
 #   ./bloodlathe next NAME                               what this character needs now
 #   ./bloodlathe show [NAME]                             see it move, in your browser: build and make end with this
 #   ./bloodlathe legs NAME                               let an animal, snake, spider, crab, centipede or hydra find its own way over rocks
@@ -55,9 +56,14 @@ fine() { node $scripts/close.mjs "studio/creatures/$1" --dry | sed -n 's/^== \([
 shown() {
   [ "$1" -eq 0 ] || { [ "$1" -eq 2 ] && [ "$3" -nt out/began ]; } || exit "$1"
   [ -f "$3" ] || exit "$1"; echo "Built: $3"; [ "$1" -eq 0 ] || echo "The checks made remarks, above. Show the user the model all the same"
-  [ "$(body "$2")" = prop ] || grep -aq '"skins"' "$3" || echo "It came out WITHOUT BONES, so it can't move: the lines above say why. Tell the user"
-  node stage/show.mjs "$2" || true; exit 0
+  bones=; [ "$(body "$2")" = prop ] || grep -aq '"skins"' "$3" || { bones="It came out WITHOUT BONES, so it can't move: the lines above say why. Tell the user"; echo "$bones"; }
+  see=$(node stage/show.mjs "$2") || true; echo "$see"
+  node $scripts/steps.mjs end "$2" 0 "$3" "$see${bones:+
+$bones}" || true; exit 0
 }
+# from here on every step is told to whoever runs ./bloodlathe watch NAME, and so is the end, however it comes
+told() { who=$1; node $scripts/steps.mjs begin "$who" $$; trap 'c=$?; node $scripts/steps.mjs end "$who" $c || true' EXIT
+  echo "To see each step as it comes, and show it to the user, run beside this: ./bloodlathe watch $who"; }
 # an earlier build stays, to compare with and to go back to
 keep() {
   mkdir -p out; touch out/began
@@ -76,11 +82,12 @@ setup)
   tools/turn blood build studio/bloodlathe/spin -o out/spin
   echo "Ready. Now it needs a picture of a character: ask the user for one" ;;
 make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTURE.png "who it is" [person|animal|fish|beast|snake|crawler|chain|prop]'; named "$1"
+  told "$1"
   if [ $# -eq 3 ]; then if [ -f "studio/creatures/$1/brief.json" ]; then kind=$(node $scripts/skeletons.mjs kind "studio/creatures/$1"); else kind=$(node $scripts/skeletons.mjs choose "$(path "$2")" "$3") || exit 1; fi; set -- "$1" "$2" "$3" "$kind"; fi
   case $4 in person|animal|fish|beast|snake|crawler|chain|prop) ;; *) stop "BODY is person, animal, fish, beast, snake, crawler, chain or prop. Which one? ./bloodlathe skeletons" ;; esac
   if [ "$4" = prop ]; then
     me=studio/creatures/$1; [ -f "$me/brief.json" ] || node $scripts/bodies.mjs prop "$me" "$(path "$2")" "$3"
-    node $scripts/sheets.mjs "$me" all; [ -f "$me/prop.json" ] || exec ./bloodlathe next "$1"; exec ./bloodlathe build "$1"
+    node $scripts/sheets.mjs "$me" all; [ -f "$me/prop.json" ] || { ./bloodlathe next "$1"; exit 0; }; exec ./bloodlathe build "$1"
   fi
   keep "$1"; code=0; QUICK=1 studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" "$4" || code=$?
   shown $code "$1" "$(place "$1")/$1.glb" ;;
@@ -93,10 +100,10 @@ start)
 orders) known "${1:-}"; name=$1; shift; [ $# -gt 0 ] || set -- quick; exec node $scripts/sheets.mjs "studio/creatures/$name" "$@" --dry ;;
 check) ready; known "${1:-}"; exec studio/bloodlathe/"$(tool "$1")" "$1" look ;;
 build) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || [ -f "studio/creatures/$1/prop.json" ] || stop "Measure it first: studio/creatures/$1/prop.json, see docs/props.md"
-  keep "$1"; code=0; name=$1; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
+  told "$1"; keep "$1"; code=0; name=$1; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
   studio/bloodlathe/"$(tool "$name")" "$name" "$@" || code=$?; shown $code "$name" "$(place "$name")/$name.glb" ;;
 better) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop has no second pass: change prop.json and build it again"
-  left=$(missing "$1" all)
+  told "$1"; left=$(missing "$1" all)
   if [ -n "$left" ] && painter; then node $scripts/sheets.mjs "studio/creatures/$1" all || true; left=$(missing "$1" all); fi
   if [ -n "$left" ]; then node $scripts/sheets.mjs "studio/creatures/$1" all --dry; echo "Draw these and save each as studio/creatures/$1/source/SHEET.png:" $left; echo "Then run the same command again: ./bloodlathe better $1"; exit 0; fi
   keep "$1"; code=0; studio/bloodlathe/"$(tool "$1")" "$1" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
@@ -105,6 +112,7 @@ sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Bu
   [ -z "$(missing "$1" all)" ] || stop "It is still the quick one. First: ./bloodlathe better $1"
   me=studio/creatures/$1 go=
   case $(body "$1") in chain|snake|prop) stop "Each piece of such a body has a sheet of its own already. Nothing to do" ;; beast) steps="close dress light join check" ;; animal) steps="close light stand" ;; *) steps="close light stand arms move wear fit" ;; esac
+  told "$1"
   if [ "$do" = closer ]; then
     [ "$(body "$1")" = figure ] && [ "$(node $scripts/close.mjs "$me" --kind)" = person ] || stop "Only a person with a drawing of the head has close-ups. For this one ./bloodlathe sharpen $1 is the finest there is"
     for n in front back left right arm-left arm-right; do [ ! -f "$me/close/$n-photo.png" ] || [ -f "$me/close/$n.png" ] || stop "The drawings from further away come first: ./bloodlathe sharpen $1"; done
@@ -128,9 +136,10 @@ sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Bu
   studio/bloodlathe/"$(tool "$1")" "$1" $steps || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 wings) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe wings NAME bat, or feathers, or none"; case $(body "$1") in chain|snake|fish|prop) stop "Only a person's body, an animal and a beast can have wings" ;; esac
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
-  keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  told "$1"; keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 far) ready; known "${1:-}"; exec studio/bloodlathe/far.sh "$@" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
+watch) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; named "${1:-}"; exec node $scripts/steps.mjs watch "$@" ;;
 legs) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; case $(body "$1") in animal|beast|snake|chain) ;; *) stop "So far only an animal, a beast, a snake, a chain or a crawler finds its own footing" ;; esac
   exec node stage/show.mjs "$1" legs.html ;;
 next)

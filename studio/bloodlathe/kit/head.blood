@@ -62,6 +62,42 @@ pub fn Mouth.edge(m: Mouth, line: Vec<f32>, z: f32) -> f32 {
     shapes.mix(line[i], line[i + 1], u - i.to_f32())
 }
 
+/// One tooth: where it grows, which way, how long, in which jaw.
+pub struct Tooth { pub at: math.Vec3, pub down: math.Vec3, pub long: f32, pub top: bool }
+
+/// Teeth along both edges of the mouth, where the jaw is as wide as it was shaped. skull: the skin of the head, jaw and all.
+pub fn Mouth.teeth(m: Mouth, skull: Vec<math.Vec3>) -> Vec<Tooth> {
+    let out: Vec<Tooth> = []
+    let long = m.to - m.from
+    for i in 0u64..13 {
+        for top in [true, false] {
+            let t = 0.16 + 0.70 * (i.to_f32() + if top { 0.0 } else { 0.5 }) / 12.5
+            let z = m.from + long * t
+            let y = m.edge(if top { m.upper } else { m.lower }, z)
+            // each side for itself: no drawn jaw is quite even
+            let half: [f32; 2] = [0.0, 0.0]
+            for a in skull {
+                let up = if top { a.y - y } else { y - a.y }
+                if (a.z - z).abs() < long * 0.05 && up > -long * 0.01 && up < long * 0.09 { half[0] = half[0].max(a.x); half[1] = half[1].max(-a.x) }
+            }
+            // long ones in front and where the jaw bends, short ones between
+            let tall = long * (0.085 + 0.055 * std.f32.cos(i.to_f32() * 2.1).max(0.0) + 0.05 * shapes.ramp(0.6, 0.9, t))
+            for k in 0u64..2 {
+                if half[k] <= 0.0 { continue }
+                let side: f32 = if k == 0 { 1.0 } else { -1.0 }
+                let at = math.Vec3.new(side * half[k] * 0.86, y + (if top { 1.0f32 } else { -1.0 }) * long * 0.02, z)
+                // none may hang in the air
+                let (near, far) = (at, 1.0e9f32)
+                for a in skull { let d = a.sub(at).length(); if d < far { far = d; near = a } }
+                if far > long * 0.12 { continue }
+                if far > long * 0.05 { at = near }
+                out.push(Tooth { at, down: math.Vec3.new(side * 0.12, if top { -1.0 } else { 1.0 }, 0.0).normalize_or_zero(), long: tall, top })
+            }
+        }
+    }
+    out
+}
+
 /// Brings a shaped head to its place on a stem's end: `size` is half the width and height there. Gives the size it grew by and the cut's middle, for the eyes and the mouth.
 pub fn seated_head(mut m: shapes.Mesh, mut tint: Vec<math.Vec3>, neck: Strip, tip: math.Vec2) -> (f32, math.Vec3) {
     let lo = m.at[0]
