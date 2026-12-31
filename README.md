@@ -100,13 +100,16 @@ In this order, and it may change:
 
 1. **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 2. **More of the working notes,** for your agent to read.
-3. **Animals that find their own footing** on rough ground, as spiders and centipedes do now.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
 
 ## Changelog
 
 Newest first.
+
+**31 December 2026**
+
+- **Animals find their own footing.** A wolf, a stag or a griffin walks and gallops over hills, steps and stones: the body leans with the slope and every foot comes down on what lies there: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 
 **30 December 2026**
 

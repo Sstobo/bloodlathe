@@ -25,7 +25,7 @@
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
 #   ./bloodlathe next NAME                               what this character needs now
 #   ./bloodlathe show [NAME]                             see it move, in your browser: build and make end with this
-#   ./bloodlathe legs NAME                               let a spider, crab, centipede or hydra find its own way over rocks
+#   ./bloodlathe legs NAME                               let an animal, spider, crab, centipede or hydra find its own way over rocks
 #
 # NAME is small letters, digits and hyphens. More: AGENTS.md
 set -eu
@@ -104,7 +104,7 @@ wings) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe wings NAME bat,
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
-legs) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; case $(body "$1") in beast|chain) ;; *) stop "So far only a beast, a chain or a crawler walks without recorded moves" ;; esac
+legs) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; case $(body "$1") in animal|beast|chain) ;; *) stop "So far only an animal, a beast, a chain or a crawler finds its own footing" ;; esac
   exec node stage/show.mjs "$1" legs.html ;;
 next)
   known "${1:-}"; left=$(missing "$1"); o=$(place "$1")
@@ -121,7 +121,7 @@ next)
     if [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
     else case $(body "$1") in chain|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"; fi
     echo "See it move: ./bloodlathe show $1"
-    case $(body "$1") in beast|chain) echo "See it find its own way over rocks, without recorded moves: ./bloodlathe legs $1" ;; esac
+    case $(body "$1") in animal|beast|chain) echo "See it find its own way over rocks: ./bloodlathe legs $1" ;; esac
   fi ;;
 help|-h|--help) sed -n '2,/^set/{/^#/s/^# \{0,1\}//p;}' bloodlathe ;;
 *) stop "Unknown: $do. Try ./bloodlathe help" ;;

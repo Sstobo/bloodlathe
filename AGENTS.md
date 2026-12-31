@@ -80,7 +80,7 @@ One to three minutes. It always leaves a model if it can: without a head drawing
 
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, beast, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. A beast, crawler or chain can also walk over rocks without recorded moves: `./bloodlathe legs NAME`.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, beast, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. An animal, beast, crawler or chain can also find its own way over rocks: `./bloodlathe legs NAME`.
 
 Say in a line what you would improve, and ask whether they want more. If one drawing is plainly wrong, [order that one again](docs/drawings.md#when-a-drawing-is-wrong) and build again.
 
