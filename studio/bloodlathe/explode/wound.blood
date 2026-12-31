@@ -110,28 +110,36 @@ priv fn Soup.lid(s: Soup, mut f: Flesh, ring: Vec<u32>, piece: u32, deep: f32, s
     // a slit: closed flat
     let flat = wide * 9.0 < round * 0.5 * 0.5 || n < 6
     let trunk = wide > deep
-    let turns = std.num.max(1u64, (round / wide.max(1.0e-6) / 3.0).round().to_u64()).to_f32()
     let first = f.dots.len().to_u32()
     let heart = s.dots[ring[0].to_u64()]
     for k in 1..n { heart = between(heart, s.dots[ring[k].to_u64()], 1.0 / (k + 1).to_f32()) }
     heart.at = mid
     let rows: u64 = if flat { 1 } else { 5 }
-    let along = 0.0f32
-    // one more than round: the paint begins again where it ends
+    // the picture is laid on as a slice, along the longest way across and the way across that
+    let ax = math.Vec3.ZERO
+    for q in p { let o = q.sub(mid); o = o.sub(way.scale(o.dot(way))); if o.length() > ax.length() { ax = o } }
+    let a_long = ax.length().max(1.0e-6)
+    ax = ax.normalize_or_zero()
+    let ay = way.cross(ax)
+    let b_long = 1.0e-6f32
+    for q in p { b_long = b_long.max(q.sub(mid).dot(ay).abs()) }
     for r in 0..rows {
         let (inside, out) = if r == 0 { (1.0f32, 0.0f32) } else { RINGS[r - 1] }
-        along = 0.0
         for k in 0..=n {
             let d = s.dots[ring[k % n].to_u64()]
             let q = between(d, heart, 1.0 - inside)
-            let rough = if r == 0 || r == 4 { 0.0 } else { (ragged(d.at.scale(3.0 + r.to_f32())) - 0.5) * (if trunk { 0.20 } else { 0.13 }) }
+            let rough = if r == 0 || r == 4 { 0.0 } else { (ragged(d.at.scale(3.0 + r.to_f32())) - 0.5) * (if steel { 0.05 } else if trunk { 0.14 } else { 0.13 }) }
             q.at = d.at.lerp(mid, 1.0 - inside).add(way.scale(wide * (if flat { 0.0 } else if trunk && r > 2 { out * 0.5 } else { out } + rough)))
             q.n = way
-            q.u = along / round * turns
-            q.v = (if trunk { 0.505 } else { 0.005 }) + 0.49 * (if flat { 0.6 } else { inside })
+            let (px, py) = (q.at.sub(mid).dot(ax) / a_long, q.at.sub(mid).dot(ay) / b_long)
+            let far = (px * px + py * py).sqrt().max(1.0e-6)
+            // the skin's edge is always the edge of the picture, and what lies inside never is
+            let to = if flat { 0.6 } else if r == 0 { 0.98 } else if r == 1 { far.max(0.80).min(0.93) } else { far.min(0.86) }
+            let (across, down) = on_meat(px / far * to, py / far * to, trunk)
+            q.u = across
+            q.v = down
             q.tint = math.Vec3.ONE
             f.dots.push(q)
-            if k < n { along += p[k].distance(p[(k + 1) % n]) }
         }
     }
     let w = (n + 1).to_u32()
@@ -140,7 +148,9 @@ priv fn Soup.lid(s: Soup, mut f: Flesh, ring: Vec<u32>, piece: u32, deep: f32, s
         let c = f.dots.len().to_u32()
         let h = heart
         h.n = way
-        h.v = (if trunk { 0.505 } else { 0.005 }) + 0.2
+        let (across, down) = on_meat(0.0, 0.0, trunk)
+        h.u = across
+        h.v = down
         f.dots.push(h)
         for k in 0..n { let a = first + k.to_u32(); for x in [a + 1, a, c] { f.order.push(x) } }
     } else {

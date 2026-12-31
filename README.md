@@ -172,6 +172,7 @@ Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshl
 
 The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
+- **Blow it up, and it comes apart** into its own heads, limbs and chunks, whatever it is. Every build makes the pieces. For one you have: `./bloodlathe explode NAME`. [More](docs/creatures.md#it-comes-apart)
 - **Fights that fit the fighter.** What a character holds stays above the floor and goes round the body, feet stand or step in place of sliding, and a heavy weapon is swung heavily. A game can go from one move to the next without skating. Build yours again. [What a game has to do](docs/in-your-game.md#bones)
 
   <a href="fight-preview.mp4"><img src="fight-preview.webp" width="480" alt="The same hammer blow twice, side by side. Left, as it was: the hammer sinks into the floor. Right, as it is now: it stays above the floor"></a><br><sub>Left: before. Right: now. <a href="fight-preview.mp4">▶ Watch it</a> (8 seconds, no sound). Recorded move by <a href="https://quaternius.com">Quaternius</a>, CC0.</sub>

@@ -1,4 +1,4 @@
-/// explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=20000] [picture=1024]
+/// explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]
 ///     cuts a finished creature into the pieces it comes apart into when something blows it up, each closed with raw flesh: plan.blood says which, cut.blood cuts, wound.blood closes.
 ///     OUT.glb has the same skeleton and one skinned mesh or more for each piece, called NN-what/material. In any pose they lie together exactly as the whole body does, so a game shows them in
 ///     its place in the moment of the blow, holds the pose, and lets each go its own way as one stiff thing. What a game needs for that stands in the scene's extras, "pieces".
@@ -10,8 +10,8 @@ struct Piece { what: str, bone: u64, head: bool, held: bool, up: Option<u64>, fl
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
     provide { std.sys.Host } {
         let a = std.os.args()
-        if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=20000] [picture=1024]"); return 1 }
-        let (kilos, most, side, steel) = (0.0f32, 20000u64, 1024u64, false)
+        if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]"); return 1 }
+        let (kilos, most, side, steel) = (0.0f32, 60000u64, 1024u64, false)
         for w in a[2..] {
             let of = w.split("=")
             if of.len() != 2 { fail model.Bad { why: "What is $w?" } }
@@ -27,14 +27,19 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
     0
 }
 
+/// So much of a piece's skin may hang on the rest by nothing but air.
+priv const FLAPS: f32 = 0.05
 /// What is wrong with the pieces; empty if nothing is. skin: how much there was before the knife.
 fn wrongs(p: Plan, pieces: Vec<Piece>, s: Soup, skin: f32) -> Vec<str> {
     let out: Vec<str> = []
     let (heads, want, now) = (0u64, 0u64, 0.0f32)
     for g in p.groups { if g.head { want += 1 } }
-    for q in pieces {
+    for i in 0..pieces.len() {
+        let q: view Piece = pieces[i]
         if q.head { heads += 1 }
         if q.flesh.open > 0 { out.push("${q.what} has ${q.flesh.open} cuts that aren't closed") }
+        let flaps = if q.held { 0.0f32 } else { s.flaps(i.to_u32()) }
+        if flaps > FLAPS { out.push("${(flaps * 100.0).round()} percent of ${q.what} hangs on nothing") }
         let long = 2.0 * q.box.half[0].max(q.box.half[1]).max(q.box.half[2])
         if long < p.least * 0.5 { out.push("${q.what} is a sliver of $long m") }
     }
@@ -48,6 +53,7 @@ fn wrongs(p: Plan, pieces: Vec<Piece>, s: Soup, skin: f32) -> Vec<str> {
 
 /// The creature in pieces, as a file, a line about it, and what is wrong with it.
 fn exploded(move m: model.Model, kilos: f32, steel: bool, most: u64, side: u64) -> (Vec<u8>, str, Vec<str>) fails { model.Bad, image.Error } {
+    // thinned only if it is far too much: long triangles reach over several bones, and what is cut from them is shreds
     let had = 0u64
     for p in m.parts { had += p.count / 3 }
     if had > most { let _ = thin.thinned(mut m, most) }
@@ -71,7 +77,7 @@ fn exploded(move m: model.Model, kilos: f32, steel: bool, most: u64, side: u64) 
     for k in 0..m.pictures.len() { m.pictures[k] = thin.smaller(m.pictures[k].clone(), side, 86)? }
     m.pictures.push(move hue)
     m.pictures.push(move way)
-    m.materials.push(model.Material { name: if steel { "steel" } else { "flesh" }, colour: [1.0, 1.0, 1.0, 1.0], rough: if steel { 0.5 } else { 0.30 }, metal: if steel { 0.6 } else { 0.0 }, picture: .Some(m.pictures.len() - 2), painted: [], normal: .Some(m.pictures.len() - 1), bumps: 1.0, surface: .None, shuts: false, glow: [0.0, 0.0, 0.0], glow_picture: .None, skin: 0.0, thin: 0.0, thin_colour: [1.0, 1.0, 1.0], cut: 0.0 })
+    m.materials.push(model.Material { name: if steel { "steel" } else { "flesh" }, colour: [1.0, 1.0, 1.0, 1.0], rough: if steel { 0.5 } else { 0.42 }, metal: if steel { 0.6 } else { 0.0 }, picture: .Some(m.pictures.len() - 2), painted: [], normal: .Some(m.pictures.len() - 1), bumps: 1.0, surface: .None, shuts: false, glow: [0.0, 0.0, 0.0], glow_picture: .None, skin: 0.0, thin: 0.0, thin_colour: [1.0, 1.0, 1.0], cut: 0.0 })
     for k in 0..pieces.len() {
         let q: view Piece = pieces[k]
         let name = "${if k < 10 { "0" } else { "" }}$k-${q.what}"
@@ -175,6 +181,7 @@ fn Soup.cuts(mut s: Soup, m: model.Model, p: Plan, steel: bool) -> Vec<Piece> {
         for _ in 1..into { groups.push((g, true)) }
     }
     s.crumbs(groups.len().to_u32(), p.least)
+    s.slices([p.groups[g.0].head || p.groups[g.0].held for g in groups], p.least)
     let out: Vec<Piece> = []
     let place: Vec<Option<u64>> = [Option<u64>.None for _ in groups]
     for k in 0..groups.len() {
@@ -208,20 +215,78 @@ fn Soup.room(s: Soup, piece: u32) -> f32 {
     for t in s.tris { if t.piece == piece { let a = s.dots[t.a.to_u64()].at.sub(mid); sum += a.dot(s.dots[t.b.to_u64()].at.sub(mid).cross(s.dots[t.c.to_u64()].at.sub(mid))) / 6.0 } }
     sum.abs()
 }
-priv fn Soup.stands(s: Soup, d: u32, piece: u32, mut own: Map<(u32, u32), u32>) -> u32 {
+priv fn Soup.stands(s: Soup, d: u32, piece: u32, mut own: Map<(u32, u32), u32>, mut g: Vec<u32>) -> u32 {
     let k = (s.spots[d.to_u64()], piece)
     if own.lookup(k) is .Some(n) { return n }
-    own.insert(k, d)
-    d
+    let n = g.len().to_u32()
+    own.insert(k, n)
+    g.push(n)
+    n
+}
+/// How much of a piece is skin that was one with the rest of it, and doesn't touch it any more: a share of all its skin.
+fn Soup.flaps(s: Soup, piece: u32) -> f32 {
+    let g: Vec<u32> = [i.to_u32() for i in 0..s.dots.len()]
+    for t in s.tris {
+        if t.piece != piece { continue }
+        let (a, b, c) = (s.spots[t.a.to_u64()], s.spots[t.b.to_u64()], s.spots[t.c.to_u64()])
+        let (x, y) = (root(mut g, a), root(mut g, b))
+        g[x.to_u64()] = y
+        let (z, w) = (root(mut g, b), root(mut g, c))
+        g[z.to_u64()] = w
+    }
+    let (size, most): (Map<u32, f32>, Vec<f32>) = (Map.new(), Vec.filled<f32>(s.shells.len(), 0.0))
+    let (all, body) = (0.0f32, Vec.filled<f32>(s.shells.len(), 0.0))
+    for t in s.tris {
+        if t.piece != piece { continue }
+        let a = s.area(t)
+        all += a
+        if s.shells[t.shell.to_u64()].sheet { continue }
+        let r = root(mut g, s.spots[t.a.to_u64()])
+        let n = (size.lookup(r) ?? 0.0) + a
+        size.insert(r, n)
+        body[t.shell.to_u64()] += a
+        most[t.shell.to_u64()] = most[t.shell.to_u64()].max(n)
+    }
+    let loose = 0.0f32
+    for k in 0..s.shells.len() { loose += body[k] - most[k] }
+    loose / all.max(1.0e-12)
+}
+/// A slice of a neck or a finger's width of a trunk isn't a piece: it joins the one it was cut from along the most skin. whole: heads and swords, which stay as they are.
+fn Soup.slices(mut s: Soup, whole: Vec<bool>, least: f32) {
+    let stays = whole.clone()
+    for _ in 0..whole.len() {
+        let small: Option<(u32, f32)> = .None
+        for k in 0..whole.len() {
+            if stays[k] { continue }
+            let spots: Vec<(math.Vec3, f32)> = []
+            for t in s.tris { if t.piece == k.to_u32() && !s.shells[t.shell.to_u64()].sheet { spots.push((s.mid(t), s.area(t))) } }
+            let l = lump(spots)
+            let long = 2.0 * l.half[0].max(l.half[1]).max(l.half[2])
+            if l.area <= 0.0 || long >= least * 0.65 { continue }
+            if small is .Some((_, x)) && x <= long { continue }
+            small = .Some((k.to_u32(), long))
+        }
+        let .Some((k, _)) = small else { return }
+        let side: Map<(u32, u32), u32> = Map.new()
+        for t in s.tris { if t.piece != k && !whole[t.piece.to_u64()] { for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { side.insert((s.spots[a.to_u64()], s.spots[b.to_u64()]), t.piece) } } }
+        let long: Vec<f32> = Vec.filled<f32>(whole.len(), 0.0)
+        for t in s.tris { if t.piece == k { for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] {
+            if side.lookup((s.spots[b.to_u64()], s.spots[a.to_u64()])) is .Some(q) { long[q.to_u64()] += s.dots[a.to_u64()].at.distance(s.dots[b.to_u64()].at) }
+        } } }
+        let best = 0u64
+        for q in 0..long.len() { if long[q] > long[best] { best = q } }
+        if long[best] <= 0.0 { stays[k.to_u64()] = true; continue }
+        for i in 0..s.tris.len() { if s.tris[i].piece == k { s.tris[i].piece = best.to_u32() } }
+    }
 }
 /// Shreds of skin that hang on nothing of their own piece go to the piece they do hang on.
 fn Soup.crumbs(mut s: Soup, many: u32, least: f32) {
-    for _ in 0u64..3 {
-        let g: Vec<u32> = [i.to_u32() for i in 0..s.dots.len()]
+    for _ in 0u64..8 {
+        let g: Vec<u32> = []
         // each piece has its own copy of a spot, so that two pieces don't hang together at the cut
         let own: Map<(u32, u32), u32> = Map.new()
         for t in s.tris {
-            let (a, b, c) = (s.stands(t.a, t.piece, mut own), s.stands(t.b, t.piece, mut own), s.stands(t.c, t.piece, mut own))
+            let (a, b, c) = (s.stands(t.a, t.piece, mut own, mut g), s.stands(t.b, t.piece, mut own, mut g), s.stands(t.c, t.piece, mut own, mut g))
             let (x, y) = (root(mut g, a), root(mut g, b))
             g[x.to_u64()] = y
             let (z, w) = (root(mut g, b), root(mut g, c))
@@ -230,17 +295,32 @@ fn Soup.crumbs(mut s: Soup, many: u32, least: f32) {
         let size: Map<u32, f32> = Map.new()
         let whole: Vec<f32> = Vec.filled<f32>(many.to_u64(), 0.0)
         let run: Vec<u32> = []
-        for t in s.tris { let r = root(mut g, s.stands(t.a, t.piece, mut own)); run.push(r); let a = s.area(t); size.insert(r, (size.lookup(r) ?? 0.0) + a); whole[t.piece.to_u64()] += a }
+        for t in s.tris { let at = s.stands(t.a, t.piece, mut own, mut g); let r = root(mut g, at); run.push(r); let a = s.area(t); size.insert(r, (size.lookup(r) ?? 0.0) + a); whole[t.piece.to_u64()] += a }
         // who is on the other side of an edge
         let side: Map<(u32, u32), u32> = Map.new()
-        for t in s.tris { for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { side.insert((s.spots[a.to_u64()], s.spots[b.to_u64()]), t.piece) } }
+        for i in 0..s.tris.len() { let t = s.tris[i]; for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { side.insert((s.spots[a.to_u64()], s.spots[b.to_u64()]), i.to_u32()) } }
+        // the largest run of each shell in each piece: the others were one with it, and would lie beside it with nothing between
+        let most: Map<(u32, u32), f32> = Map.new()
+        for i in 0..s.tris.len() { let k = (s.tris[i].piece, s.tris[i].shell); let n = size.lookup(run[i]) ?? 0.0; if n > (most.lookup(k) ?? 0.0) { most.insert(k, n) } }
+        // each goes where the longest of its edges leads
+        let ways: Map<(u32, u32), f32> = Map.new()
+        let far: Map<u32, f32> = Map.new()
         let goes: Map<u32, u32> = Map.new()
         for i in 0..s.tris.len() {
             let t = s.tris[i]
             let mine = size.lookup(run[i]) ?? 0.0
-            if mine > whole[t.piece.to_u64()] * 0.2 && mine > least * least * 0.15 { continue }
+            let first = s.shells[t.shell.to_u64()].sheet || mine >= (most.lookup((t.piece, t.shell)) ?? 0.0)
+            if first && mine > whole[t.piece.to_u64()] * 0.2 && mine > least * least * 0.15 { continue }
             for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] {
-                if side.lookup((s.spots[b.to_u64()], s.spots[a.to_u64()])) is .Some(q) && q != t.piece { goes.insert(run[i], q) }
+                if side.lookup((s.spots[b.to_u64()], s.spots[a.to_u64()])) is .Some(other) {
+                    let q = s.tris[other.to_u64()].piece
+                    let theirs = size.lookup(run[other.to_u64()]) ?? 0.0
+                    // the smaller joins the larger, or two of them would change places for ever
+                    if q == t.piece || theirs < mine || theirs == mine && run[other.to_u64()] < run[i] { continue }
+                    let long = (ways.lookup((run[i], q)) ?? 0.0) + s.dots[a.to_u64()].at.distance(s.dots[b.to_u64()].at)
+                    ways.insert((run[i], q), long)
+                    if long > (far.lookup(run[i]) ?? 0.0) { far.insert(run[i], long); goes.insert(run[i], q) }
+                }
             }
         }
         if goes.len() == 0 { return }

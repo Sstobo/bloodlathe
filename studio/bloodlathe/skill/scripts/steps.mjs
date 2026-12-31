@@ -8,7 +8,7 @@
 // The list lies in out/steps/NAME.jsonl. Without a command under way nothing is written, so the scripts can also be run alone.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const DONE = { spin: 'Shaping the body from the drawings', close: 'Laying on the fine drawings', dress: 'Painting neck, tail and back', light: 'Slimming it for a game', stand: 'Giving it bones', arms: 'Giving it arms and hands', move: 'Teaching it to move', wear: 'Sewing on cloth and hair', fit: 'Putting on what it carries', join: 'Joining the parts, with bones', check: 'Trying its moves', wings: 'Giving it wings', fourarms: 'Giving it four arms', prop: 'Building it from its pieces' }
+const DONE = { spin: 'Shaping the body from the drawings', close: 'Laying on the fine drawings', dress: 'Painting neck, tail and back', light: 'Slimming it for a game', stand: 'Giving it bones', arms: 'Giving it arms and hands', move: 'Teaching it to move', wear: 'Sewing on cloth and hair', fit: 'Putting on what it carries', join: 'Joining the parts, with bones', check: 'Trying its moves', wings: 'Giving it wings', fourarms: 'Giving it four arms', prop: 'Building it from its pieces', explode: 'Cutting it into the pieces it comes apart into' }
 const rest = ms => new Promise(ok => setTimeout(ok, ms))
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code == 'EPERM' } }
 

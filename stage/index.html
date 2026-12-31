@@ -105,7 +105,7 @@ async function choose(model) {
   try {
     const b = await bring(model.file); tall = height(b); hangs = loose(b); $('word').textContent = `Dressing ${model.name}`; if (was) send('drop', was);
     const words = await new Promise((yes, no) => { there = { yes, no, waits: true }; send('put', id, model.file, 0) });
-    moves = told_moves(id, words); now = null; falls = false; models.forEach(m => m.on = m == model); asked = true; send('falls', id, model.kilos ?? 0); if (moves.length) play(moves[0]); else frame(); $('wait').hidden = true; document.title = model.name;
+    moves = told_moves(id, words); now = null; falls = false; models.forEach(m => m.on = m == model); asked = true; send('falls', id, model.kilos ?? 0); if (model.pieces) send('bits', id, model.pieces); if (moves.length) play(moves[0]); else frame(); $('wait').hidden = true; document.title = model.name;
   } catch (e) { $('word').textContent = `${model.name}: ${e.message}` } draw();
 }
 const ICONS = {

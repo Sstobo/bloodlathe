@@ -36,6 +36,8 @@
 | A skirt's hips or knees bend in the wrong place | Give the joints in `joints.json` |
 | Hat too high, too low or tilted | Set `tip` in `gear.json`, in degrees |
 | A blow does damage before the weapon arrives | The weapon is heavy, so the move takes longer. Read its [`hits`](in-your-game.md#bones) from the file, or set `"swings": 0` in `brief.json` |
+| It ends with `NOT FINISHED` and code 3 | The model is there, but [its pieces](creatures.md#it-comes-apart) didn't pass their check. The lines above say what is wrong. After mending it: `./bloodlathe explode NAME` |
+| It is thrown over whole and doesn't come apart | It was built before there were pieces, or changed since: `./bloodlathe explode NAME`. In the stage a meteor always does it, the others only now and then |
 | Feet slide in your game | While walking: its speed doesn't fit its legs. In an attack: the game has to follow the [path of the move](in-your-game.md#bones) |
 
 ## Known limits

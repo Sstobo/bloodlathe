@@ -71,6 +71,30 @@ One robe costs about 3 to 6 ms a frame on one processor core. That suits a playe
 
 The hands, feet, skeleton and recorded moves are CC0. The rest of a model comes from your drawings, so the terms of your image maker apply. [THIRD-PARTY.md](../THIRD-PARTY.md).
 
+## Blown to pieces
+
+`NAME-pieces.glb` lies beside the model. It has the same skeleton, and for each piece one or more skinned meshes called `NN-what/material`. In any pose they lie together exactly as the whole body does.
+
+1. In the moment of the blow, hide the model and show the pieces in the same pose. Keep that pose.
+2. Give each piece a body in your physics: a box from `middle`, `axes` and `half`, carried along by its `bone`. Push it away from the blast.
+3. Move all the meshes of a piece with its box, as one stiff thing.
+4. Let blood spurt from each of its `wounds`, and leave it where they touch the ground.
+
+The boxes overlap at first, as the parts of a body do. Start them at half their size and let them grow within half a second, or they push each other away much too hard.
+
+All this stands in the scene's `extras`, in metres, in the pose the skeleton rests in:
+
+| Word | Meaning |
+|---|---|
+| `inside` | `flesh`, or `steel` for a machine, which doesn't bleed |
+| `pieces` | One entry for each, in the order of `NN` |
+| `name`, `meshes` | What it is, and the meshes that belong to it |
+| `bone`, `up` | The bone that carries it, and the number of the piece it hung on. Hold the two together for one that is torn but not blown to bits |
+| `head`, `held` | `true` for a head, and for a weapon or a pack |
+| `kilos` | Its weight |
+| `middle`, `axes`, `half` | Its box: the middle, three directions, and half its length along each |
+| `wounds` | `at`, `way` and `wide`: where it was cut, which way the cut looks, and half its width |
+
 ## Far away and in crowds
 
 A model of 30,000 triangles is wasted on somebody ten dots high. Get the far-off versions ready beforehand, not while the game loads:
