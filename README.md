@@ -110,6 +110,7 @@ Newest first.
 
 **31 December 2026**
 
+- **Animals bite.** A wolf, a T. rex or a shark is now drawn with its mouth open. The build gives it a jaw and teeth, shuts its mouth, and lets it snap when it attacks. [More](docs/creatures.md#animal-four-legs-one-head)
 - **Better dinosaurs, sharks and other animals.** The first ones from freshly made drawings showed what was wrong: a second pair of eyes, one arm in the middle in place of two, and belly colour on the back. All three are mended. Build yours again
 - **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 - **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)

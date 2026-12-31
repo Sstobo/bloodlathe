@@ -1,7 +1,7 @@
 #!/bin/sh
 # From the drawings of an animal on four legs to the finished thing: painted, on the bones of the free animal nearest to it, with all of that one's moves. A wolf, a horse, a bull, a stag, a lion, a griffin, a dinosaur (that one also on two legs). In the cloud or on the Mac, about 3 minutes, nearly all of it `spin`.
 #   studio/bloodlathe/animal.sh NAME [look] [spin] [close] [light] [stand], or NAME quick      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
-# Reads studio/creatures/NAME/: brief.json ("animal": whose bones it gets, one of library/parts/animals or, for one that swims, library/parts/fish, and then "long" in metres in place of "tall"; "tall": how high its back stands, in metres, head and neck not counted; "kilos"; "wings", "bat" or "feathers", if it flies: wings.sh) and source/ with body, head and their -normal twins, as skill/scripts/sheets.mjs orders them; source/eyes.json; close/, the painted body drawn again in fine detail.
+# Reads studio/creatures/NAME/: brief.json ("animal": whose bones it gets, one of library/parts/animals or, for one that swims, library/parts/fish, and then "long" in metres in place of "tall"; "tall": how high its back stands, in metres, head and neck not counted; "kilos"; "jaws": true, if it bites: its head, or a fish's whole body, is then drawn with its mouth open, and kit/jaws.blood gives it a jaw and teeth; "wings", "bat" or "feathers", if it flies: wings.sh) and source/ with body, head and their -normal twins, as skill/scripts/sheets.mjs orders them; source/eyes.json; close/, the painted body drawn again in fine detail.
 # quick in place of the steps: a first model in under two minutes, shaped more coarsely.
 # Where its legs, back, neck, ears and tail are it reads from the shape (weight/four.blood), and every joint goes to the same relative spot as on the free animal (weight/stood_four.blood).
 # Writes into out/beast/NAME/: NAME.glb, seen.txt with what the check of its moves saw, times.txt with how long each step took. Ends with 2 if something there isn't good. If the bones don't come, the painted animal is there all the same.
@@ -13,7 +13,8 @@ tall=$(of tall); like=$(of animal); kilos=$(of kilos); rig=library/parts/animals
 # one that swims is measured from snout to tail
 [ -n "$tall" ] || tall=$(of long)
 [ -n "$tall" ] && [ -f "$rig" ] || { echo "brief.json has to say \"tall\", or \"long\" for a fish, and \"animal\": one of $(ls library/parts/animals library/parts/fish | grep -v '\.' | tr '\n' ' ')" >&2; exit 1; }
-for t in spin:spin light:light arms:arms weigh:weight; do
+jaws=; ! grep -q '^ *"jaws": *true' "$me/brief.json" || jaws=kit:kit
+for t in spin:spin light:light arms:arms weigh:weight $jaws; do
   [ -x "out/${t%%:*}" ] && [ -z "$(find "studio/bloodlathe/${t#*:}" studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/${t%%:*}" | head -1)" ] || tools/turn blood build "studio/bloodlathe/${t#*:}" -o "out/${t%%:*}"
 done
 options=$(of spin); options=${options:---straight --unturned --level --beast}
@@ -46,6 +47,8 @@ light)
   out/light "$o/body/body.glb" "$o/light.glb" $care body:skin=body:28000:$side $eyes > "$o/light.log" 2>&1 || { tail -5 "$o/light.log" >&2; exit 1; } ;;
 stand)
   if out/weigh beast "$o/light.glb" "$rig" "$o/stood.glb" "$tall" ${kilos:+kilos=$kilos} > "$o/seen.txt" 2>&1; then
+    # whoever is drawn with its mouth open gets a jaw and teeth, and shuts it again
+    if [ -n "$jaws" ]; then if out/kit jaws "$o/stood.glb" "$o/jawed.glb" > "$o/jaws.txt" 2>&1; then mv "$o/jawed.glb" "$o/stood.glb"; else good=2; fi; cat "$o/jaws.txt"; fi
     # shellcheck disable=SC2086
     out/arms lean "$o/stood.glb" "$o/$name.glb" $press; out/arms weigh "$o/$name.glb" triangles=33000 $heavy || good=2
     grep -q 'NOT GOOD' "$o/seen.txt" && good=2; cat "$o/seen.txt"
