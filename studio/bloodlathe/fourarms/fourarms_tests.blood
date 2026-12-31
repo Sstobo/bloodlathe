@@ -82,3 +82,30 @@ test "two lengths know their nearest spots" {
     let (p, q, _) = nearest(Rod { a: v(-1.0, 0.0, 0.0), b: v(1.0, 0.0, 0.0), r: 0.1 }, Rod { a: v(0.3, 1.0, -1.0), b: v(0.3, 1.0, 1.0), r: 0.1 })
     assert(p.distance(v(0.3, 0.0, 0.0)) < 0.001 && q.distance(v(0.3, 1.0, 0.0)) < 0.001)
 }
+/// The mannequin with a trunk so many times as wide and as deep.
+fn stout(by: f32, name: str) -> model.Model needs { std.sys.Fs } fails { model.Bad, moves.Bad, std.sys.IoError, std.Malformed, std.Overflow } {
+    let m = man(name, false)?
+    let book = moves.library(std.sys.Fs.read("library/parts/humanoid/humanoid.moves")?, m)?
+    m.moves = [book.all[book.find(name) ?? fail model.Bad { why: "no $name" }].act.clone()]
+    for k in 0..m.parts.len() {
+        for i in 0..m.parts[k].points.len() / model.POINT {
+            let p = load3(m.parts[k], i, 0)
+            if p.x.abs() < 0.20 && p.y > 0.8 && p.y < 1.5 {
+                for (at, x) in [(0u64, p.x * by), (8, p.z * by)] {
+                    let bytes: Vec<u8> = []
+                    four(mut bytes, std.f32.to_bits(x))
+                    for q in 0u64..4 { m.parts[k].points[i * model.POINT + at + q] = bytes[q] }
+                }
+            }
+        }
+    }
+    m
+}
+test "weapons that got stuck on each other find another way round" {
+    provide { std.sys.Host } {
+        // pushed apart from where they began, the sword and the shield of this one stay 32 mm in each other at 1.93 s
+        let m = stout(1.6, "Sword_Heavy_Combo")?
+        let (_, worst) = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
+        assert(worst <= STUCK)
+    }
+}
