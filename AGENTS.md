@@ -72,6 +72,8 @@ The skeleton says which `BODY` it is:
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
+**Four arms** aren't drawn either. Draw a person with two, and when it is finished `./bloodlathe fourarms NAME on` adds a second pair with weapons in every hand. [More](docs/creatures.md#four-arms).
+
 **On a Mac with the ChatGPT app, or on Linux with the `codex` program installed and signed in,** one command does steps 2 to 5. Run it in the background, and [show every step](#show-every-step) as it comes:
 
 ```sh
