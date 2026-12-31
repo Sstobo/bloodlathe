@@ -11,7 +11,7 @@ A thing without bones isn't carved from its outline. You measure it: you look at
 ./bloodlathe build NAME                                                       # seconds
 ```
 
-On a Mac with the ChatGPT app, `./bloodlathe make NAME PICTURE.png "what it is" prop` does everything before `prop.json`.
+With the ChatGPT app on a Mac, or a signed-in `codex` on Linux, `./bloodlathe make NAME PICTURE.png "what it is" prop` does everything before `prop.json`.
 
 ## The two drawings
 
