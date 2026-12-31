@@ -15,6 +15,7 @@ What was learned while making characters with this, for the agent that has to me
 - **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself. The patches come from the upper part of a drawing only: a T. rex once had its pale belly on its back.
 - **Two thin arms before a chest look like one** in both profiles, and the front hides them against the body. On two legs, that lump is taken off and set in twice, left and right.
 - **Fine tips get lost.** Fingertips, a long nose, horns: what both profiles show standing out in the middle is kept from the slanted sides. Thin rods are measured by themselves.
+- **Horns are never drawn the same size twice.** What the body sheet had of them stood beside those of the head sheet: a bull with four horns. `shed` in `spin` takes away whatever hangs on the body by its old head alone. What also touches the back or the neck stays.
 - **When you compare a model with its drawing,** line up each view first by a small shift. Three pixels off look like a wrong shape. Then score body, head, hands and feet apart: one number for all hides a bad hand.
 - **If front and side disagree about the far arm,** believe the front.
 

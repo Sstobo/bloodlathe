@@ -79,6 +79,65 @@ pub fn Limb.share(l: Limb, p: math.Vec3) -> f32 {
     t * shapes.ramp(0.0, wide * 0.1, side - 8.0 + wide * 0.4 * shapes.ramp(0.3, 0.45, a))
 }
 
+/// Horns and antlers are drawn a little larger or wider on the one sheet than on the other, and what the body has of them would stand beside the new ones: two pairs. So whatever of the body hangs on it by its old head alone goes.
+/// A horn that also touches the back stays. Says how many cubes went.
+pub fn Solid.shed(mut s: Solid, l: Limb) -> u64 {
+    let slab = s.nx * s.ny
+    let near = l.made.high * l.seat.size * 0.05
+    // 0 outside, 1 the body, 2 where the new head is or close to it
+    let kind: Vec<u8> = Vec.filled<u8>(s.v.len(), 0)
+    let new: Vec<f32> = Vec.filled<f32>(s.v.len(), FAR)
+    for o in 0..s.v.len() {
+        if s.v[o] >= 0.0 { continue }
+        new[o] = l.made.solid.at(l.seat.own(s.spot(o % s.nx, o / s.nx % s.ny, o / slab))) * l.seat.size
+        kind[o] = if new[o] < near { 2 } else { 1 }
+    }
+    // what hangs together without the head
+    let run: Vec<u32> = Vec.filled<u32>(s.v.len(), 0)
+    let sizes: Vec<u64> = [0]
+    let open: Vec<u64> = []
+    for o in 0..s.v.len() {
+        if kind[o] != 1 || run[o] > 0 { continue }
+        let n = sizes.len().to_u32()
+        let many = 0u64
+        run[o] = n
+        open.push(o)
+        while many < open.len() {
+            let p = open[many]
+            many += 1
+            for q in s.beside(p) { if kind[q] == 1 && run[q] == 0 { run[q] = n; open.push(q) } }
+        }
+        sizes.push(many)
+        open.clear()
+    }
+    let trunk = 0u64
+    for n in 1..sizes.len() { if sizes[n] > sizes[trunk] { trunk = n } }
+    if trunk == 0 { return 0 }
+    // the last bit up to the new head goes with what it is closer to
+    let ring: Vec<u64> = [o for o in 0..s.v.len() if run[o] > 0]
+    let i = 0u64
+    while i < ring.len() {
+        let p = ring[i]
+        i += 1
+        for q in s.beside(p) { if kind[q] == 2 && run[q] == 0 && new[q] > 0.0 { run[q] = run[p]; ring.push(q) } }
+    }
+    let gone = 0u64
+    for o in 0..s.v.len() { if run[o] > 0 && run[o].to_u64() != trunk { s.v[o] = s.step * 0.5 - s.v[o]; gone += 1 } }
+    gone
+}
+/// The cubes that share a face with this one.
+priv fn Solid.beside(s: Solid, o: u64) -> Vec<u64> {
+    let (i, j, k, slab) = (o % s.nx, o / s.nx % s.ny, o / (s.nx * s.ny), s.nx * s.ny)
+    let out: Vec<u64> = []
+    if i > 0 { out.push(o - 1) }
+    if i + 1 < s.nx { out.push(o + 1) }
+    if j > 0 { out.push(o - s.nx) }
+    if j + 1 < s.ny { out.push(o + s.nx) }
+    if k > 0 { out.push(o - slab) }
+    if k + 1 < s.nz { out.push(o + slab) }
+    out
+}
+
 pub struct Whole { pub body: Solid, pub limbs: Vec<Limb>, pub masts: Vec<Mast> = [] }
 
 impl shapes.Field for Whole {
