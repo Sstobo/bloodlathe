@@ -348,5 +348,5 @@ pub fn Mended.into(t: Mended, old: model.Move) -> model.Move {
         if !gone && (k.turns.len() > 0 || k.places.len() > 0) { out.push(model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() }) }
     }
     for k in t.tracks { out.push(model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() }) }
-    model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: move out }
+    model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: move out, path: old.path.clone() }
 }

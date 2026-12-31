@@ -5,7 +5,7 @@
 # BODIES is a folder with ostrak.glb and armored-warrior.glb as main left them. They aren't in this repository. The third body, the mannequin with a long pole, is made here.
 set -eu
 from=$(cd "${1:?the folder with ostrak.glb and armored-warrior.glb}" && pwd); cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
-o=out/duel; rig=library/parts/humanoid; was=${MAIN:-origin/main}; mkdir -p $o/main $o/floor
+o=out/duel; rig=library/parts/humanoid; was=${MAIN:-origin/main}; mkdir -p $o/main $o/floor $o/path
 # frozen, or what was measured last week can't be compared
 (cd "$from" && sha256sum -c -) <<END
 $(cat testing/duel/bodies.sha256)
@@ -19,6 +19,8 @@ for n in ostrak armored-warrior; do cp "$from/$n.glb" $o/main/; $o/loose again "
 node testing/duel/pole.mjs $o/pole.glb
 $o/dress $rig/mannequin-m.glb $rig/humanoid.moves $o/plain.glb Idle_Loop Walk_Loop Jog_Fwd_Loop Sprint_Loop Sword_Idle Sword_Attack Sword_Block Sword_Dash Sword_Regular_Combo Sword_Heavy_Combo Roll Jump_Start Jump_Loop Jump_Land TreeChopping_Loop
 $o/loose-main give $o/pole.glb $o/plain.glb $o/main/mannequin.glb hand 2>/dev/null; $o/loose give $o/pole.glb $o/plain.glb $o/floor/mannequin.glb hand 2>/dev/null
-node testing/duel/pack.mjs $o/page ostrak="Ostrak, with a maul" armored-warrior="Armored warrior, with a sword" mannequin="Mannequin, with a pole" -- main="As it is now"=$o/main floor="Knows the floor"=$o/floor
-for v in main floor; do echo "== $v"; node testing/duel/measure.mjs $o/$v/*.glb; for n in ostrak armored-warrior mannequin; do out/weigh bends $o/$v/$n.glb | grep '^WRONG' | sed "s/^/$n: /" || true; done; done
+# feet that stand or step, and then the floor again, for the hips may have come down
+for n in ostrak armored-warrior mannequin; do ($o/loose steps $o/main/$n.glb $rig/humanoid.moves $o/steps-$n.glb Sword_Attack Sword_Regular_Combo Sword_Heavy_Combo Sword_Dash Sword_Block && $o/loose again $o/steps-$n.glb $rig/humanoid.moves $o/path/$n.glb && rm $o/steps-$n.glb) & done; wait
+node testing/duel/pack.mjs $o/page ostrak="Ostrak, with a maul" armored-warrior="Armored warrior, with a sword" mannequin="Mannequin, with a pole" -- main="As it is now"=$o/main floor="Knows the floor"=$o/floor path="Feet stand and step"=$o/path
+for v in main floor path; do (echo "== $v"; node testing/duel/measure.mjs $o/$v/*.glb; for n in ostrak armored-warrior mannequin; do out/weigh bends $o/$v/$n.glb | grep '^WRONG' | sed "s/^/$n: /" || true; done) > $o/said-$v & done; wait; cat $o/said-main $o/said-floor $o/said-path
 [ "${2:-}" != show ] || exec node testing/duel/serve.mjs $o/page

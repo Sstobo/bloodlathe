@@ -44,7 +44,8 @@ pub struct Material { pub name: str, pub colour: [f32; 4], pub rough: f32, pub m
 
 /// One bone through one move: turns or places, one after the other.
 pub struct Track { pub bone: u64, pub turns: Vec<math.Quat>, pub places: Vec<math.Vec3>, pub times: Vec<f32> }
-pub struct Move { pub name: str, pub seconds: f32, pub loops: bool, pub hit: f32, pub tracks: Vec<Track> }
+/// path: how far the whole body goes meanwhile, in metres from where it began, at these seconds: the move itself stays on the spot. Empty if nobody said.
+pub struct Move { pub name: str, pub seconds: f32, pub loops: bool, pub hit: f32, pub tracks: Vec<Track>, pub path: Vec<(f32, math.Vec3)> = [] }
 
 /// attack: what it can strike with, for a brain that makes it fight: attack.blood. Whoever has none simply has none.
 /// worn: clothes and long hair that move by themselves (engine/physics/cloth). Kept apart from `parts`, so that whoever measures or weighs a body, or lays it on
@@ -392,6 +393,7 @@ priv fn pictures_of(j: std.json.Value, bin: [u8]) -> Vec<Vec<u8>> fails { Bad } 
     out
 }
 
+priv fn part(v: std.json.Value, i: u64) -> f32 { if v.at_view(i) is .Some(x) { (x.as_f64() ?? 0.0).to_f32() } else { 0.0 } }
 priv fn moves_of(j: std.json.Value, bin: [u8], bone_of: Vec<Option<u64>>) -> Vec<Move> fails { Bad } {
     let out: Vec<Move> = []
     for i in 0..count_of(j, "animations") {
@@ -420,11 +422,15 @@ priv fn moves_of(j: std.json.Value, bin: [u8], bone_of: Vec<Option<u64>>) -> Vec
         }
         let loops = false
         let hit: f32 = -1.0
+        let path: Vec<(f32, math.Vec3)> = []
         if a.get_view("extras") is .Some(e) {
             hit = num(e, "hit", -1.0)
             if e.get_view("loop") is .Some(l) { loops = l.as_bool() ?? false }
+            if e.get_view("path") is .Some(all) {
+                for k in 0..all.len() { if all.at_view(k) is .Some(p) { if p.len() == 4 { path.push((part(p, 0), math.Vec3.new(part(p, 1), part(p, 2), part(p, 3)))) } } }
+            }
         }
-        out.push(Move { name: text(a, "name"), seconds, loops, hit, tracks: move tracks })
+        out.push(Move { name: text(a, "name"), seconds, loops, hit, tracks: move tracks, path: move path })
     }
     out
 }
