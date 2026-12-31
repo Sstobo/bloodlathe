@@ -500,6 +500,12 @@ pub fn Body.lay(mut b: Body, f: Frame, now: Vec<model.Stand>, mut skin: Vec<Pric
     }
 }
 priv const NO_BONE: u64 = 1000000
+/// How deep a spot is in trunk, head or thighs, after `lay`; 0 outside.
+pub fn Body.sinks(b: Body, at: math.Vec3) -> f32 {
+    let deep = 0.0f32
+    for s in b.shells { deep = deep.max(s.meets(b.skins, at, 0.0, 0.0).0) }
+    deep
+}
 
 /// How deep arm `arm`, from 1, is in trunk, head or thighs when it is turned by `q` about its shoulder, and the further turn that takes its deepest corner out.
 pub fn Body.pressed(b: Body, skin: [Prick], arm: u64, shoulder: math.Vec3, q: math.Quat) -> (f32, math.Vec3) {
