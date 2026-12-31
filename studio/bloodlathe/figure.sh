@@ -6,7 +6,7 @@
 #   source/wear.json: a robe of real cloth and long hair, both live in the game (wear/main.blood says what stands in it). `wear` sews them on, tries them in every move (worn.txt) and keeps the figure without them as NAME-bare.glb.
 #   source/fit.json: what goes on last, hard and heavy: a glass globe with water in it round the head, things drawn by themselves on the back or in the hand (loose/fit.blood). `fit` shapes each from source/THING.png and its twin and keeps the figure without them as NAME-unfit.glb.
 #   "wings" in brief.json, "bat" or "feathers": it gets a pair of wings of its own size and the moves to fly with, after everything else (wings.sh).
-#   character.json: who it is and how it moves (docs/movement.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
+#   character.json: who it is and how it moves (perform/README.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
 #   close/: the painted body drawn again in fine detail, from the photographs `sharp.sh NAME photo` takes. `close` lays it on, and the finished model gets a sheet of 4096 for it. Without them it is skipped, and cloth and metal stay blurred.
 # Writes into out/figure/NAME/: body.glb and report.txt, heavy.glb with the gear on, NAME.glb and NAME-full.glb, and seen.txt with what the check of its moves and falls saw. It ends with 2 if something there isn't good. Each step says how long it took: times.txt.
 # quick in place of the steps: a first model in about a minute, from body.png, head.png and their twins alone, with only the slim model and no long checks. It always leaves one, without bones if need be.
@@ -89,7 +89,12 @@ light)
 stand)
   # the free moves have a Walk_Loop only
   walk=Walk_Fwd_Loop; grep -q "\"$walk\"" $rig/moves.json || walk=Walk_Loop
-  moves="Idle_Loop Idle_Talking_Loop $walk"; [ ! -f "$me/moves.txt" ] || moves=$(cat "$me/moves.txt")
+  moves="Idle_Loop Idle_Talking_Loop $walk"
+  if [ -f "$me/moves.txt" ]; then
+    # a move that isn't in the library is left out: it must not cost the bones
+    wanted=; for m in $(cat "$me/moves.txt"); do if grep -q "\"$m\"" $rig/moves.json; then wanted="$wanted $m"; else echo "note: no move $m in $rig/moves.json, left out"; fi; done
+    case $wanted in "") ;; *Walk*) moves=$wanted ;; *) moves="$wanted $walk" ;; esac
+  fi
   # the slim model stands on the joints of the full one: its own hands are too coarse to find them by
   joints=used=$o/stood.json; [ ! -f "$me/joints.json" ] || joints="$joints joints=$me/joints.json"
   # a machine bends at its joints and nowhere else
