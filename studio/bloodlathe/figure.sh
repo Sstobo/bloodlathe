@@ -35,6 +35,10 @@ case $arms in own|*cut=*) ;; *) [ ! -f "$me/source/wear.json" ] || ! grep -q '"r
 eyes_full="eye-left:eye=eye-left:3000:512 eye-right:eye=eye-right:3000:512" eyes_game="eye-left:eye=eye-left:400:256 eye-right:eye=eye-right:400:256" eyes_on="eye-left=Head eye-right=Head"
 case $options in *--no-eyes*) eyes_full= eyes_game= eyes_on= ;; esac
 plates=; gear=; [ ! -f "$me/gear.json" ] || gear=$me/gear.json
+# the moves in which somebody strikes, throws or blocks
+fights=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).filter(m => !m.loops && m.beats.some(b => /^(hits|blocks|lets go)$/.test(b.word))).map(m => m.name).join(" ")' $rig/moves.json)
+# "fights": "recorded" in brief.json leaves them as they were recorded, for a game that was made for that
+! grep -q '^ *"fights": *"recorded"' "$me/brief.json" || fights=
 good=0
 [ -z "$quick" ] || { options="$options --quick"; for n in "$name" "$name-full"; do rm -f "$o/$n.glb" "$o/$n-bare.glb" "$o/$n-unfit.glb" "$o/$n-wingless.glb"; done; rm -f "$o/game.glb"
   # whatever goes wrong with the bones, the painted body is there to be seen
@@ -162,6 +166,9 @@ move)
     out/weigh bends "$o/moved.glb" "$to" >> "$o/seen.txt" 2>&1 || good=2
     # and nobody stands in the floor: the skin that is handed over, in every move, the ready-made ones too
     out/weigh soles "$to" "$to" >> "$o/seen.txt" 2>&1 || good=2
+    # in a fight a foot stands or steps, and never drags. Where the whole body goes meanwhile stands in the file: docs/in-your-game.md
+    # shellcheck disable=SC2086
+    out/loose steps "$to" $rig/humanoid.moves "$to" $fights >> "$o/seen.txt" 2>&1 || { good=2; echo "its feet drag in its attacks, as they were recorded" >> "$o/seen.txt"; }
   done
   [ -n "$quick" ] || out/perform-tool sure "$sheet" "$o/$name.glb" >> "$o/seen.txt" || good=2
   [ -n "$quick" ] || out/weigh falls "$o/$name.glb" >> "$o/seen.txt" 2>&1 || good=2

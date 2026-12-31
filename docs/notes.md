@@ -62,6 +62,8 @@ The questions ask whether it is one. Then every plate goes with its strongest bo
 - **What is hard hangs on one bone.** `stiff` keeps the skin under it from bending through it.
 - **Draw the body without it.** A hat, a pack, a globe or a tool has a drawing of its own.
 - **Look from eight sides,** at `gear-seen.png`. From the front alone, a lute hid behind a hip and three lanterns lay in one place.
+- **The skin of a sole belongs to the foot alone.** Weights found by themselves hung a quarter of it on the shin, so a foot that stood still was sheared over the floor whenever the knee moved: up to 3.5 cm. `loose steps` puts that right.
+- **Recorded feet creep and skim.** In a swing a foot that should stand drags along, and one that goes somewhere never leaves the floor. For each foot it is decided when it stands and when it steps, and knees and hips follow.
 - **A long tool stays off the floor in every move.** Wrist, arm and back share the work, each as much as it is good for, and the handle is turned round the body in place of through it. It is measured on the real shape, 120 times a second. A weapon can still brush the body. What is still in the floor is said.
 
 ## Robes and hair

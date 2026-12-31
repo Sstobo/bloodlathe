@@ -149,7 +149,8 @@ pub fn Model.write(m: Model) -> Vec<u8> fails { Bad } {
             ways.push("{\"sampler\":${runs.len()},\"target\":{\"node\":${t.bone},\"path\":\"${if turns { "rotation" } else { "translation" }}\"}}")
             runs.push("{\"input\":$times,\"output\":$values}")
         }
-        moves.push("{\"name\":\"${v.name}\",\"extras\":{\"loop\":${v.loops},\"hit\":${v.hit}},\"channels\":[${commas(ways)}],\"samplers\":[${commas(runs)}]}")
+        let path = if v.path.is_empty() { "" } else { ",\"path\":[${commas([ "[$t,${p.x},${p.y},${p.z}]" for (t, p) in v.path ])}]" }
+        moves.push("{\"name\":\"${v.name}\",\"extras\":{\"loop\":${v.loops},\"hit\":${v.hit}$path},\"channels\":[${commas(ways)}],\"samplers\":[${commas(runs)}]}")
     }
     let dance = if moves.is_empty() { "" } else { ",\"animations\":[${commas(moves)}]" }
     let fights = if m.attack is .Some(a) { ",\"extras\":{\"attack\":${a.told()}}" } else { "" }
