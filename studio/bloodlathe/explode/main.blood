@@ -161,6 +161,7 @@ fn Soup.cuts(mut s: Soup, m: model.Model, p: Plan, steel: bool) -> Vec<Piece> {
         small.push(if p.held[x.part.to_u64()] is .Some(g) { .Some(g) } else if x.high.sub(x.low).length() < p.least * 0.8 { .Some(home[k]) } else { .None })
     }
     s.part(many, { _ => true }, { t => small[t.shell.to_u64()] }, { d, g => let w = p.pulls(dots[d], g); if w > 0.0 { w + 0.10 * ragged(dots[d].at) } else { 0.0 } }, { g => g.to_u32() })
+    s.horns([g.head for g in p.groups], home)
     s.crumbs(many.to_u32(), p.least)
     // a trunk is broken into lumps, a head never
     let groups: Vec<(u64, bool)> = [(g, false) for g in 0..many]
@@ -250,6 +251,48 @@ fn Soup.flaps(s: Soup, piece: u32) -> f32 {
     let loose = 0.0f32
     for k in 0..s.shells.len() { loose += body[k] - most[k] }
     loose / all.max(1.0e-12)
+}
+/// The tip of a horn may move with the neck it bends back over, and is part of the head all the same. So whatever hangs on the rest by the head alone goes with it. home: the piece each shell mostly belongs to.
+fn Soup.horns(mut s: Soup, heads: Vec<bool>, home: Vec<u64>) {
+    // the skin without its heads: what hangs together there
+    let g: Vec<u32> = [i.to_u32() for i in 0..s.dots.len()]
+    for t in s.tris {
+        if heads[t.piece.to_u64()] { continue }
+        let (a, b, c) = (s.spots[t.a.to_u64()], s.spots[t.b.to_u64()], s.spots[t.c.to_u64()])
+        let (x, y) = (root(mut g, a), root(mut g, b))
+        g[x.to_u64()] = y
+        let (z, w) = (root(mut g, b), root(mut g, c))
+        g[z.to_u64()] = w
+    }
+    let side: Map<(u32, u32), u32> = Map.new()
+    for t in s.tris { for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { side.insert((s.spots[a.to_u64()], s.spots[b.to_u64()]), t.piece) } }
+    let run: Vec<u32> = [ root(mut g, s.spots[t.a.to_u64()]) for t in s.tris ]
+    let (size, joins, open): (Map<u32, f32>, Map<u32, f32>, Map<u32, f32>) = (Map.new(), Map.new(), Map.new())
+    let to: Map<u32, u32> = Map.new()
+    for i in 0..s.tris.len() {
+        let t = s.tris[i]
+        if heads[t.piece.to_u64()] { continue }
+        size.insert(run[i], (size.lookup(run[i]) ?? 0.0) + s.area(t))
+        for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] {
+            let long = s.dots[a.to_u64()].at.distance(s.dots[b.to_u64()].at)
+            match side.lookup((s.spots[b.to_u64()], s.spots[a.to_u64()])) {
+                .Some(q) => { if heads[q.to_u64()] { to.insert(run[i], q); joins.insert(run[i], (joins.lookup(run[i]) ?? 0.0) + long) } }
+                .None => { open.insert(run[i], (open.lookup(run[i]) ?? 0.0) + long) }
+            }
+        }
+    }
+    let skull: Vec<f32> = Vec.filled<f32>(heads.len(), 0.0)
+    for t in s.tris { skull[t.piece.to_u64()] += s.area(t) }
+    let most: Vec<f32> = Vec.filled<f32>(s.shells.len(), 0.0)
+    for i in 0..s.tris.len() { let k = s.tris[i].shell.to_u64(); if !heads[s.tris[i].piece.to_u64()] { most[k] = most[k].max(size.lookup(run[i]) ?? 0.0) } }
+    for i in 0..s.tris.len() {
+        let t = s.tris[i]
+        if heads[t.piece.to_u64()] { continue }
+        let .Some(q) = to.lookup(run[i]) else { continue }
+        // a neck goes on: into a trunk larger than the head, or open where it was stuck into one
+        let neck = (size.lookup(run[i]) ?? 0.0) > skull[q.to_u64()] * 0.7 || (open.lookup(run[i]) ?? 0.0) > (joins.lookup(run[i]) ?? 0.0) * 0.5 || home[t.shell.to_u64()] != q.to_u64() && (size.lookup(run[i]) ?? 0.0) >= most[t.shell.to_u64()]
+        if !neck { s.tris[i].piece = q }
+    }
 }
 /// A slice of a neck or a finger's width of a trunk isn't a piece: it joins the one it was cut from along the most skin. whole: heads and swords, which stay as they are.
 fn Soup.slices(mut s: Soup, whole: Vec<bool>, least: f32) {

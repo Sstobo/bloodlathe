@@ -225,10 +225,10 @@ One built before this existed gets them in some seconds, without a drawing:
 ```
 
 - **The skeleton and the size decide, nobody lists the pieces.** So it works for any number of heads, arms, legs and wings.
-- **Heads stay whole,** with jaw, teeth and eyes. So does what it holds or carries.
+- **Heads stay whole,** with jaw, teeth, eyes and horns. So does what it holds or carries.
 - **Chunks have a smallest size,** which grows with the creature. What would be smaller stays with its neighbour. There are at most 52, and mostly 12 to 40.
 - **Machines are steel and cable inside** and don't bleed. A robot or a mech is known by its words. `"inside": "steel"` or `"flesh"` in `brief.json` sets it.
-- **They are checked:** every head there and whole, every cut closed, no slivers, no skin lost. If something isn't right the build ends with 3 and says what.
+- **They are checked:** every head there and whole, every cut closed, no slivers, nothing hanging loose, no skin lost. If something isn't right the build ends with 3 and says what.
 - It adds one to three seconds to a build and a file of 0.5 to 10 MB. The model itself stays as it is.
 - Weak spots: robes, coats and fins are torn and not closed, since there is nothing inside them. Each piece is stiff. A `prop` has no bones and doesn't come apart.
 
