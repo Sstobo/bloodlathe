@@ -110,6 +110,7 @@ Newest first.
 
 **31 December 2026**
 
+- **Better dinosaurs, sharks and other animals.** The first ones from freshly made drawings showed what was wrong: a second pair of eyes, one arm in the middle in place of two, and belly colour on the back. All three are mended. Build yours again
 - **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 - **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)
 - **Ready for far away.** `./bloodlathe far NAME` makes a light body and snapshots of the walk from 16 sides, so that a game can show crowds. No graphics chip needed. [More](docs/in-your-game.md#far-away-and-in-crowds)

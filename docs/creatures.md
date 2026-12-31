@@ -31,7 +31,7 @@ Also `animal`. Six of the skeletons are dinosaurs:
 | `velociraptor` | A small quick one on two legs |
 | `parasaurolophus` | A plant eater on two legs |
 
-They have Idle, Walk, Gallop, Jump, Attack and Death. Those on two legs are drawn on two legs, with their arms clear of the chest, and don't find their own footing with `./bloodlathe legs` yet. They can't open their mouths either.
+They have Idle, Walk, Gallop, Jump, Attack and Death. Those on two legs are drawn on two legs, with their arms clear of the chest, and don't find their own footing with `./bloodlathe legs` yet. Their two thin arms come from the side view and are set in left and right. They can't open their mouths either. Tried with ChatGPT's drawings on a tyrannosaur.
 
 ## `fish`: whatever swims
 
@@ -45,7 +45,7 @@ A shark, a whale, a dolphin, or a fish that is tall and flat, slim or round.
 - **Whose bones?** `shark`, `dolphin`, `whale`, `fish-finned`, `fish-slim` or `fish-striped`. Sharks and fish beat their tail sideways, dolphins and whales up and down.
 - **Its size** is `"long"`, from snout to tail in metres.
 - **Moves:** `Swim`, and only that one.
-- Weak spots: fins at its sides come out ragged if they lie flat, because no drawing looks down on them: the words ask for fins that slant down. It can't open its mouth, it has no `sharpen` yet, and flat rays such as a manta don't work. Tried so far only with drawings made from ready models.
+- Weak spots: fins at its sides come out ragged if they lie flat, because no drawing looks down on them: the words ask for fins that slant down. It can't open its mouth, it has no `sharpen` yet, and flat rays such as a manta don't work. Tried with ChatGPT's drawings on a shark.
 
 The animals, dinosaurs, fish and their moves are by [Quaternius](https://quaternius.com), free for any use (CC0).
 

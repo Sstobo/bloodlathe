@@ -12,7 +12,8 @@ What was learned while making characters with this, for the agent that has to me
 - **One drawing owns each spot of skin,** for shape and for paint. Two drawings of a face never line up to the dot. An average shows every nostril twice.
 - **The slanted sides are the least true.** An image maker rarely turns a head by exactly 45°. `--straight` lets the front, back and profiles rule, and is the first thing to try on a doubled nose.
 - **A normal map is what gives relief.** An outline can't say that a chest is hollow or a plate has a rim. Without its twin one dragoon had three mouths and a centipede's plates were a smooth lump.
-- **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself.
+- **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself. The patches come from the upper part of a drawing only: a T. rex once had its pale belly on its back.
+- **Two thin arms before a chest look like one** in both profiles, and the front hides them against the body. On two legs, that lump is taken off and set in twice, left and right.
 - **Fine tips get lost.** Fingertips, a long nose, horns: what both profiles show standing out in the middle is kept from the slanted sides. Thin rods are measured by themselves.
 - **When you compare a model with its drawing,** line up each view first by a small shift. Three pixels off look like a wrong shape. Then score body, head, hands and feet apart: one number for all hides a bad hand.
 - **If front and side disagree about the far arm,** believe the front.
@@ -29,6 +30,7 @@ What was learned while making characters with this, for the agent that has to me
 - **Sockets are empty and magenta in every sheet that shapes or paints.** An eye that is painted on stays on, and then there are two.
 - **A stare** comes from white above the iris. An opening is about 0.42 of the distance between the pupils wide, and a third of that high.
 - **The socket seen from the side never falls on the one seen from the front.** The straight side that shows the eye widest owns it.
+- **On an animal it depends.** The front of a long body is drawn at another size than its side, so a T. rex and a shark each got four eyes. Heights and widths are compared as shares of each outline now, and whoever shows the eye wider keeps it: the profile of a shark, the front of a wolf.
 - **Ragged lids** have too few triangles. White slivers mean the lid lies too close to the ball.
 
 ## Hands and feet

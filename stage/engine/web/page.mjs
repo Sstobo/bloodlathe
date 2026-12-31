@@ -14,6 +14,8 @@ const file = at => { const k = line.indexOf(at); if (k >= 0) line.splice(k, 1); 
 export function ahead(...at) { line.push(...at); const next = async () => { for (let a; a = line.shift();) { const f = get(a); soon.set(a, f); await f } }; return Promise.all(Array.from({ length: 6 }, next)) }
 
 // A page with two programs side by side says which `canvas` each one draws on. `more(m)` gives calls of a page's own, for a program that asks for them; it may use the same hand-over of memory `m`. A `memory` among them is the one the program works in, for a program that shares it with helpers on other cores.
+/// Values that controls have from the very beginning, by their names: for what a program asks only once, right at its start. Set them before `start`.
+export const begins = new Map();
 export async function start(program, root = '../../', more = () => ({}), canvas = document.querySelector('canvas')) {
   const box = document.querySelector('#panel'), note = make('p', { id: 'note' }); document.body.append(note);
   const tell = t => { note.textContent = t.slice(0, 600); note.hidden = false };
@@ -25,7 +27,7 @@ export async function start(program, root = '../../', more = () => ({}), canvas 
   };
   // the panel: "Weather/Rain" is the control Rain under the heading Weather. Every control is made the first time the program asks for it
   const controls = new Map(), heads = new Map(), rows = head => { if (!heads.has(head)) { const d = make('details', { open: true }, make('summary', { textContent: head })); heads.set(head, d); box.append(d); box.hidden = false } return heads.get(head) };
-  const control = (at, n, build) => { const name = m.text(at, n); if (!controls.has(name)) { const i = name.indexOf('/'), c = { value: 0 }; rows(i < 0 ? 'Controls' : name.slice(0, i)).append(build(name.slice(i + 1), c)); controls.set(name, c) } return controls.get(name) };
+  const control = (at, n, build) => { const name = m.text(at, n); if (!controls.has(name)) { const i = name.indexOf('/'), c = { value: 0 }; rows(i < 0 ? 'Controls' : name.slice(0, i)).append(build(name.slice(i + 1), c)); if (begins.has(name)) c.set?.(begins.get(name)); controls.set(name, c) } return controls.get(name) };
   // sets controls by name, pushes buttons; answers with what is wrong, or nothing
   const set = all => { const no = []; for (const [k, v] of Object.entries(all)) controls.get(k)?.set(v) ?? (controls.has(k) || no.push(k)); return no.length ? `no such control: ${no.join(', ')}. There are: ${[...controls.keys()].join(', ')}` : '' };
   // the player's switch for flashes, `page.choice("Picture/Flashes", ["on", "off"], 0)`, is remembered for every page; the hub sets it too

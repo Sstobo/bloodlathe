@@ -259,3 +259,23 @@ test "whoever runs keeps his clothes about him, also when a picture takes long" 
         assert (hem(w).z - gone + 0.45).abs() < 0.05
     }
 }
+
+test "on a leash cloth swings, but nobody can walk out of it" {
+    let (free, held) = (Worn.game(dressed()), Worn.game(dressed()))
+    held.leash = 0.25
+    let a = air.Air {}
+    let far: [f32; 2] = [0.0; 2]
+    for k in 0u64..240 {
+        // a gale from one side
+        a.tick(math.Vec3.new(24.0, 0.0, 0.0), 0.0167)
+        for (i, w) in [(0u64, 0u64), (1, 1)] {
+            let _ = w
+            if i == 0 { free.step(math.Mat4.IDENTITY, [math.Mat4.IDENTITY], a, math.Vec3.ZERO, 0.0167) { _, _ => -9.0 } } else { held.step(math.Mat4.IDENTITY, [math.Mat4.IDENTITY], a, math.Vec3.ZERO, 0.0167) { _, _ => -9.0 } }
+        }
+        if k > 60 {
+            for i in 0..free.at.len() { if !free.hair[i] { far[0] = far[0].max(free.at[i].distance(free.rest[i])); far[1] = far[1].max(held.at[i].distance(held.rest[i])) } }
+        }
+    }
+    // the free one is blown well away from where the body has it, the other stays near and still moves
+    assert(far[0] > far[1] * 1.5 && far[1] > 0.03)
+}
