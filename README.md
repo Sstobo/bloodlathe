@@ -13,7 +13,7 @@
 
 <p align="center"><a href="film.mp4">▶ Watch the film</a> (1 minute, with sound)</p>
 
-You say what should be in your game, and your agent makes it. Bloodlathe is the part that makes its characters, creatures and props: shaped, painted, on bones and moving. All of it is written in Blood, so your agent can read every tool, change it and build new ones beside it.
+You say what should be in your game, and your agent makes it. Bloodlathe is the part that makes its characters, creatures and props: shaped, painted, on bones and moving. The tools are written in Blood, so your agent can read them, change them and build new ones beside them. Only the stage, the page that shows a finished model, comes ready-built, without its full source.
 
 ## Get started
 
