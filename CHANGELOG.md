@@ -1,0 +1,47 @@
+# Changelog
+
+Newest first.
+
+**31 December 2026**
+
+- **A model to test with, in about a minute.** `./bloodlathe fast NAME "who it is"` needs no picture and no answers: one drawing, and somebody who walks, runs and jumps. For trying out a game, not for looking at closely. [More](AGENTS.md#only-to-test-with-fast)
+- **Linux and, as an experiment, Windows.** [What you need and how to set it up](README.md#system-requirements-and-setup), for each system. New, so tell us how it went
+- **See every step.** `./bloodlathe watch NAME`, beside a build, says each time something is finished and which pictures to show, so nobody waits in the dark
+- **Animals bite.** A wolf, a T. rex or a shark is now drawn with its mouth open. The build gives it a jaw and teeth, shuts its mouth, and lets it snap when it attacks. [More](docs/creatures.md#animal-four-legs-one-head)
+- **Better dinosaurs, sharks and other animals.** The first ones from freshly made drawings showed what was wrong: a second pair of eyes, one arm in the middle in place of two, and belly colour on the back. All three are mended. Build yours again
+- **Closer still.** `./bloodlathe closer NAME`, after `sharpen`, has a person's chest, back, belt, knees and shoulders drawn once more from twice as near. New, so tell us how it went. [More](docs/drawings.md#closer-still)
+- **Armour is hard.** Somebody in plate armour is now ordered as plates, rims and rivets. Before, `sharpen` asked for threads and pores
+- **Sharpened models build faster:** thinning one takes a third of the time, with the same result to the byte
+- **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
+- **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)
+- **Ready for far away.** `./bloodlathe far NAME` makes a light body and snapshots of the walk from 16 sides, so that a game can show crowds. No graphics chip needed. [More](docs/in-your-game.md#far-away-and-in-crowds)
+- **The closest skeleton first.** Your agent now sees every skeleton there is in one picture and asks itself which one comes close to yours, before anything is drawn: `./bloodlathe skeletons`. With ChatGPT, `make` picks by itself
+- **Sharks, whales, dolphins and fish.** `BODY` is `fish`, and they swim. New, so tell us how it went. [More](docs/creatures.md#fish-whatever-swims)
+- **Dinosaurs.** `animal` takes six of them now, on four legs or on two, with walk, run, attack and death. New, so tell us how it went. [More](docs/creatures.md#dinosaurs)
+- **Snakes.** One picture in, and it slithers, lies in a coil, strikes and hisses: `BODY` is `snake`. It also crawls over rocks by itself: `./bloodlathe legs NAME`. New, so tell us how it went. [More](docs/creatures.md#snake-a-long-body-without-legs)
+- **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
+- **A move the library doesn't have no longer costs a character its bones.** It is left out with a remark
+- **Bare arms have no gap at the elbow.** With a vest or a T-shirt the forearm could hang below the upper arm. Now it always joins, and it no longer sticks out beside a cuff or a wrapping
+- **Animals find their own footing.** A wolf, a stag or a griffin walks and gallops over hills, steps and stones: the body leans with the slope and every foot comes down on what lies there: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
+
+**30 December 2026**
+
+- **Clean paint on backs.** No drawing looks down on a body, so its top came out smeared. Now it is painted patch by patch from the creature's own drawings: scales, fur and rust go on over the back
+- **Hard legs stay hard.** A plate over the knee of a spider or a centipede keeps its shape when the leg bends
+- **Hydras, centipedes and spiders build on a Mac again.** One of their tools looked for a file in the wrong place. If yours stopped there, pull and build again
+- **Pincers as large as in the picture,** and a spider keeps its own fangs
+- **Creatures find their own footing.** Spiders, crabs, centipedes and hydras walk over rocks with no recorded move, and carry on when they lose a leg: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
+- **Animals.** One picture of a wolf, a stag or a griffin in, and it walks, gallops, eats and attacks: `BODY` is `animal`. It gets the bones and moves of the nearest of twelve free animals. [More](docs/creatures.md#animal-four-legs-one-head)
+- **Spiders, crabs and walking machines:** `BODY` is `crawler`, one body with 4 to 12 legs that walk without sliding. New, so tell us how it went. [More](docs/creatures.md#crawler-one-body-4-to-12-legs-round-it)
+- **Wings fold better,** and animals can have them too
+- **Things held to be seen:** a lute, a sign or a shield stands upright in the hand, front ahead. The minotaur needed code of its own for that, now it is one line. [More](docs/character-files.md#helmets-packs-and-tools)
+- **No doubled triangles** where pieces were joined: hats and sleeves no longer flicker there
+- **A quick first model:** four or five drawings, then one to three minutes of building. `./bloodlathe better NAME` makes the careful one
+- **Checks only make remarks.** Nothing they say stops a build
+- **Wings** for any finished body, bat or feathered: `./bloodlathe wings NAME bat`
+- **Cars, ships and buildings** with a command of their own: `BODY` is `prop`
+- `./bloodlathe sharpen`, for textures that stay sharp close up
+- Beasts know how to attack: what each head can do stands in the file
+- Hydras, long-necked beasts and centipedes
+- A finished model opens in the stage, a page in your browser
+- First version: one picture in, a walking 3D character out
