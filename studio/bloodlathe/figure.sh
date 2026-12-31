@@ -43,6 +43,8 @@ unwing() { for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv
 [ "${1:-}" = look ] || unwing
 # drawn again in fine detail? Then the sheet has to be large enough to hold it
 side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=10000 graphics=130'; }
+# who is seen from close by the whole game may weigh more: "triangles" in brief.json
+more=$(sed -n 's/^ *"triangles": *\([0-9]*\).*/\1/p' "$me/brief.json" | head -1); [ -z "$more" ] || heavy="$heavy triangles=$more kilobytes=11000"
 for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); case $step in
 look|spin)
   for f in "$me"/source/body.png "$me"/source/head.png "$me"/source/hand.png "$me"/source/foot.png "$me"/source/hand-right.png "$me"/source/foot-right.png; do
@@ -60,6 +62,13 @@ look|spin)
   tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; [ -n "$quick" ] && [ -f "$o/head.png" ] || exit 1
     echo "once more without the drawing of the head"; rm -f "$o"/head*.png; tools/turn out/spin "$o" --tall "$tall" $options > "$o/spin.log" 2>&1 || { tail -5 "$o/spin.log" >&2; exit 1; }; }
   rm -f "$o/body-drawn.glb"
+  # a machine whose sheet leaves its arms flat and one foot without toes: "even" in brief.json says where its arms and legs are (close/even.blood)
+  even=$(sed -n 's/^ *"even": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1)
+  if [ -n "$even" ]; then
+    [ -x out/close ] && [ -z "$(find studio/bloodlathe/close studio/bloodlathe/spin studio/bloodlathe/shapes engine/model -name '*.blood' -newer out/close | head -1)" ] || tools/turn blood build studio/bloodlathe/close -o out/close
+    # shellcheck disable=SC2086
+    out/close even "$o/body.glb" "$o/body-even.glb" $even; mv "$o/body-even.glb" "$o/body.glb"
+  fi
   # eight sides that fit no common shape give toes like spikes: said here, at the first step
   awk '/^(head|hand|foot)(-right)?: drawn/{split($1,a,":");n=a[1]} /^The drawings leave/{sub(/.*angles, /,"");if(n!=""&&$1+0>7){print n": its sides don\047t fit one shape, "$1" % left over, at most 7   NOT GOOD: drawn again it would come out better";b=1}} END{exit b}' "$o/report.txt" || good=2
   grep "a hand is" "$o/report.txt" || true; tail -3 "$o/report.txt" ;;
@@ -78,6 +87,7 @@ light)
   care="$care $(grep ' eyes; ' "$o/report.txt" | tr ';' '\n' | awk '/ mm at /{printf "care=%.3f,%.3f,%.3f,%.4f,24 ", $6,$7,$8,$3*0.0014}')"
   # its own hands go again: few triangles and little of the sheet for them
   slim=30000; [ "$arms" = own ] || { care=$(echo "$care" | sed 's/,4 /,0.2 /g'); slim=26000; }
+  slim=${more:-$slim}
   g= f=; [ -z "$gear" ] || { g=$(out/loose words "$gear" game); f=$(out/loose words "$gear" full); }
   # of the quick one only the joints are read from its larger model
   large=120000:4096; [ -z "$quick" ] || large=60000:512

@@ -4,6 +4,7 @@
 //   animal  an animal on four legs with one head: a wolf, a horse, a bull, a stag, a lion, a griffin. Built by animal.sh on one of the free skeletons in library/parts/animals, with its moves
 //   crawler one body with four to twelve legs round it: a spider, a crab, a walking machine. Built by pieces.sh
 //   chain   a long body of many segments alike, each with a pair of legs: a centipede, of shell or steel. Built by pieces.sh
+//   snake   a long body without legs: a snake, a worm, an eel. Built by snake.sh
 //   prop    a thing without bones: a car, a ship, a house, a chest. Measured from its four views and built by prop.sh
 //   node studio/bloodlathe/skill/scripts/bodies.mjs KIND FOLDER PICTURE.png "what it is" [--answers FILE] | KIND --ask
 // As brief.mjs does it for people: the ChatGPT app answers, or whoever sees the picture. The sentences round the answers are those that drew the hydra and the Hive Queen.
@@ -50,6 +51,13 @@ export const FORMS = {
     knee: number('How far down the leg the knee is, 0 to 1. 0.36 is usual'), ankle: number('How far down the ankle is. 0.68 is usual'),
     claw: text(`${EVERY} One of its two big pincers, as a crab or a scorpion has them, hanging straight down: joint, upper arm, blade to its point. Empty if it has none. A spider's fangs and small jaws are no pincers: they belong to the body`), claw_long: number('How long a pincer is, joint to point, in heights of the body, measured in the picture. 0 if it has none'),
     tail: text(`${EVERY} A tail or sting behind the body, three times as long as high. Empty if it has none`) }),
+  snake: group('A long body without legs, with one head', { ...COMMON('snake'),
+    long: number('How long it is from snout to tip of the tail, in metres. A big python 5, a monster 15'), slim: number('How many times as long as it is thick at its thickest, all of it, 10 to 60. 14 is a fat viper or a worm, 25 a python, 45 a thin whip snake'), kilos: number('Weight in kilos that fits. A python of 5 metres 70'),
+    does: one('What its head does in a fight. bite and spit for one that spits venom or breathes fire', 'bite', 'bite and spit', 'spit'),
+    head: text(`${EVERY} The head: skull, snout, brows, nostrils, jaw, the inside of the mouth, the tongue, a hood or horns if it has them. Nothing about teeth or eyes`),
+    middle: text(`${EVERY} The middle of its body, as a straight piece: back, sides and belly from above to below, its scales and the pattern on them, and how often the pattern comes again`),
+    tail: text(`${EVERY} The last third of its body, from where it is as thick as the middle down to its tip, with a rattle or sting if it has one`),
+    eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb'), pupil: one('Its shape', 'round', 'slit') }) }),
   prop: group('A thing without bones: a vehicle, a ship, a building, furniture', { ...COMMON('prop'),
     front: text('What points forward, for a painter who has to draw it straight from the front: "the bow with its figurehead"'), long: number('Its length from front to back in metres, as large as it would really be'),
     parts: text('Everything on it that has to be in all views: decks, wheels, masts, ropes, lamps, windows, trim, each with its count and place. Both sides alike unless the picture shows otherwise, then say how'),
@@ -73,6 +81,10 @@ export function written(a, { sha, line }) {
     const bare = a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '';
     return { brief: { ...base, animal: a.like, tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(a.wing_colours.replaceAll(' ', '')) ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
   }
+  if (a.shape == 'snake') {
+    if (!(a.long > 0) || !(a.slim >= 10 && a.slim <= 60)) throw Error('A snake has a length in metres, and is 10 to 60 times as long as thick');
+    return { brief: { ...base, snake: `long=${a.long} slim=${a.slim}`, kilos: a.kilos, ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: { head: dot(a.head) + plain, middle: dot(a.middle) + off + plain, tail: dot(a.tail) + plain }, ...back } }, eyes: eyes(a.eyes) };
+  }
   if (a.shape == 'prop') {
     if (a.materials.length != 4 || !(a.long > 0)) throw Error('A prop has four materials and a length');
     return { brief: { ...base, rigid: true, long: a.long, ...(a.gilded && { gilded: true }), sheets: { who: a.who, magenta: false, ...back, prop: { front: a.front, parts: dot(a.parts) + off + plain, materials: a.materials } } }, eyes: null };
@@ -94,9 +106,9 @@ export function written(a, { sha, line }) {
 }
 
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
-  const stop = t => { console.error(t); process.exit(1) }, [kind, ...words] = process.argv.slice(2), form = FORMS[kind] ?? stop('animal, beast, crawler, chain or prop?'); if (words.includes('--ask')) { console.log(JSON.stringify(form, null, 1)); process.exit() }
+  const stop = t => { console.error(t); process.exit(1) }, [kind, ...words] = process.argv.slice(2), form = FORMS[kind] ?? stop('animal, beast, snake, crawler, chain or prop?'); if (words.includes('--ask')) { console.log(JSON.stringify(form, null, 1)); process.exit() }
   const k = words.indexOf('--answers'), from = k < 0 ? null : words[k + 1], [folder, picture, line] = words.filter((w, i) => k < 0 || i != k && i != k + 1);
-  if (!folder || !picture || !line) stop('bodies.mjs animal|beast|crawler|chain|prop FOLDER PICTURE.png "one line" [--answers FILE] | bodies.mjs animal|beast|crawler|chain|prop --ask');
+  if (!folder || !picture || !line) stop('bodies.mjs animal|beast|snake|crawler|chain|prop FOLDER PICTURE.png "one line" [--answers FILE] | bodies.mjs animal|beast|snake|crawler|chain|prop --ask');
   if (existsSync(join(folder, 'brief.json'))) stop(`${folder} has a brief already. Take another name, or remove it first`);
   if (!existsSync(picture) || readFileSync(picture).subarray(1, 4).toString() != 'PNG') stop('The picture has to be a PNG. On a Mac: sips -s format png IN --out OUT.png');
   let a; if (from) a = JSON.parse(readFileSync(from, 'utf8')); else {

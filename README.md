@@ -32,7 +32,7 @@ git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe setup
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [hydras and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [animals, hydras, snakes and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 
@@ -75,7 +75,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
-| [Creatures](docs/creatures.md) | Animals, hydras, centipedes, wings and other bodies that aren't a person's |
+| [Creatures](docs/creatures.md) | Animals, hydras, snakes, centipedes, wings and other bodies that aren't a person's |
 | [Movement](docs/movement.md) | Ready-made moves, and a walk of its own |
 | [Props](docs/props.md) | Barrels, chests and other things without bones |
 | [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
@@ -89,6 +89,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 |---|---|
 | [`testing/limbs`](testing/limbs) | Bodies on any number of legs that walk live, on any ground |
 | [`testing/limbs/heads`](testing/limbs/heads) | One attack brain for any beast with heads |
+| [`testing/limbs/slither`](testing/limbs/slither) | Any snake, slithering by the grip of its belly |
 | [`engine/physics/cloth`](engine/physics/cloth) | Robes and long hair |
 | [`engine/play/moves`](engine/play/moves) | Moves, necks, and a walk worked out from the body's weight |
 
@@ -109,6 +110,7 @@ Newest first.
 
 **31 December 2026**
 
+- **Snakes.** One picture in, and it slithers, lies in a coil, strikes and hisses: `BODY` is `snake`. It also crawls over rocks by itself: `./bloodlathe legs NAME`. New, so tell us how it went. [More](docs/creatures.md#snake-a-long-body-without-legs)
 - **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
 - **A move the library doesn't have no longer costs a character its bones.** It is left out with a remark
 - **Bare arms have no gap at the elbow.** With a vest or a T-shirt the forearm could hang below the upper arm. Now it always joins, and it no longer sticks out beside a cuff or a wrapping
