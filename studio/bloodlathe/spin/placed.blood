@@ -60,7 +60,7 @@ pub fn laid_over(body: View, part: View) -> Overlay needs { std.tasks.Tasks } {
 }
 
 /// The first and last column and row on which something is drawn.
-priv fn View.reach(v: View) -> (f32, f32, f32, f32) {
+pub fn View.reach(v: View) -> (f32, f32, f32, f32) {
     let (x0, x1, y0, y1) = (v.w, 0u64, v.h, 0u64)
     for i in 0..v.d.len() {
         if v.d[i] >= 0.0 { continue }

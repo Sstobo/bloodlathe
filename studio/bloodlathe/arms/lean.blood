@@ -22,6 +22,10 @@ pub fn lean(mut m: model.Model, tight: bool = false) -> Vec<str> fails { image.E
             text.push("both eyes share one sheet")
         }
     }
+    // where two pieces were joined a triangle can lie there twice, and flickers
+    let twice = 0u64
+    for p in mut m.parts { twice += single(mut p) }
+    if twice > 0 { text.push("$twice triangles left out that lay on others") }
     // only what is used, and each only once
     let stuff: Vec<Option<u64>> = Vec.filled(m.materials.len(), .None)
     let pictures: Vec<Option<u64>> = Vec.filled(m.pictures.len(), .None)
@@ -100,4 +104,31 @@ pub fn heavy(m: model.Model, bytes: u64) -> [u64; 3] fails { image.Error } {
         chip += pic.w.to_u64() * pic.h.to_u64() * 16 / 3
     }
     [triangles, bytes / 1024, (chip + 524288) / 1048576]
+}
+
+/// Keeps one of all triangles that have the same three corners and look the same way, whatever their paint, and none that has no area. How many went.
+priv fn single(mut p: model.Part) -> u64 {
+    let ids: Map<(u32, u32, u32), u64> = Map.new()
+    let group: Vec<u64> = []
+    for i in 0..p.points.len() / model.POINT {
+        let a = spot(p, i)
+        let key = (a.x.to_bits(), a.y.to_bits(), a.z.to_bits())
+        let id = ids.lookup(key) ?? ids.len()
+        ids.insert(key, id)
+        group.push(id)
+    }
+    let seen: Map<(u64, u64, u64), bool> = Map.new()
+    let keep: Vec<u64> = []
+    for i in 0..p.count / 3 {
+        let c = [group[corner(p, i * 3 + k)] for k in 0u64..3]
+        if c[0] == c[1] || c[1] == c[2] || c[0] == c[2] { continue }
+        // from its least corner on, so that a back side stays one of its own
+        let key = if c[0] < c[1] && c[0] < c[2] { (c[0], c[1], c[2]) } else if c[1] < c[2] { (c[1], c[2], c[0]) } else { (c[2], c[0], c[1]) }
+        if seen.lookup(key) ?? false { continue }
+        seen.insert(key, true)
+        keep.push(i)
+    }
+    let gone = p.count / 3 - keep.len()
+    if gone > 0 { only(mut p, keep) }
+    gone
 }

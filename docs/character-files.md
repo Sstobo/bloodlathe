@@ -79,4 +79,4 @@ Only robes and coats with sleeves that open down the front work so far. They hav
 {"things": [{"name": "tool", "tall": 1.35, "on": "hand", "made_of": "metal", "grip": 0.13, "triangles": 700, "dots": 256}]}
 ```
 
-`on` is `hand` or `back`. `grip` says how far up the hand holds it, from 0 to 1.
+`on` is `hand` or `back`. `grip` says how far up the hand holds it, from 0 to 1. `"shown": [-22, -13]` is for a lute, a sign or a shield: it stands upright with its front ahead, leaned to a side and forwards by so many degrees.

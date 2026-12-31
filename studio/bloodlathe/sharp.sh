@@ -7,7 +7,7 @@
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
 name=${1:?which body?}; me=studio/creatures/$name; s=studio/bloodlathe/skill/scripts/close.mjs
 kind=$(node $s "$me" --kind); case $kind in
-  person) o=out/figure/$name how= ;; whole) o=out/figure/$name how=whole ;; beast) o=out/beast/$name/trunk how=beast ;;
+  person) o=out/figure/$name how= ;; whole) o=out/figure/$name how=whole ;; beast) o=out/beast/$name/trunk how=beast ;; animal) o=out/beast/$name/body how=beast ;;
   *) echo "Each piece of such a body has a sheet of its own already. Nothing to do"; exit 0 ;; esac
 [ -f "$o/body.glb" ] || { echo "Build it first" >&2; exit 1; }
 [ -x out/close ] && [ -z "$(find studio/bloodlathe/close studio/bloodlathe/spin studio/bloodlathe/shapes engine/model -name '*.blood' -newer out/close | head -1)" ] || tools/turn blood build studio/bloodlathe/close -o out/close

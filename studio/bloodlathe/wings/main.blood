@@ -25,6 +25,24 @@ fn Seat.pinned(s: Seat, wing: Vec<Joint>, feathers: bool) -> Vec<Joint> {
 /// Turns a whole wing about its hinge.
 fn swung(wing: Vec<Joint>, by: math.Quat) -> Vec<Joint> { [Joint { up: j.up, at: by.mul_vec3(j.at), way: by.mul_vec3(j.way), face: by.mul_vec3(j.face) } for j in wing] }
 
+/// How far a wing held so sticks up over its hinge, out to the side and to the front, and behind, in spans.
+fn sprawl(skin: Skin, bind: Vec<Joint>, now: Vec<Joint>) -> (math.Vec3, f32) {
+    let (far, behind) = (math.Vec3.ZERO, 0.0f32)
+    for i in 0..skin.dots.len() {
+        if i % 5 != 0 { continue }
+        let d = skin.dots[i]
+        let p = math.Vec3.ZERO
+        for k in 0u64..6 {
+            if d.on.much[k] <= 0.0 { continue }
+            let (a, e) = (bind[d.on.bone[k]], now[d.on.bone[k]])
+            p = p.add(e.at.add(moves.faced(e.way, e.face).mul_vec3(moves.faced(a.way, a.face).conjugate().mul_vec3(d.at.sub(a.at)))).scale(d.on.much[k]))
+        }
+        far = far.max(v(p.x.abs(), p.y, p.z))
+        behind = behind.max(-p.z)
+    }
+    (far, behind)
+}
+
 /// How much of a folded wing is inside the body, leaving out what is near the hinge or grows at the flank.
 fn Seat.buried(s: Seat, h: Hull, skin: Skin, bind: Vec<Joint>, now: Vec<Joint>) -> f32 {
     let (inside, all) = (0.0f32, 0.0f32)
@@ -83,6 +101,11 @@ fn legs(person: bool) -> Vec<(str, f32, f32)> {
     for (side, late) in [("Left", 0.0f32), ("Right", 0.08)] {
         all.push(("Front${side}Thigh", 0.35 + late, 0.75 + late)); all.push(("Front${side}Shin", -0.55, -0.95)); all.push(("Front${side}Foot", 0.45, 0.80))
         all.push(("Back${side}Thigh", 0.30 - late, 0.85 - late)); all.push(("Back${side}Shin", 0.10, 0.25)); all.push(("Back${side}Foot", 0.40, 0.70))
+    }
+    // an animal on the free bones: tucked up under it, the hind legs trailing on its way
+    for (side, late) in [("L", 0.0f32), ("R", 0.08)] {
+        all.push(("FrontUpperLeg.$side", -0.55 + late, -0.35 + late)); all.push(("FrontLowerLeg.$side", 1.15, 1.05)); all.push(("IKFrontLeg.$side", 0.55, 0.65))
+        all.push(("BackLeg.$side", 0.15 + late, 0.55 + late)); all.push(("BackUpperLeg.$side", 0.15, 0.35)); all.push(("BackLowerLeg.$side", 0.15, 0.55)); all.push(("IKBackLeg.$side", 0.50, 0.90))
     }
     all
 }
@@ -203,6 +226,22 @@ fn winged(mut m: model.Model, feathers: bool, size: f32, dye: Option<Dye>) -> st
         let much = s.buried(h, skin, bind, try_)
         if much < least - 0.01 { least = much; folded = move try_; open = a }
     } }
+    // an animal lays them against its flanks, as a bird does: of all ways to hold them the lowest and slimmest that isn't in the body
+    if s.lies {
+        let best = 1.0e9f32
+        for x in 0u64..21 { for y in 0u64..9 { for z in 0u64..13 {
+            let by = math.Quat.from_rotation_x(x.to_f32() * 0.3 - 3.0).mul(math.Quat.from_rotation_y(y.to_f32() * 0.3 - 1.2)).mul(math.Quat.from_rotation_z(z.to_f32() * 0.25 - 1.5))
+            let try_ = s.pinned(swung(hover.folded, by), feathers)
+            // its upper side looks outwards
+            let hand = try_[1].face
+            if hand.x + 0.5 * hand.y < 0.4 { continue }
+            let (far, behind) = sprawl(skin, bind, try_)
+            let cost = far.y.max(0.0) * 2.0 + far.x * 2.0 + far.z * 2.0 + behind * 0.5
+            if cost >= best { continue }
+            let much = s.buried(h, skin, bind, try_)
+            if cost + much * 4.0 < best { best = cost + much * 4.0; least = much; folded = move try_; open = 0.0 }
+        } } }
+    }
     let chest = stands(m, resting(m))[s.chest]
     let first: [u64; 2] = [0, 0]
     for side in 0u64..2 {

@@ -1,8 +1,8 @@
 #!/bin/sh
 # One picture and one line of text in, a finished figure out. Nobody has to write or mend anything in between.
-#   studio/bloodlathe/from.sh NAME PICTURE.png "who it is, in one line" [beast|chain]      on a Mac with the ChatGPT app: it reads the picture and draws the sheets on the owner's plan
+#   studio/bloodlathe/from.sh NAME PICTURE.png "who it is, in one line" [animal|beast|crawler|chain]      on a Mac with the ChatGPT app: it reads the picture and draws the sheets on the owner's plan
 # 1 the brief writes itself (skill/scripts/brief.mjs), 2 all drawings are ordered at once (sheets.mjs), 3 figure.sh builds and checks. Each can be run alone; run this again and it goes on where it stopped.
-# beast: four legs and long necks; chain: a long body of segments (skill/scripts/bodies.mjs). Both end up in out/beast/NAME/NAME.glb.
+# animal: four legs and one head; beast: four legs and long necks; crawler: one body with legs all round; chain: a long body of segments (skill/scripts/bodies.mjs). All end up in out/beast/NAME/NAME.glb.
 # QUICK=1 before the line: only the drawings and the build of a quick first model.
 # The figure ends up in out/figure/NAME/NAME.glb. Ends with 2 if a check isn't content.
 set -eu; [ $# -eq 3 ] || [ $# -eq 4 ] || { sed -n 2,6p "$0" >&2; exit 1; }
@@ -13,4 +13,4 @@ cd "$(dirname "$0")/../.."; me=studio/creatures/$1; s=studio/bloodlathe/skill/sc
 set -- "$1" "${4:-}"; q=; [ -z "${QUICK:-}" ] || q=quick
 # one drawing that did not come need not end it: the build says what it misses
 node $s/sheets.mjs "$me" ${q:-all} || [ -n "$q" ]
-case $2 in beast) t=beast ;; chain) t=pieces ;; *) t=figure ;; esac; studio/bloodlathe/$t.sh "$1" $q
+case $2 in beast) t=beast ;; animal) t=animal ;; chain|crawler) t=pieces ;; *) t=figure ;; esac; studio/bloodlathe/$t.sh "$1" $q

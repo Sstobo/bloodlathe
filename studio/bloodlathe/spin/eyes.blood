@@ -218,9 +218,9 @@ priv fn healed(p: image.Image, lost: Vec<bool>, never: Vec<bool>) -> image.Image
 
 /// One magenta patch: its box in dots of the picture, and how many dots it has.
 @derive(Copy)
-priv struct Patch { x0: u64, y0: u64, x1: u64, y1: u64, many: u64 }
+struct Patch { x0: u64, y0: u64, x1: u64, y1: u64, many: u64 }
 
-priv fn patches(on: Vec<bool>, w: u64, x0: u64, y0: u64, x1: u64, y1: u64) -> Vec<Patch> {
+fn patches(on: Vec<bool>, w: u64, x0: u64, y0: u64, x1: u64, y1: u64) -> Vec<Patch> {
     let seen: Vec<bool> = Vec.filled(on.len(), false)
     let out: Vec<Patch> = []
     for y in y0..y1 {

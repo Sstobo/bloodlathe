@@ -53,6 +53,23 @@ priv fn wash(p: image.Image, k: u64, across: u64, v: View) -> [Vec<f32>; 3] {
 }
 
 /// Where a point lies in the drawing of one side, in dots of its cell, and how well that side sees it, 0 for not at all.
+/// A blue backdrop shines into whatever is thin, a fern or a tuft of hair. Near the outline nothing stays bluer than its red or green. Blue figures are drawn on another backdrop.
+priv fn unspilled(paint: image.Image, views: Vec<View>, across: u64) -> image.Image {
+    let out = paint.clone()
+    let (pw, ph) = (paint.w.to_u64(), paint.h.to_u64())
+    if !(paint.pixels[2] > 140 && paint.pixels[0] < 90 && paint.pixels[1] < 110) { return move out }
+    let (w, h) = (views[0].w, views[0].h)
+    for y in 0..ph { for x in 0..pw {
+        let (a, b) = (x * w * across / pw, y * h * 2 / ph)
+        let (k, i) = (b / h * across + a / w, b % h * w + a % w)
+        if k >= views.len() || views[k].d[i] >= 0.0 || views[k].d[i] < -5.0 { continue }
+        let j = (y * pw + x) * 4
+        let most = std.num.max(out.pixels[j], out.pixels[j + 1])
+        if out.pixels[j + 2] > most { out.pixels[j + 2] = most }
+    } }
+    move out
+}
+
 @derive(Copy)
 priv struct Look { x: f32, y: f32, much: f32 }
 
@@ -64,6 +81,7 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
     let n = m.at.len()
     let all = shots(m, ups, cams, w, h)
     let across: u64 = if views.len() > 4 { 4 } else { 2 }
+    let paint = unspilled(paint, views, across)
     // the painted sheet may be larger or smaller than the grey one
     let fx = paint.w.to_f32() / (w * across).to_f32()
     let fy = paint.h.to_f32() / (h * 2).to_f32()

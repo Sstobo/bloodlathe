@@ -31,7 +31,9 @@ Then you need a picture. If the user hasn't given you one, ask for it now.
 | `BODY` | For |
 |---|---|
 | | People, robots, monsters on two legs |
+| `animal` | Four legs and one head: a wolf, horse, bull, stag, lion or griffin. With wings if you like |
 | `beast` | Four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. With wings if you like |
+| `crawler` | One body with 4 to 12 legs round it: a spider, a crab, a walking machine |
 | `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
 | `prop` | A thing without bones: a car, a ship, a house, a chest. You measure it yourself from four drawings, so follow [Cars, ships, buildings](docs/props.md) in place of steps 3 to 6 |
 
@@ -78,7 +80,7 @@ One to three minutes. It always leaves a model if it can: without a head drawing
 
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for a beast or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, beast, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again.
 
 Say in a line what you would improve, and ask whether they want more. If one drawing is plainly wrong, [order that one again](docs/drawings.md#when-a-drawing-is-wrong) and build again.
 

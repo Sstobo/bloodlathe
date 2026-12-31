@@ -105,6 +105,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         let temples = false
         let level = false
         let plates = false
+        let beast = false
         let plain = false
         let only_look = false
         let quick = false
@@ -118,6 +119,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             if word == "--temples" { temples = true }
             if word == "--level" { level = true }
             if word == "--plates" { plates = true }
+            if word == "--beast" { beast = true }
             if word == "--unturned" { turns = false }
             if word == "--plain" { plain = true }
             if word == "--look" { only_look = true }
@@ -169,12 +171,13 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             }
             return if good { 0 } else { 2 }
         }
-        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick) catch {
+        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick, beast) catch {
             Unreadable { why } => {
                 std.sys.Stdio.eprintln("body.png: $why")
                 return 1
             }
         }
+        if beast && whole.views.len() == 8 { let rows = whole.one_tail(); if rows >= 3 { whole.text.push("a tail between its legs from the front, $rows rows high: none grows under the chest\n") } }
         std.sys.Stdio.eprintln("body: ${whole.solid.nx} x ${whole.solid.ny} x ${whole.solid.nz}, ${ms(clock)} ms")
         let text = whole.text.clone()
         let high = whole.high
@@ -203,7 +206,8 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                     text.push("head: laid over the body's front the pictures are ${share(l.alike)} alike\n")
                     if l.alike > 0.35 { shown = .Some(l.seat(cams[0], part.cams[0])) }
                 }
-                let (seat, off) = seated(whole.solid, high, part, kind, false, hand, std.f32.min(whole.hi.x - 10.0, tips.0), shown)
+                let on = if beast && kind == Kind.Head && many == 8 && part.views.len() == 8 { let (s, alike) = beast_seat(whole, part, drawn, sheet); text.push("head: its profile laid over the body's is ${share(alike.max(0.0))} alike\n"); if alike > 0.2 { Option.Some(s) } else { Option<Seat>.None } } else { Option<Seat>.None }
+                let (seat, off) = if on is .Some(s) { (s, 0.0f32) } else { seated(whole.solid, high, part, kind, false, hand, std.f32.min(whole.hi.x - 10.0, tips.0), shown) }
                 text.push("$name: drawn ${tenths(1.0 / seat.size)} times as large as on the body; there the two skins lie ${share(off)} of its height apart\n")
                 if kind == Kind.Hand { text.push("a hand is ${tenths(wrist(part.solid, part.high) * seat.size / high * 100.0)} % of the body's height from wrist to fingertip; people's are 11 %\n") }
                 text.push(part.text)
@@ -237,7 +241,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                     std.sys.Stdio.eprintln("${field.masts.len()} rods")
                     for r in field.masts { text.push("rod: top ${share(r.top.y / high)} up, ${share(r.wide * 2.0 / high)} thick\n") }
                 }
-                field.limbs.push(Limb { kind: kind, made: move part, seat: seat })
+                field.limbs.push(Limb { kind: kind, made: move part, seat: seat, ahead: beast && kind == Kind.Head })
                 names.push(name.clone())
                 std.sys.Stdio.eprintln("$name: ${ms(clock)} ms")
             }

@@ -8,9 +8,9 @@ namespace loose
 /// A ball of glass on the shoulders. water: its colour, as light. full: how full, 0 is only air. clear: 0 to 1. brass: the collar's colour. room: metres between the head and the glass.
 @derive(std.Json)
 pub struct Globe { pub water: Vec<f32> = [0.03, 0.4, 0.38], pub full: f32 = 0.93, pub clear: f32 = 0.85, pub brass: Vec<f32> = [0.62, 0.38, 0.12], pub room: f32 = 0.025 }
-/// on: "back", or "hand", the right one. tall: metres, as it stands on its drawing. grip: how far up it is held, 0 to 1. up: metres higher or lower on the back. turn: degrees round its upright axis. aims: a gun, drawn with its muzzle up. It is held by the grip that sticks out below, and its barrel points where the fist points.
+/// on: "back", or "hand", the right one. tall: metres, as it stands on its drawing. grip: how far up it is held, 0 to 1. up: metres higher or lower on the back. turn: degrees round its upright axis. aims: a gun, drawn with its muzzle up. It is held by the grip that sticks out below, and its barrel points where the fist points. shown: two angles in degrees, for a lute, a sign or a shield: it stands upright with its front to whoever looks at the one who holds it, leaned to a side by the first and forwards by the second.
 @derive(std.Json)
-pub struct Thing { pub name: str, pub tall: f32, pub on: str = "back", pub made_of: str = "metal", pub grip: f32 = 0.5, pub up: f32 = 0.0, pub turn: f32 = 0.0, pub aims: bool = false, pub triangles: u64 = 3000, pub dots: u64 = 1024 }
+pub struct Thing { pub name: str, pub tall: f32, pub on: str = "back", pub made_of: str = "metal", pub grip: f32 = 0.5, pub up: f32 = 0.0, pub turn: f32 = 0.0, pub aims: bool = false, pub shown: Vec<f32> = [], pub triangles: u64 = 3000, pub dots: u64 = 1024 }
 /// hoses: so many ribbed copper hoses run from what is on the back to the globe's collar.
 @derive(std.Json)
 pub struct Fit { pub globe: Vec<Globe> = [], pub things: Vec<Thing> = [], pub hoses: u64 = 0 }
@@ -38,6 +38,7 @@ pub fn Fit.checked(f: Fit) fails { Wrong } {
     if f.globe.len() > 1 { fail Wrong { why: "one globe is enough" } }
     for g in f.globe { if g.water.len() != 3 || g.brass.len() != 3 || g.full < 0.0 || g.full > 1.0 { fail Wrong { why: "a globe wants three numbers as water and as brass, and full from 0 to 1" } } }
     for t in f.things { if t.on != "back" && t.on != "hand" || t.tall <= 0.0 { fail Wrong { why: "${t.name}: on is back or hand, and tall is in metres" } } }
+    for t in f.things { if !t.shown.is_empty() && (t.shown.len() != 2 || t.on != "hand" || t.aims) { fail Wrong { why: "${t.name}: shown wants two angles, and a thing in the hand that isn't a gun" } } }
 }
 /// A line for each thing, for figure.sh: its name, how tall, what of, triangles and dots.
 pub fn Fit.lines(f: Fit) -> str {
@@ -275,6 +276,23 @@ fn tucked(mut m: model.Model) -> u64 {
     many
 }
 
+/// How to turn a thing about its grip so that it stands upright with its front ahead, leaned so far, while its holder stands about.
+priv fn presented(m: model.Model, held: model.Model, side: f32, ahead: f32) -> math.Mat4 fails { Wrong, moves.Bad } {
+    let m = m.clone()
+    let first = m.parts.len()
+    given(mut m, held, "hand", [])?
+    if m.parts.len() <= first { fail Wrong { why: "nothing of it came into the hand" } }
+    let now = at_rest(m)
+    for name in ["Stand", "Idle_Loop"] { if m.move_named(name) is .Some(v) { m.pose(v, 0.4, mut now); break } }
+    let (at, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    m.stand(now, mut at, mut skin)
+    let fist = at[there(m, "hand_r")?].mul(m.parts[first].lies).mul(held.parts[0].lies.try_inverse() ?? math.Mat4.IDENTITY)
+    let back = fist.try_inverse() ?? math.Mat4.IDENTITY
+    let lean = math.Quat.from_axis_angle(math.Vec3.Z, side).mul(math.Quat.from_axis_angle(math.Vec3.X, ahead))
+    let col = [back.transform_vector3(lean.mul_vec3(e)).normalize_or_zero() for e in [math.Vec3.X, math.Vec3.Y, math.Vec3.Z]]
+    math.Mat4.from_cols(math.Vec4.new(col[0].x, col[0].y, col[0].z, 0.0), math.Vec4.new(col[1].x, col[1].y, col[1].z, 0.0), math.Vec4.new(col[2].x, col[2].y, col[2].z, 0.0), math.Vec4.new(0.0, 0.0, 0.0, 1.0))
+}
+
 /// What `fitted` says about itself: lines to print, and whether all is well.
 pub fn fitted(mut m: model.Model, f: Fit, things: [model.Model]) -> (str, bool) fails { Wrong, moves.Bad } {
     let (said, good) = ("", true)
@@ -386,6 +404,10 @@ pub fn fitted(mut m: model.Model, f: Fit, things: [model.Model]) -> (str, bool) 
             // `given` makes a thing for a man of 1.83 m fit its holder, but this one was measured for him
             let size = (m.bones[there(m, "Head")?].undo.try_inverse() ?? math.Mat4.IDENTITY).transform_point3(math.Vec3.ZERO).y / HEAD
             for p in mut held.parts { p.lies = math.Mat4.from_scale(math.Vec3.splat(1.0 / size)).mul(p.lies) }
+            if !t.shown.is_empty() {
+                let by = presented(m, held, t.shown[0] * std.f32.PI / 180.0, t.shown[1] * std.f32.PI / 180.0)?
+                for p in mut held.parts { p.lies = by.mul(p.lies) }
+            }
             for (name, deep, when) in given(mut m, held, "hand", [])? { if deep < -0.05 { good = false; said.push("  $name: the ${t.name} goes ${(deep * -100.0).round()} cm into the floor at ${(when * 10.0).round() / 10.0} s   NOT GOOD: hold it at another grip\n") } }
             said.push("${t.name}: in the right hand\n")
             continue

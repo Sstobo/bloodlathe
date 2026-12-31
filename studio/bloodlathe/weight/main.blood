@@ -46,6 +46,29 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unkno
         std.sys.Stdio.write_out("${if off == 0 { "built as its kind" } else { "$off measures are off" }}\n")?
         return
     }
+    if args.len() == 2 && args[0] == "four" {
+        let m = model.read(std.sys.Fs.read(args[1])?)?
+        let f = skin(m, 0).four(eyes_of(m))?
+        for l in f.legs { let (a, b) = (l.at(0.0), l.at(FAR)); std.sys.Stdio.write_out("leg at ${millis(a.x)} ${millis(a.z)}, up to ${millis(l.top())}, there ${millis(b.x)} ${millis(b.z)}\n")? }
+        std.sys.Stdio.write_out("back ${millis(f.tall)}, neck ${millis(f.neck.long())} from ${millis(f.neck.at[0].y)} ${millis(f.neck.at[0].z)}, eyes ${millis(f.eyes)}, tail ${if f.tail.at.is_empty() { 0.0 } else { millis(f.tail.long()) }}\n")?
+        for l in [f.neck, f.tail] { let line = "line"; for i in 0..l.at.len() { if i % 5 == 0 { line.push("  ${millis(l.at[i].y)},${millis(l.at[i].z)}:${millis(l.round[i])}") } }; std.sys.Stdio.write_out("$line\n")? }
+        for note in f.notes { std.sys.Stdio.write_out("note: $note\n")? }
+        return
+    }
+    if args.len() >= 5 && args[0] == "beast" {
+        let dress = Dress {}
+        let kilos: f64 = 0.0
+        for a in args[5..] {
+            if a == "plates=yes" { dress.plates = true }
+            if a.starts_with("kilos=") { kilos = std.num.parse_f64(a.split("=")[1])? }
+        }
+        let (m, notes) = stood_four(model.read(std.sys.Fs.read(args[1])?)?, model.read(std.sys.Fs.read(args[2])?)?, std.num.parse_f64(args[4])?, dress)?
+        for note in notes { std.sys.Stdio.write_out("note: $note\n")? }
+        if kilos > 0.0 { m.attack = .Some(head_first(m, kilos.to_f32())) }
+        std.sys.Fs.write(args[3], m.write()?)?
+        std.sys.Stdio.write_out("${m.bones.len()} bones, ${m.moves.len()} moves\n")?
+        return
+    }
     if args.len() >= 4 && args[0] == "stand" {
         let body = model.read(std.sys.Fs.read(args[1])?)?
         let dress = Dress {}

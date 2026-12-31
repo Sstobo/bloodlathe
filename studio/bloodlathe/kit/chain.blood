@@ -1,10 +1,12 @@
 /// A long body of one segment, used as often as the beast has it: a centipede, machine or not. Segment, head (`skull`), claw, leg and tail are each drawn and shaped once, straight and by themselves; tanks and pods
 /// ride on its back. Every piece is hard and hangs on one bone, so that a game may move, blow off or tear away each by itself.
+/// With `round=8` it is one body with so many legs round it instead, as a spider or a crab has them: the segment is then the whole body, head and all.
 /// Bones: Segment0.. (the first behind the head), Leg3L with Leg3LShin and Leg3LBlade, Skull, ClawL, ClawR, Tail, Tank2, Pod5. A leg's bone looks down along the leg (-y), its outer side to +z: up, where the leg reaches out level.
 namespace kit
 
 /// Sizes in segment heights. A leg hangs, a claw points ahead; `load` says which segments carry a tank and which a pod.
-pub struct Chain { pub many: u64, pub step: f32, pub thin: f32, pub leg: f32, pub joints: [f32; 2], pub skull: f32, pub claw: f32, pub tail: f32, pub tank: f32, pub pod: f32, pub tanks: Vec<u64>, pub pods: Vec<u64> }
+/// round: 0 for a long body, else how many legs stand round its one segment, an even number.
+pub struct Chain { pub many: u64, pub round: u64 = 0, pub step: f32, pub thin: f32, pub leg: f32, pub joints: [f32; 2], pub skull: f32, pub claw: f32, pub tail: f32, pub tank: f32, pub pod: f32, pub tanks: Vec<u64>, pub pods: Vec<u64> }
 
 /// Reads what the brief says in "chain": `many=12 leg=2.25 tanks=2,4 ...`.
 pub fn Chain.told(words: [str]) -> Chain fails { std.Malformed, std.Overflow } {
@@ -15,6 +17,7 @@ pub fn Chain.told(words: [str]) -> Chain fails { std.Malformed, std.Overflow } {
         let list = q[1].split(",")
         match q[0] {
             "many" => c.many = std.num.parse_u64(q[1])?,
+            "round" => { c.round = std.num.parse_u64(q[1])?; c.many = 1 },
             "step" => c.step = std.num.parse_f32(q[1])?,
             "thin" => c.thin = std.num.parse_f32(q[1])?,
             "leg" => c.leg = std.num.parse_f32(q[1])?,
@@ -32,7 +35,14 @@ pub fn Chain.told(words: [str]) -> Chain fails { std.Malformed, std.Overflow } {
     }
     move c
 }
-pub fn Chain.fat(c: Chain, k: u64) -> f32 { let u = k.to_f32() / std.num.max(c.many - 1, 1).to_f32(); 1.0 - c.thin * u * u }
+/// How many pairs of legs there are, on which segment a pair sits, and where it reaches to seen from above: straight out, or round the body from 35 degrees off the nose to 35 off the tail.
+pub fn Chain.pairs(c: Chain) -> u64 { if c.round > 0 { c.round / 2 } else { c.many } }
+fn Chain.on(c: Chain, k: u64) -> u64 { if c.round > 0 { 0 } else { k } }
+fn Chain.out(c: Chain, k: u64) -> (f32, f32) {
+    if c.round == 0 { return (1.0, 0.0) }
+    std.f32.sin_cos(if c.pairs() > 1 { 0.62 + 1.9 * k.to_f32() / (c.pairs() - 1).to_f32() } else { std.f32.PI * 0.5 })
+}
+pub fn Chain.fat(c: Chain, k: u64) -> f32 { if c.round > 0 { return 1.0 }; let u = k.to_f32() / std.num.max(c.many - 1, 1).to_f32(); 1.0 - c.thin * u * u }
 
 /// A shaped piece: its points, how large it is, and which material it brings.
 struct Piece { part: model.Part, low: math.Vec3, high: math.Vec3, material: u64 }
@@ -103,21 +113,23 @@ pub fn Chain.built(c: Chain, read: (str) -> Option<model.Model>) -> model.Model 
         if k > 0 { z -= c.step * 0.5 * (c.fat(k - 1) + c.fat(k)) }
         body.push(rig.bone("Segment$k", if k == 0 { .None } else { .Some(body[k - 1]) }, math.Vec3.new(0.0, up, z), still))
     }
+    let seg = Piece.of(mut m, read("segment") ?? fail model.Bad { why: "there is no segment" }, "segment")?
+    let wide = seg.high.sub(seg.low).scale(0.5 / seg.tall())
     let legs: Vec<u64> = []
-    for k in 0..c.many { for (letter, side) in [("L", 1.0f32), ("R", -1.0)] {
+    for k in 0..c.pairs() { for (letter, side) in [("L", 1.0f32), ("R", -1.0)] {
         let long = c.leg * c.fat(k)
-        let p = rig.at[body[k]].add(math.Vec3.new(side * 0.58, -0.12, 0.0).scale(c.fat(k)))
-        let bone = body[k]
+        let (s, ahead) = c.out(k)
+        let p = rig.at[body[c.on(k)]].add(if c.round > 0 { math.Vec3.new(side * s * wide.x * 0.72, -0.14, ahead * wide.z * 0.62) } else { math.Vec3.new(side * 0.58, -0.12, 0.0).scale(c.fat(k)) })
+        let bone = body[c.on(k)]
         for (i, name) in [(0u64, ""), (1, "Shin"), (2, "Blade")] {
-            let way = math.Vec3.new(side * WAYS[i][0], WAYS[i][1], 0.0).normalize_or_zero()
-            bone = rig.bone("Leg$k$letter$name", .Some(bone), p, limb_turn(way, math.Vec3.new(-side * WAYS[i][1], WAYS[i][0], 0.0)))
+            let way = math.Vec3.new(side * s * WAYS[i][0], WAYS[i][1], ahead * WAYS[i][0]).normalize_or_zero()
+            bone = rig.bone("Leg$k$letter$name", .Some(bone), p, limb_turn(way, math.Vec3.new(-side * s * WAYS[i][1], WAYS[i][0], -ahead * WAYS[i][1])))
             if i == 0 { legs.push(bone) }
             let share = if i == 0 { c.joints[0] } else if i == 1 { c.joints[1] - c.joints[0] } else { 0.0 }
             p = p.add(way.scale(long * share))
         }
     } }
     // the middle segments
-    let seg = Piece.of(mut m, read("segment") ?? fail model.Bad { why: "there is no segment" }, "segment")?
     let mid = seg.low.add(seg.high).scale(0.5)
     let skin = Skin.new()
     for k in 0..c.many { skin.lies(seg, rig, body[k], mid, c.fat(k) / seg.tall(), false) }
@@ -135,17 +147,25 @@ pub fn Chain.built(c: Chain, read: (str) -> Option<model.Model>) -> model.Model 
     m.parts.push(skin.part("legs", leg.material))
     // the head joins at its cut back end
     let front = rig.at[body[0]].add(math.Vec3.new(0.0, 0.02, 0.44))
-    let head = rig.bone("Skull", .Some(body[0]), front, still)
-    let skull = Piece.of(mut m, read("skull") ?? fail model.Bad { why: "there is no skull" }, "skull")?
-    let skin = Skin.new()
-    let size = c.skull / skull.tall()
-    skin.lies(skull, rig, head, math.Vec3.new((skull.low.x + skull.high.x) * 0.5, (skull.low.y + skull.high.y) * 0.5, skull.low.z), size, false)
-    m.parts.push(skin.part("skull", skull.material))
+    let head = body[0]
+    // half as wide as the head, and how far it reaches ahead: where the claws sit
+    let (broad, deep) = (wide.x, wide.z)
+    if c.round > 0 { front.z = 0.0 }
+    if c.round == 0 {
+        head = rig.bone("Skull", .Some(body[0]), front, still)
+        let skull = Piece.of(mut m, read("skull") ?? fail model.Bad { why: "there is no skull" }, "skull")?
+        let skin = Skin.new()
+        let size = c.skull / skull.tall()
+        skin.lies(skull, rig, head, math.Vec3.new((skull.low.x + skull.high.x) * 0.5, (skull.low.y + skull.high.y) * 0.5, skull.low.z), size, false)
+        m.parts.push(skin.part("skull", skull.material))
+        broad = (skull.high.x - skull.low.x) * size * 0.5
+        deep = (skull.high.z - skull.low.z) * size * 0.5
+    }
     if read("claw") is .Some(file) {
         let claw = Piece.of(mut m, file, "claw")?
         let skin = Skin.new()
         for (letter, side) in [("L", 1.0f32), ("R", -1.0)] {
-            let at = front.add(math.Vec3.new(side * (skull.high.x - skull.low.x) * size * 0.40, -0.22 * c.skull, (skull.high.z - skull.low.z) * size * 0.50))
+            let at = front.add(math.Vec3.new(side * broad * (if c.round > 0 { 0.45f32 } else { 0.80 }), if c.round > 0 { -0.12f32 } else { -0.22 * c.skull }, deep * (if c.round > 0 { 0.85f32 } else { 1.0 })))
             // ahead, outwards and a little down
             let bone = rig.bone("Claw$letter", .Some(head), at, limb_turn(math.Vec3.new(side * 0.30, -0.30, 0.9).normalize_or_zero(), math.Vec3.new(side, 0.0, 0.0)))
             skin.lies(claw, rig, bone, claw.axis(claw.high.y - claw.tall() * 0.06), c.claw / claw.tall(), side < 0.0)
@@ -156,7 +176,7 @@ pub fn Chain.built(c: Chain, read: (str) -> Option<model.Model>) -> model.Model 
         let tail = Piece.of(mut m, file, "tail")?
         let last = body[c.many - 1]
         let fat = c.fat(c.many - 1)
-        let bone = rig.bone("Tail", .Some(last), rig.at[last].sub(math.Vec3.new(0.0, 0.0, 0.42 * fat)), still)
+        let bone = rig.bone("Tail", .Some(last), rig.at[last].sub(math.Vec3.new(0.0, 0.0, if c.round > 0 { wide.z * 0.9 } else { 0.42 * fat })), still)
         let skin = Skin.new()
         // it hangs on its thick end, whose middle is not the middle of a sting that bows up
         let end = tail.high.z - (tail.high.z - tail.low.z) * 0.06

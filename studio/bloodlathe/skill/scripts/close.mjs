@@ -11,11 +11,12 @@ const hard = `The first attached picture is a flat photograph of the paint of a 
 const from = { front: 'straight in front', back: 'straight behind', left: 'its own left side, it faces the left edge', right: 'its own right side, it faces the right edge' }
 const arm = 'cut off at the shoulder and the hand, in four rows: from the front, from straight above, from behind, from straight below. Bands, seams and folds run right round it in one piece, where now a line of flakes runs along its middle'
 const sides = (what, aspect, wide = aspect) => Object.fromEntries(Object.entries(from).map(([n, w]) => [n, [/left|right/.test(n) ? wide : aspect, `${what} seen from ${w}`]]))
-/// Which pictures a body has: whole for one without a sheet of its own for its head, such as most machines, beast for a trunk on four legs, else a person's.
-export const kindOf = (brief, head) => brief.sheets?.beast ? 'beast' : brief.chain ? 'chain' : head ? 'person' : 'whole'
+/// Which pictures a body has: whole for one without a sheet of its own for its head, such as most machines, beast for a trunk on four legs, animal for one drawn whole, else a person's.
+export const kindOf = (brief, head) => brief.sheets?.beast ? 'beast' : brief.animal ? 'animal' : brief.chain ? 'chain' : head ? 'person' : 'whole'
 export const LIST = {
   person: { ...sides('two pictures side by side, left the upper half without the arms, right the lower half,', '3:2'), 'arm-left': ['2:3', `its stretched-out left arm, ${arm}`], 'arm-right': ['2:3', `its stretched-out right arm, ${arm}`] },
   beast: sides('only the trunk and the four legs of it, without necks, heads and tail,', '1:1', '3:2'),
+  animal: sides('the whole standing animal from nose to tail,', '1:1', '3:2'),
   whole: { ...sides('the whole standing figure without its arms, which are cut off beside the shoulders,', '2:3'),
     above: ['3:2', 'the whole figure with its arms stretched out, seen from straight above, its front towards the lower edge. Nobody ever drew its top, so most of the middle is meaningless patches in wrong colours: keep the outline, and put there what such a figure carries on top, for a machine armour plates, cooling louvres, hatches, hoses and dark machinery in the gaps, in the colours of the other pictures, meeting what lies round it'],
     arms: ['2:3', 'only its two stretched-out arms, cut off beside the shoulders, in three rows of two, the left arm in the left column and the right arm in the right one: from the front, from behind, from straight below. Bands and seams run right round in one piece'] } }

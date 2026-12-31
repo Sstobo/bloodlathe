@@ -38,7 +38,8 @@ priv fn spun(v: math.Vec3, axis: math.Vec3, sn: f32, cs: f32) -> math.Vec3 { v.s
 @derive(Copy, Eq)
 pub enum Kind { Head, Hand, Foot }
 
-pub struct Limb { pub kind: Kind, pub made: Made, pub seat: Seat }
+/// ahead: a head that sits in front of its body. Then nothing of the body goes but what lies close to the new head, however high.
+pub struct Limb { pub kind: Kind, pub made: Made, pub seat: Seat, pub ahead: bool = false }
 
 /// 0 at the cut, 1 at the far end: crown, fingertips, sole.
 priv fn toward(kind: Kind, high: f32, p: math.Vec3) -> f32 { if kind == Kind.Head { p.y / high } else { 1.0 - p.y / high } }
@@ -72,7 +73,7 @@ pub fn Limb.share(l: Limb, p: math.Vec3) -> f32 {
     let wide = l.made.hi.x - l.made.lo.x
     if l.kind == Kind.Head {
         // a hunch or a shoulder that stands higher than the cut belongs to the body: only what is close to the new head gives way
-        t = t * (1.0 - shapes.ramp(0.05, 0.14, l.made.solid.at(q) / l.made.high) * (1.0 - shapes.ramp(0.6, 0.75, a)))
+        t = t * (1.0 - shapes.ramp(0.05, 0.14, l.made.solid.at(q) / l.made.high) * (if l.ahead { 1.0 } else { 1.0 - shapes.ramp(0.6, 0.75, a) }))
     }
     t * shapes.ramp(0.0, wide * 0.1, side - 8.0 + wide * 0.4 * shapes.ramp(0.3, 0.45, a))
 }
@@ -84,7 +85,13 @@ impl shapes.Field for Whole {
         let d = f.body.at(p)
         for l in f.limbs {
             let t = l.share(p)
-            if t > 0.0 { d = shapes.mix(d, l.made.solid.at(l.seat.own(p)) * l.seat.size, t) }
+            if t > 0.0 {
+                let q = l.seat.own(p)
+                let new = shapes.mix(d, l.made.solid.at(q) * l.seat.size, t)
+                // where a head that sits in front ends, the neck goes on behind it: there the new one is added and nothing is taken away
+                if l.ahead { new = shapes.mix(std.f32.min(d, new), new, shapes.ramp(0.35, 0.55, (q.z - l.made.lo.z) / (l.made.hi.z - l.made.lo.z))) }
+                d = new
+            }
         }
         for r in f.masts { d = std.f32.min(d, r.dist(p)) }
         d

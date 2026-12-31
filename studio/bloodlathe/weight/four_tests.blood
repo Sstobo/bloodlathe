@@ -1,0 +1,24 @@
+/// A free animal without its bones, given them back: every joint has to come out where the people who made it put it.
+namespace weight
+
+priv fn farthest_off(rig: model.Model) -> f64 fails { Unknown } {
+    let back = skin(rig, 0).four(eyes_of(rig))?.tall
+    let (m, _notes) = stood_four(rig.clone(), rig, back, Dress {})?
+    let (here, there) = (joints(m), joints(rig))
+    let worst: f64 = 0.0
+    for joint in ["FrontUpperLeg.L", "FrontLowerLeg.R", "BackUpperLeg.L", "BackLowerLeg.R", "Head", "Neck1"] {
+        let i = known(rig, joint)?
+        worst = worst.max(here[i].sub(there[i]).long() / back)
+    }
+    assert m.moves.len() == rig.moves.len() && m.bones.len() == rig.bones.len()
+    worst
+}
+
+test "a wolf gets its own joints back, and bites" {
+    provide { std.sys.Host } {
+        let wolf = model.read(std.sys.Fs.read("library/parts/animals/wolf/wolf.glb")?)?
+        assert farthest_off(wolf)? < 0.05
+        assert head_first(wolf, 100.0).parts[0].does[0] == "bite"
+    }
+}
+test "a stag gets its own joints back" { provide { std.sys.Host } { assert farthest_off(model.read(std.sys.Fs.read("library/parts/animals/stag/stag.glb")?)?)? < 0.05 } }

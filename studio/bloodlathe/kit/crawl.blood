@@ -1,4 +1,5 @@
 /// How a long body goes: it stays on the spot and its feet run the ground away under it, the same for all of them. A wave of steps runs from the tail to the head, left and right half a step apart, as centipedes do it.
+/// Legs round one body go in two halves that take turns, each leg against its neighbours, as spiders do it.
 /// A game may walk it live instead: every piece still hangs on its own bone.
 namespace kit
 
@@ -30,7 +31,7 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
     let walks = a.name == "Walk" || a.name == "Charge"
     let fast = a.name == "Charge"
     // the shortest legs say how long a step may be, for all go over the same ground
-    let step = if walks { c.leg * c.fat(c.many - 1) * (if fast { 0.52f32 } else { 0.40 }) } else { 0.0f32 }
+    let step = if walks { c.leg * c.fat(c.many - 1) * (if c.round > 0 { if fast { 0.40f32 } else { 0.32 } } else if fast { 0.52 } else { 0.40 }) } else { 0.0f32 }
     let swing = if fast { 0.50f32 } else { 0.38 }
     let frames = (a.seconds * KEYS.to_f32()).round().to_u64()
     for f in 0u64..=frames {
@@ -53,6 +54,7 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
             let way = if c.many > 1 { ahead.normalize_or_zero() } else { math.Vec3.Z }
             place[k] = spots[k]
             face[k] = math.Quat.from_rotation_arc(math.Vec3.Z, way)
+            if c.round > 0 { face[k] = math.Quat.from_rotation_x(0.03 * wave(2.0 * u + 0.3) - 0.30 * back + 0.16 * lunge) }
         }
         // whatever rides on another bone goes with it
         for i in c.many..m.bones.len() {
@@ -65,17 +67,20 @@ pub fn Chain.goes(c: Chain, m: model.Model, a: Act) -> model.Move {
                 let side = if b.name == "ClawL" { 1.0f32 } else { -1.0 }
                 face[i] = math.Quat.from_rotation_y(side * (0.07 * wave(2.0 * u) + 0.55 * back - 0.30 * lunge)).mul(face[i]).normalize_or_identity()
             }
+            // one body rears up as a whole; its bones ride along, for it is their root
             if b.name == "Tail" { face[i] = face[i].mul(math.Quat.from_rotation_y(0.12 * wave(u + 0.2))).normalize_or_identity() }
         }
-        for k in 0..c.many { for side in 0u64..2 {
+        for k in 0..c.pairs() { for side in 0u64..2 {
             let i = first + (k * 2 + side) * 3
             let long = c.leg * c.fat(k)
             let blade = at[i + 2].add(turn[i + 2].mul_vec3(math.Vec3.new(0.0, -(1.0 - c.joints[1]) * long, 0.0)))
-            let v = std.f32.rem_euclid(u + k.to_f32() / WAVE + side.to_f32() * 0.5, 1.0)
+            let v = std.f32.rem_euclid(u + (if c.round > 0 { ((k + side) % 2).to_f32() * 0.5 + k.to_f32() * 0.04 } else { k.to_f32() / WAVE + side.to_f32() * 0.5 }), 1.0)
             let foot = if !walks { math.Vec3.ZERO } else if v < swing {
                 let s = v / swing
                 math.Vec3.new(0.0, long * 0.16 * std.f32.sin(std.f32.PI * s), step * (shapes.ramp(0.0, 1.0, s) - 0.5))
             } else { math.Vec3.new(0.0, 0.0, step * (0.5 - (v - swing) / (1.0 - swing))) }
+            // the front pair of a spider goes up before it strikes, and comes down ahead
+            if c.round > 0 && k == 0 { foot = foot.add(math.Vec3.new(0.0, long * 0.42 * back, long * (0.12 * back + 0.22 * lunge))) }
             // the point of the blade stands on the ground, the blade keeps its slant
             let ankle = math.Vec3.new(at[i + 2].x, at[i + 2].y - blade.y, at[i + 2].z).add(foot)
             let (thigh, shin) = stepped(Leg { hip: at[i], knee: at[i + 1], ankle: at[i + 2], r: 0.0 }, place[i], ankle)

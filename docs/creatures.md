@@ -2,6 +2,24 @@
 
 Bodies that aren't a person's. The steps are the same as in [AGENTS.md](../AGENTS.md), with one word more at the beginning. Everything a body has several of is drawn and shaped **once**, straight and by itself, and used as often as needed. So five heads cost one drawing.
 
+## `animal`: four legs, one head
+
+A wolf, a horse, a bull, a stag, a lion, a griffin. It gets the bones and all the moves of the free animal nearest to it.
+
+```sh
+./bloodlathe make NAME PICTURE.png "a griffin with a golden coat" animal
+```
+
+- **Drawings:** `body` and `head` from eight sides, and a `-normal` of each. The tail is drawn held straight out behind, because a hanging one grows into the hind legs.
+- **Whose bones?** `"animal"` in `brief.json`: alpaca, bull, cow, deer, donkey, fox, horse, horse_white, husky, shibainu, stag or wolf. Paws go with the wolf, hooves with the horse, the bull or the stag.
+- **Moves:** Idle, Walk, Gallop, Eating, jumping, being hit, Death and Attack. Animals with hooves have `Attack_Headbutt` and `Attack_Kick` in place of `Attack`.
+- **Its size** is `"tall"`, the height of its back in metres.
+- **With wings** it gets `Hover` and `Fly` too: a griffin, or a horse that flies.
+- Every leg, the back, the neck and the tail are found in the shape by themselves. If one isn't, the last lines of the build say which, and you still get the painted figure.
+- Weak spots: it can't open its mouth, and an animal much fatter or longer in the leg than the free one moves less well.
+
+The animals and their moves are by [Quaternius](https://quaternius.com), free for any use (CC0).
+
 ## `beast`: four legs and long necks
 
 A hydra, or anything on four legs with 1 to 9 long necks.
@@ -71,9 +89,24 @@ Counts and sizes are in one line of `brief.json`, in heights of a segment:
 
 Change it, then `./bloodlathe build NAME join check` takes seconds. `ONLY="tail" ./bloodlathe build NAME spin` shapes only that piece again.
 
+## `crawler`: one body, 4 to 12 legs round it
+
+A spider, a crab, a beetle, a walking machine.
+
+```sh
+./bloodlathe make NAME PICTURE.png "a rusty war spider" crawler
+```
+
+- **Drawings:** `segment`, which here is the whole body with its head, `leg`, and where it has them `claw` and `tail`. One leg is drawn, straight, and used for all. A `-normal` of each.
+- **Moves:** Idle, Walk, Charge and Strike, for which it rears up and lifts its front legs. The legs go in two halves that take turns, as a spider's do, and no foot slides.
+- **Every leg has three bones,** `Leg0L`, `Leg0LShin`, `Leg0LBlade` for the first on the left, so a game can take it off or walk it live. The walk that needs no recorded moves, on any ground and with legs missing, is in [`testing/limbs`](../testing/limbs), written in Blood.
+- Weak spots: all legs are the same, its eyes are painted on, and nobody has made one from fresh drawings yet.
+
+Sizes are in one line of `brief.json`, in heights of the body: `"chain": "round=8 leg=2.6 knee=0.36 ankle=0.68"`. After a change `./bloodlathe build NAME join check` takes seconds.
+
 ## Wings
 
-For a person, a monster on two legs or a `beast`. Not for a `chain` yet.
+For a person, a monster on two legs, an `animal` or a `beast`. Not for a `chain` or a `crawler` yet.
 
 ```sh
 ./bloodlathe wings NAME bat

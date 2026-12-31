@@ -1,8 +1,8 @@
 /// Where on a finished body the wings grow, how large they are, and how it carries itself in the air. All of it is read from the file: its bones and its skin.
 namespace wings
 
-/// chest: the bone they hang on. mid: what the body turns round. size: beside the flyer of testing/limbs whose beat it gets. hinge, flank: of the left wing, in the resting body.
-struct Seat { person: bool, chest: u64, mid: math.Vec3, size: f32, hinge: math.Vec3, flank: math.Vec3 }
+/// lies: folded, they lie against its flanks. chest: the bone they hang on. mid: what the body turns round. size: beside the flyer of testing/limbs whose beat it gets. hinge, flank: of the left wing, in the resting body.
+struct Seat { person: bool, chest: u64, mid: math.Vec3, size: f32, hinge: math.Vec3, flank: math.Vec3, lies: bool = false }
 
 /// The resting body as one sees it: every point that hangs on the trunk, and every other, with the way it faces.
 struct Hull { trunk: Vec<math.Vec3>, at: Vec<math.Vec3>, face: Vec<math.Vec3> }
@@ -52,7 +52,7 @@ fn skinned(m: model.Model, now: Vec<model.Stand>, wings_: bool, each: (u64, u64,
     }
 }
 fn on_trunk(m: model.Model) -> Vec<bool> {
-    [["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "Hips", "Chest", "Body"].to_vec().find_index({ n => n == b.name }) is .Some(_) for b in m.bones]
+    [["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "Hips", "Chest", "Body", "Back", "Torso", "Torso2", "Torso3", "BackShoulder.L", "BackShoulder.R", "FrontShoulder.L", "FrontShoulder.R"].to_vec().find_index({ n => n == b.name }) is .Some(_) for b in m.bones]
 }
 fn hull(m: model.Model) -> Hull {
     let trunk = on_trunk(m)
@@ -86,6 +86,19 @@ fn seat(m: model.Model, h: Hull, size: f32) -> Seat fails { model.Bad } {
         let back = h.out(true, 0.09 * u, y, 0.05 * u) ?? 0.16 * u - at[chest].at.z
         let loin = h.out(true, 0.09 * u, low, 0.05 * u) ?? back
         return Seat { person: true, chest, mid: v(0.0, at[chest].at.y - 0.1 * u, at[chest].at.z), size: u * size, hinge: v(0.09 * u, y, 0.03 * u - back), flank: v(0.10 * u, low, 0.03 * u - loin) }
+    }
+    if m.bone("Torso2") is .Some(chest) && m.bone("Back") is .Some(hips) {
+        // an animal on the free bones: slimmer than a hydra, so the wings grow where its own back begins to slope, over the forelegs
+        let mid = at[chest].at.add(at[hips].at).scale(0.5)
+        let (front, long) = (at[m.bone("FrontUpperLeg.L") ?? chest].at.z, at[chest].at.z - at[hips].at.z)
+        let u = at[chest].at.y / 1.051
+        let wide: f32 = 0.0
+        for p in h.trunk { if (p.z - at[chest].at.z).abs() < 0.15 * u && p.y > at[chest].at.y { wide = wide.max(p.x.abs()) } }
+        let (x, z, back) = (wide * 0.5, at[chest].at.z + (front - at[chest].at.z) * 0.3, at[hips].at.z - 0.1 * long)
+        let high = h.out(false, x, z, 0.08 * u) ?? mid.y + 0.3 * u
+        let rump = h.out(false, x, back, 0.08 * u) ?? high
+        // a griffin of 1.6 metres at the back spans 7 and a half
+        return Seat { person: false, chest, mid, size: u * size * 0.24, hinge: v(x, high - 0.05 * u, z), flank: v(wide * 0.8, rump - 0.10 * u, back), lies: true }
     }
     let (.Some(chest), .Some(hips)) = (m.bone("Chest"), m.bone("Hips")) else { fail model.Bad { why: "it has neither a person's spine_03 nor a beast's Chest and Hips: no wings for this body yet" } }
     let u = at[chest].at.y / 1.051

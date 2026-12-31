@@ -36,14 +36,16 @@ priv fn box(name: str, half: math.Vec3) -> model.Model fails { image.Error, mode
     model.read(shapes.glb_with([], [one])?)?
 }
 
-test "a long body stands and walks on the points of its legs, and none of them slides" {
-    let c = Chain.told(["many=8", "thin=0.3"])?
+test "a long body stands and walks on the points of its legs, and none of them slides" { on_points(Chain.told(["many=8", "thin=0.3"])?)? }
+test "so does one body with eight legs or six round it" { on_points(Chain.told(["round=8", "leg=2.6"])?)?; on_points(Chain.told(["round=6", "leg=1.8"])?)? }
+
+priv fn on_points(c: Chain) fails { image.Error, model.Bad } {
     let (segment, skull, leg) = (box("segment", math.Vec3.new(0.65, 0.5, 0.5))?, box("skull", math.Vec3.new(0.6, 0.6, 0.6))?, box("leg", math.Vec3.new(0.1, 1.0, 0.1))?)
     let m = c.built { name => if name == "segment" { .Some(segment.clone()) } else if name == "skull" { .Some(skull.clone()) } else if name == "leg" { .Some(leg.clone()) } else { .None } }?
     for a in crawling() {
         let mv = c.goes(m, a)
         let (now, at, skin): (Vec<model.Stand>, Vec<math.Mat4>, Vec<math.Mat4>) = ([], [], [])
-        let was: Vec<Option<f32>> = Vec.filled(c.many * 2, .None)
+        let was: Vec<Option<f32>> = Vec.filled(c.pairs() * 2, .None)
         let speed: Vec<f32> = []
         let highest = 0.0f32
         for f in 0u64..12 {
@@ -52,7 +54,7 @@ test "a long body stands and walks on the points of its legs, and none of them s
             mv.pose(f.to_f32() / 30.0, mut now)
             m.stand(now, mut at, mut skin)
             let down = 0u64
-            for k in 0..c.many { for side in 0u64..2 {
+            for k in 0..c.pairs() { for side in 0u64..2 {
                 let i = k * 2 + side
                 let bone = m.bone("Leg$k${if side == 0 { "L" } else { "R" }}Blade") ?? 0
                 let tip = at[bone].transform_point3(math.Vec3.new(0.0, -(1.0 - c.joints[1]) * c.leg * c.fat(k), 0.0))
@@ -65,11 +67,11 @@ test "a long body stands and walks on the points of its legs, and none of them s
                 } else { was[i] = .None }
             } }
             // enough of them carry it, all the time
-            assert(down >= c.many * 2 / 3)
+            assert(down >= if c.round > 0 { c.pairs() } else { c.many * 2 / 3 })
         }
         let (lo, hi) = (speed.fold(99.0f32) { l, x => l.min(x) }, speed.fold(-99.0f32) { h, x => h.max(x) })
         dbg("${a.name}: the ground passes at $lo to $hi, feet up to $highest")
         assert(hi - lo < 0.15)
-        assert((highest > 0.1) == (a.name == "Walk" || a.name == "Charge"))
+        if c.round == 0 || a.name != "Strike" { assert((highest > 0.1) == (a.name == "Walk" || a.name == "Charge")) }
     }
 }

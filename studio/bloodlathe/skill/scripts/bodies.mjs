@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Writes the brief for a body that isn't a person's, from one picture and one line of text.
 //   beast   a body on four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. Built by beast.sh
+//   animal  an animal on four legs with one head: a wolf, a horse, a bull, a stag, a lion, a griffin. Built by animal.sh on one of the free skeletons in library/parts/animals, with its moves
+//   crawler one body with four to twelve legs round it: a spider, a crab, a walking machine. Built by pieces.sh
 //   chain   a long body of many segments alike, each with a pair of legs: a centipede, of shell or steel. Built by pieces.sh
 //   prop    a thing without bones: a car, a ship, a house, a chest. Measured from its four views and built by prop.sh
 //   node studio/bloodlathe/skill/scripts/bodies.mjs KIND FOLDER PICTURE.png "what it is" [--answers FILE] | KIND --ask
@@ -13,6 +15,7 @@ const COMMON = shape => ({
   identity: text('One or two sentences: what it is, its build, colours, what makes it special'), alone: text('What else is in the picture and doesn\'t belong to it: "Not the knight at the bottom, not the green venom". Empty if nothing'),
   backdrop: one('The colour behind the drawings. blue, but orange if the creature itself is blue or violet', 'blue', 'orange') })
 const EVERY = 'For a painter who draws this part alone and sees the same picture: shape, proportions, surface, colours from top to bottom, small things on it.'
+export const ANIMALS = ['wolf', 'fox', 'husky', 'shibainu', 'horse', 'donkey', 'bull', 'cow', 'stag', 'deer', 'alpaca'];
 export const FORMS = {
   beast: group('A body on four legs with one or many long necks', { ...COMMON('beast'),
     tall: number('How high the back stands, in metres, necks not counted'), kilos: number('Weight in kilos that fits'), necks: number('How many necks, 1 to 9'), does: one('What its heads do in a fight. bite and spit for one that breathes fire or spits venom', 'bite', 'bite and spit', 'spit'), wings: one('Its wings. They come ready-made and need no drawing: bat for skin between long fingers, as a dragon has them, feathers for a bird\'s', 'none', 'bat', 'feathers'),
@@ -22,6 +25,14 @@ export const FORMS = {
     tail: text(`${EVERY} The tail, likewise. If the picture hides it, choose one that fits`),
     fin: text(`${EVERY} The fin, sail or crest along the back of a neck, flat from its side: how many times as long as high, its spines. Empty if there is none`),
     eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb'), pupil: one('Its shape', 'round', 'slit') }) }),
+  animal: group('An animal on four legs with one head', { ...COMMON('animal'),
+    like: one('Whose bones and moves fit it best. wolf: hounds, big cats, bears, lizards, anything that bites. fox: the same, low and small. husky and shibainu: dogs. horse: hooves and a long neck, unicorns. donkey: small and sturdy. bull: a heavy charger with its head low, boars, rhinos. cow: calmer. stag: antlers or horns it fights with. deer: light prey. alpaca: a long upright neck', ...ANIMALS),
+    tall: number('How high its back stands over the ground, in metres, neck and head not counted. A wolf 0.75, a horse 1.5'), kilos: number('Weight in kilos that fits'),
+    wings: one('Its wings. They come ready-made and need no drawing: bat for skin between long fingers, as a dragon has them, feathers for a bird\'s', 'none', 'bat', 'feathers'),
+    wing_colours: text('The colours of its wings, two as #rrggbb,#rrggbb: the small feathers over the bones, then the long feathers; of skin, over the bones, then between them. Empty if it has none, or if they should take the colours of its back'),
+    body: text(`${EVERY} The whole animal: chest, back, belly, legs, feet with the number of toes or hooves, neck, mane, tail. Saddle, armour and harness too if it wears them. NO WINGS: if it has some, it is drawn without them, its back smooth and closed where they grow. Nothing about the way it stands`),
+    head: text(`${EVERY} The head with the front half of the neck: skull, snout, nose, ears, horns or antlers, cheeks, mane. Nothing about teeth or eyes`),
+    eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb. Most animals show little white: a dark brown fits'), pupil: one('Its shape', 'round', 'slit') }) }),
   chain: group('A long body of many segments alike, each with one pair of legs', { ...COMMON('chain'),
     many: number('How many segments the body has, head and tail not counted, 4 to 20. 12 looks long'), thin: number('How much thinner the last segment is than the first: 0 the same, 0.4 usual'),
     segment: text(`${EVERY} One middle segment without legs or anything riding on it. Begin with "A squat barrel lying level, about as long from front to back as it is high, and a third wider than high.", changed to fit`),
@@ -32,6 +43,13 @@ export const FORMS = {
     tail: text(`${EVERY} The tail end behind the last segment, three times as long as high, with its sting if it has one. Empty if the last segment is the end`),
     tank: text(`${EVERY} A thing that stands upright on some segments' backs, such as a glass tank or a spike, on a flat foot. Empty if there is none`), tanks: which('On which segments, 0 the first behind the head'),
     pod: text(`${EVERY} A second such thing, such as a rocket pod. Empty if there is none`), pods: which('On which segments. Never one that has the first thing') }),
+  crawler: group('One body with 4 to 12 legs round it, all alike', { ...COMMON('crawler'),
+    legs: number('How many legs it has, an even number from 4 to 12. Pincers are not legs'),
+    segment: text(`${EVERY} The whole body with its head, without legs, pincers and feelers: front part, waist, hind part, shell or hair, eyes as they are painted, mouth. Say how long it is compared to its height, and how wide`),
+    leg: text(`${EVERY} One leg stretched out into one straight vertical line, from top to bottom: hip, upper leg, knee, lower leg, ankle, and the last part down to its point. About eight times as long as thick`), leg_long: number('How long a leg is when stretched, in heights of the body. 2.6 suits a spider, 1.8 a crab'),
+    knee: number('How far down the leg the knee is, 0 to 1. 0.36 is usual'), ankle: number('How far down the ankle is. 0.68 is usual'),
+    claw: text(`${EVERY} One of its two pincers or feelers, hanging straight down: joint, upper arm, blade to its point. Empty if it has none`),
+    tail: text(`${EVERY} A tail or sting behind the body, three times as long as high. Empty if it has none`) }),
   prop: group('A thing without bones: a vehicle, a ship, a building, furniture', { ...COMMON('prop'),
     front: text('What points forward, for a painter who has to draw it straight from the front: "the bow with its figurehead"'), long: number('Its length from front to back in metres, as large as it would really be'),
     parts: text('Everything on it that has to be in all views: decks, wheels, masts, ropes, lamps, windows, trim, each with its count and place. Both sides alike unless the picture shows otherwise, then say how'),
@@ -40,6 +58,7 @@ export const FORMS = {
 
 const rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h) ?? (() => { throw Error(`not a colour like #a0b0c0: ${h}`) })(); return [0, 2, 4].map(i => +(parseInt(m[1].slice(i, i + 2), 16) / 255).toFixed(3)) }
 const dot = s => s.trim().replace(/([^.!?"])$/, '$1.'), only = l => [...new Set(l.map(Math.round))]
+const eyes = e => ({ iris: rgb(e.iris), white: rgb(e.white), iris_size: e.pupil == 'slit' ? 38 : 26, pupil_size: e.pupil == 'slit' ? 13 : 11, red: .2, ...(e.pupil == 'slit' ? { slit: true } : {}) });
 /// The brief, and the eyes if it has eyeballs.
 export function written(a, { sha, line }) {
   const front = 'Its left and right half are exactly alike.', cut = 'cut off flat', base = { identity: a.identity, line, figure: `${a.who} alone. ${a.alone}`.trim(), references: { master: 'source/master.png', master_sha256: sha } };
@@ -47,29 +66,36 @@ export function written(a, { sha, line }) {
   if (a.shape == 'beast') {
     const necks = Math.round(a.necks); if (!(necks > 0 && necks < 10) || !(a.tall > 0)) throw Error('A beast has 1 to 9 necks and a height');
     const parts = Object.fromEntries(['trunk', 'head', 'neck', 'tail', 'fin'].filter(n => a[n].trim()).map(n => [n, dot(a[n]) + (n == 'trunk' ? off + (a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '') : '') + plain]));
-    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, ...(a.wings != 'none' && { wings: a.wings }), ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: parts, ...back } }, eyes: { iris: rgb(a.eyes.iris), white: rgb(a.eyes.white), iris_size: a.eyes.pupil == 'slit' ? 38 : 26, pupil_size: a.eyes.pupil == 'slit' ? 13 : 11, red: .2, ...(a.eyes.pupil == 'slit' ? { slit: true } : {}) } };
+    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, ...(a.wings != 'none' && { wings: a.wings }), ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: parts, ...back } }, eyes: eyes(a.eyes) };
+  }
+  if (a.shape == 'animal') {
+    if (!ANIMALS.includes(a.like) || !(a.tall > 0)) throw Error('An animal has a height, and bones like one of: ' + ANIMALS.join(', '));
+    const bare = a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '';
+    return { brief: { ...base, animal: a.like, tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(a.wing_colours.replaceAll(' ', '')) ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
   }
   if (a.shape == 'prop') {
     if (a.materials.length != 4 || !(a.long > 0)) throw Error('A prop has four materials and a length');
     return { brief: { ...base, rigid: true, long: a.long, ...(a.gilded && { gilded: true }), sheets: { who: a.who, magenta: false, ...back, prop: { front: a.front, parts: dot(a.parts) + off + plain, materials: a.materials } } }, eyes: null };
   }
-  const many = Math.round(a.many); if (!(many > 3 && many < 21)) throw Error('A chain has 4 to 20 segments'); if (!(a.knee > .1 && a.ankle > a.knee + .1 && a.ankle < .95)) throw Error('The knee has to be above the ankle, both between 0 and 1');
+  const round = a.shape == 'crawler' ? Math.round(a.legs) : 0; if (round && (round < 4 || round > 12 || round % 2)) throw Error('A crawler has 4, 6, 8, 10 or 12 legs')
+  if (a.shape == 'crawler') a = { many: 1, thin: 0, skull: '', tank: '', tanks: [], pod: '', pods: [], ...a };
+  const many = Math.round(a.many); if (!round && !(many > 3 && many < 21)) throw Error('A chain has 4 to 20 segments'); if (!(a.knee > .1 && a.ankle > a.knee + .1 && a.ankle < .95)) throw Error('The knee has to be above the ankle, both between 0 and 1');
   const of = `of ${a.who} of the attached picture`, pieces = {
-    segment: `ONE SINGLE MIDDLE BODY SEGMENT ${of}, taken out of its body, without legs and without anything riding on it.${off} It lies level, its axis pointing at the viewer in the front view. ${dot(a.segment)} In the middle of each flank one round socket where a leg was, closed with a flat cap. Its front and its back end are each ${cut} and closed.${plain} ${front}`,
-    skull: `ONLY THE HEAD ${of}, without pincers, without feelers, without any legs and without body. ${dot(a.skull)} Its back end is ${cut} and closed. Its front is its face.${plain} ${front}`,
+    segment: round ? `ONLY THE BODY WITH ITS HEAD ${of}: all its legs, pincers and feelers are taken off. It lies level, its head pointing at the viewer in the front view. ${dot(a.segment)} Where each leg was there is one round socket in its flank, closed with a flat cap, ${round / 2} on each side.${off}${plain}` : `ONE SINGLE MIDDLE BODY SEGMENT ${of}, taken out of its body, without legs and without anything riding on it.${off} It lies level, its axis pointing at the viewer in the front view. ${dot(a.segment)} In the middle of each flank one round socket where a leg was, closed with a flat cap. Its front and its back end are each ${cut} and closed.${plain} ${front}`,
+    skull: !round && `ONLY THE HEAD ${of}, without pincers, without feelers, without any legs and without body. ${dot(a.skull)} Its back end is ${cut} and closed. Its front is its face.${plain} ${front}`,
     leg: `ONLY ONE LEG ${of}, taken off and stretched out into one straight vertical line, hanging straight down like a pole, no bend at any joint. ${dot(a.leg)} It ends in a point at the very bottom. In the front view its outer side faces the viewer.${plain}`,
     claw: a.claw.trim() && `ONLY ONE of the two pincers beside the head ${of}, taken off. It hangs straight down, its joint at the top, its point at the very bottom. ${dot(a.claw)} In the front view its smooth outer edge faces the viewer, and in exact profile it curves in one gentle bow, its tip towards the back.${plain}`,
     tail: a.tail.trim() && `ONLY THE TAIL END ${of}, taken off, without legs. It lies level and its thick end points at the viewer in the front view, ${cut} there and closed. ${dot(a.tail)}${plain} ${front}`,
     tank: a.tank.trim() && a.tanks.length && `ONLY ONE of the things on the back ${of}, taken off, standing upright on a flat round foot. ${dot(a.tank)}${plain}`,
     pod: a.pod.trim() && a.pods.length && `ONLY ONE of the things on the back ${of}, taken off, standing upright on a flat round foot. ${dot(a.pod)}${plain}` };
   const rides = (name, list) => pieces[name] ? ` ${name}s=${only(list).filter(k => k >= 0 && k < many).join()}` : '';
-  return { brief: { ...base, tall: 1, sheets: { who: a.who, magenta: false, pieces: Object.fromEntries(Object.entries(pieces).filter(p => p[1])), ...back }, chain: `many=${many} thin=${a.thin} leg=${a.leg_long} knee=${a.knee} ankle=${a.ankle}${rides('tank', a.tanks)}${rides('pod', a.pods)}` }, eyes: null };
+  return { brief: { ...base, tall: 1, sheets: { who: a.who, magenta: false, pieces: Object.fromEntries(Object.entries(pieces).filter(p => p[1])), ...back }, chain: `${round ? `round=${round}` : `many=${many} thin=${a.thin}`} leg=${a.leg_long} knee=${a.knee} ankle=${a.ankle}${rides('tank', a.tanks)}${rides('pod', a.pods)}` }, eyes: null };
 }
 
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
-  const stop = t => { console.error(t); process.exit(1) }, [kind, ...words] = process.argv.slice(2), form = FORMS[kind] ?? stop('beast, chain or prop?'); if (words.includes('--ask')) { console.log(JSON.stringify(form, null, 1)); process.exit() }
+  const stop = t => { console.error(t); process.exit(1) }, [kind, ...words] = process.argv.slice(2), form = FORMS[kind] ?? stop('animal, beast, crawler, chain or prop?'); if (words.includes('--ask')) { console.log(JSON.stringify(form, null, 1)); process.exit() }
   const k = words.indexOf('--answers'), from = k < 0 ? null : words[k + 1], [folder, picture, line] = words.filter((w, i) => k < 0 || i != k && i != k + 1);
-  if (!folder || !picture || !line) stop('bodies.mjs beast|chain|prop FOLDER PICTURE.png "one line" [--answers FILE] | bodies.mjs beast|chain|prop --ask');
+  if (!folder || !picture || !line) stop('bodies.mjs animal|beast|crawler|chain|prop FOLDER PICTURE.png "one line" [--answers FILE] | bodies.mjs animal|beast|crawler|chain|prop --ask');
   if (existsSync(join(folder, 'brief.json'))) stop(`${folder} has a brief already. Take another name, or remove it first`);
   if (!existsSync(picture) || readFileSync(picture).subarray(1, 4).toString() != 'PNG') stop('The picture has to be a PNG. On a Mac: sips -s format png IN --out OUT.png');
   let a; if (from) a = JSON.parse(readFileSync(from, 'utf8')); else {

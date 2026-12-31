@@ -75,7 +75,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
-| [Creatures](docs/creatures.md) | Hydras, centipedes, wings and other bodies that aren't a person's |
+| [Creatures](docs/creatures.md) | Animals, hydras, centipedes, wings and other bodies that aren't a person's |
 | [Movement](docs/movement.md) | Ready-made moves, and a walk of its own |
 | [Props](docs/props.md) | Barrels, chests and other things without bones |
 | [In your game](docs/in-your-game.md) | What is in the `.glb`, bones and moves |
@@ -98,7 +98,7 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 In this order, and it may change:
 
-1. **Extras as normal commands.** The captain and the minotaur with the lute in the picture at the top still needed some code of their own.
+1. **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 2. **More of the working notes,** for your agent to read.
 3. **A studio for bodies on many legs,** in the browser.
 
@@ -110,6 +110,11 @@ Newest first.
 
 **30 December 2026**
 
+- **Animals.** One picture of a wolf, a stag or a griffin in, and it walks, gallops, eats and attacks: `BODY` is `animal`. It gets the bones and moves of the nearest of twelve free animals. [More](docs/creatures.md#animal-four-legs-one-head)
+- **Spiders, crabs and walking machines:** `BODY` is `crawler`, one body with 4 to 12 legs that walk without sliding. New, so tell us how it went. [More](docs/creatures.md#crawler-one-body-4-to-12-legs-round-it)
+- **Wings fold better,** and animals can have them too
+- **Things held to be seen:** a lute, a sign or a shield stands upright in the hand, front ahead. The minotaur needed code of its own for that, now it is one line. [More](docs/character-files.md#helmets-packs-and-tools)
+- **No doubled triangles** where pieces were joined: hats and sleeves no longer flicker there
 - **A quick first model:** four or five drawings, then one to three minutes of building. `./bloodlathe better NAME` makes the careful one
 - **Checks only make remarks.** Nothing they say stops a build
 - **Wings** for any finished body, bat or feathered: `./bloodlathe wings NAME bat`

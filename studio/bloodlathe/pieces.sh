@@ -1,5 +1,5 @@
 #!/bin/sh
-# From the drawings of a long body of hard pieces (a centipede, a worm of steel) to the finished thing: every piece shaped and painted once, used as often as the body has it, each on a bone of its own. In the cloud or on the Mac.
+# From the drawings of a long body of hard pieces (a centipede, a worm of steel) or of one with legs all round (a spider, a crab) to the finished thing: every piece shaped and painted once, used as often as the body has it, each on a bone of its own. In the cloud or on the Mac.
 #   ONLY="tail tank" ... spins just those
 #   studio/bloodlathe/pieces.sh NAME [look] [spin] [light] [join] [check], or NAME quick, a first model shaped more coarsely      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
 # Reads studio/creatures/NAME/: brief.json ("chain": sizes and counts, see kit/chain.blood) and source/ with segment, skull, leg and, where the beast has them, claw, tail, tank and pod, with or without their -normal twins, as skill/scripts/sheets.mjs orders them under "pieces".
@@ -12,7 +12,7 @@ for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
 # triangles and dots of paint for one of each: a segment and a leg are paid for as often as the body has them
-want() { case $1 in segment) echo 1500:2048 ;; skull) echo 6000:1536 ;; claw) echo 1600:1024 ;; leg) echo 560:1024 ;; tail) echo 2600:512 ;; *) echo 700:512 ;; esac; }
+want() { case $1 in segment) case $chain in *round=*) echo 12000:2048 ;; *) echo 1500:2048 ;; esac ;; skull) echo 6000:1536 ;; claw) echo 1600:1024 ;; leg) case $chain in *round=*) echo 1200:1024 ;; *) echo 560:1024 ;; esac ;; tail) echo 2600:512 ;; *) echo 700:512 ;; esac; }
 # the four straight sides shape a piece, for the slanted ones are never quite turned as one body would be; a tank without a twin takes all eight, and no form from its light and dark
 ways() { case $1 in tank|pod) echo --unturned --plain ;; *) echo --straight --unturned --level ;; esac; }
 all=; for n in segment skull claw leg tail tank pod; do [ ! -f "$me/source/$n.png" ] || all="$all $n"; done
