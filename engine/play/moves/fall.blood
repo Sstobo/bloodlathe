@@ -276,7 +276,7 @@ priv fn Fall.turns_to_rise(mut f: Fall, mut w: Walker, l: Library, mut now: Vec<
     f.clip = if faces.y > 0.0 { "LayToIdle" } else { "Crawl_Exit" }
     f.opens = 0.0
     f.fades = FADES
-    // a book without the way up from the belly (library/parts/humanoid/free.moves): up on the knees first, and on from there as somebody who knelt at work
+    // a book without the way up from the belly, as ours is: up on the knees first, and on from there as somebody who knelt at work
     if l.find(f.clip) is .None && l.find("Fixing_Kneeling") is .Some(kneels) { f.clip = "Fixing_Kneeling"; f.opens = l.last_low(kneels, fr); f.fades = 0.9 }
     let i = l.find(f.clip) ?? 0
     f.takes = (l.all[i].act.seconds - f.opens) * fr.pace() + f.fades - FADES

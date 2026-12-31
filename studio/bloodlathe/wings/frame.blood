@@ -8,7 +8,7 @@ fn soft(a: f32, b: f32, x: f32) -> f32 { let t = ((x - a) / (b - a)).max(0.0).mi
 @derive(Copy)
 struct Joint { up: Option<u64>, at: math.Vec3, way: math.Vec3, face: math.Vec3 }
 
-/// A bat's arm and three fingers, as testing/limbs/plumes/bats.blood has them: lengths, and the angles spread and closed.
+/// A bat's arm and three fingers, lengths, and the angles spread and closed.
 const LONG: [f32; 5] = [0.20, 0.31, 0.56, 0.47, 0.40]
 const OPEN: [f32; 5] = [-0.42, 0.42, -0.22, -0.95, -1.55]
 const SHUT: [f32; 5] = [-0.75, 1.10, -1.98, -2.06, -2.14]
@@ -26,7 +26,7 @@ fn bat(shut: f32, late: f32) -> [(f32, f32); 10] {
     all
 }
 
-/// The long feathers, from the fingertip to the shoulder: how many, along which part of the arm (0 shoulder, 1 elbow, 2 wrist, 3 fingertip), how long and at which angle. As in testing/limbs/plumes.
+/// The long feathers, from the fingertip to the shoulder: how many, along which part of the arm (0 shoulder, 1 elbow, 2 wrist, 3 fingertip), how long and at which angle.
 @derive(Copy)
 struct Row { many: u64, a: f32, e: f32, long_a: f32, long_e: f32, wide: f32, turn_a: f32, turn_e: f32, lift: f32, colour: f32 }
 const FLIGHT: [Row; 3] = [
