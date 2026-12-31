@@ -109,6 +109,7 @@ Newest first.
 
 **31 December 2026**
 
+- **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
 - **Animals find their own footing.** A wolf, a stag or a griffin walks and gallops over hills, steps and stones: the body leans with the slope and every foot comes down on what lies there: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 
 **30 December 2026**

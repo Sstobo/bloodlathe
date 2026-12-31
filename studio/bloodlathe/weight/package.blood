@@ -9,4 +9,5 @@ Package {
         Dep { name: "moves", source: .Path { path: "../../../engine/play/moves" }, caps: [.Fs] },
         Dep { name: "sinew", source: .Path { path: "../../motion/sinew" } },
     ]
+    ffi: .Some { value: Ffi { symbols: [], macos: Link { c_sources: ["older_clang.c"] } } }
 }
