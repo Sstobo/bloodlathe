@@ -340,6 +340,8 @@ pub fn stepped(mut m: model.Model, book: moves.Library, names: [str]) -> Vec<(st
         let .Some(n) = book.find(name) else { continue }
         let goes: view model.Track = book.all[n].goes
         if !m.moves[v].loops { m.moves[v].path = [(goes.times[i], goes.places[i].sub(goes.places[0])) for i in 0..goes.places.len()] }
+        // one that stays on its spot says so at its beginning and at its end
+        if m.moves[v].path.len() == 1 { let end = (m.moves[v].seconds, m.moves[v].path[0].1); m.moves[v].path.push(end) }
         if !(names.any { x => x == name }) { continue }
         let many = (m.moves[v].seconds * STEPS).ceil().to_u64() + 1
         let (times, all, gone): (Vec<f32>, Vec<Vec<model.Stand>>, Vec<math.Vec3>) = ([], [], [])
