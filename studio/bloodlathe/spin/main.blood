@@ -396,6 +396,10 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         }
         if skin.c.len() > 0 {
             skin.filled(ties)
+            if roomy(out, "body", "-paint")? is .Some(paint) {
+                let done = skin.topped(body, views, eyes_healed(paint, views))
+                std.sys.Stdio.eprintln("from above: $done of ${body.at.len()} points painted patch by patch, ${ms(clock)} ms")
+            }
             tint = skin.c.clone()
             for i in 0..tint.len() { if hollow[i] { tint[i] = math.Vec3.new(0.035, 0.006, 0.006) } }
             // each sheet beside the painted body, eyes and all

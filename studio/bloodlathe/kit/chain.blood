@@ -57,28 +57,19 @@ fn Piece.of(mut to: model.Model, from: model.Model, name: str) -> Piece fails { 
 }
 fn Piece.tall(p: Piece) -> f32 { p.high.y - p.low.y }
 
-/// Where a piece goes: `mid` of its own drawing comes to `at`, turned and scaled. mirror: its left side becomes its right.
-struct Put { mid: math.Vec3, size: f32, at: math.Vec3, turn: math.Quat, mirror: bool }
-fn Skin.lays(mut s: Skin, p: Piece, put: Put, bone: (math.Vec3) -> u64, places: (u64) -> (math.Vec3, math.Quat, math.Vec3)) {
-    let start = s.many
-    let flip = if put.mirror { -1.0f32 } else { 1.0 }
+/// A piece that hangs on one bone: `mid` of its own drawing comes to the bone's root, turned with it and scaled. mirror: its left side becomes its right.
+fn Skin.lies(mut s: Skin, p: Piece, r: Rig, bone: u64, mid: math.Vec3, size: f32, mirror: bool) {
+    let (at, turn, start) = (r.at[bone], r.turn[bone], s.many)
+    let flip = if mirror { -1.0f32 } else { 1.0 }
     for i in 0..p.part.points.len() / model.POINT {
-        let q = at_of(p.part, i, 0)
         let n = at_of(p.part, i, 12)
-        let b = bone(q)
-        let (at, turn, from) = places(b)
-        let own = q.sub(from).scale(put.size)
-        s.point(at.add(turn.mul_vec3(math.Vec3.new(own.x * flip, own.y, own.z))), turn.mul_vec3(math.Vec3.new(n.x * flip, n.y, n.z)), uv_of(p.part, i), [(b, 1.0f32)])
+        let own = at_of(p.part, i, 0).sub(mid).scale(size)
+        s.point(at.add(turn.mul_vec3(math.Vec3.new(own.x * flip, own.y, own.z))), turn.mul_vec3(math.Vec3.new(n.x * flip, n.y, n.z)), uv_of(p.part, i), [(bone, 1.0f32)])
     }
     for i in 0..p.part.count / 3 {
         let t = [start + std.bytes.load_u32_le(p.part.order, i * 12), start + std.bytes.load_u32_le(p.part.order, i * 12 + 4), start + std.bytes.load_u32_le(p.part.order, i * 12 + 8)]
-        if put.mirror { s.face(t[0], t[2], t[1]) } else { s.face(t[0], t[1], t[2]) }
+        if mirror { s.face(t[0], t[2], t[1]) } else { s.face(t[0], t[1], t[2]) }
     }
-}
-/// A piece that hangs on one bone.
-fn Skin.lies(mut s: Skin, p: Piece, r: Rig, bone: u64, mid: math.Vec3, size: f32, mirror: bool) {
-    let (at, turn) = (r.at[bone], r.turn[bone])
-    s.lays(p, Put { mid, size, at, turn, mirror }, { _q => bone }, { _b => (at, turn, mid) })
 }
 
 /// Whatever shines in the paint shines by itself: green lamps, tubes, liquid. Half as fine as the paint.
@@ -139,11 +130,18 @@ pub fn Chain.built(c: Chain, read: (str) -> Option<model.Model>) -> model.Model 
     let skin = Skin.new()
     let top = leg.high.y - leg.tall() * 0.03
     let from = [leg.axis(top), leg.axis(leg.high.y - leg.tall() * c.joints[0]), leg.axis(leg.high.y - leg.tall() * c.joints[1])]
-    for i in 0..legs.len() {
-        let first = legs[i]
-        let k = i / 2
-        skin.lays(leg, Put { mid: from[0], size: c.leg * c.fat(k) / leg.tall(), at: math.Vec3.ZERO, turn: still, mirror: i % 2 == 1 }, { q => first + (if q.y > from[1].y { 0u64 } else if q.y > from[2].y { 1 } else { 2 }) }, { b => (rig.at[b], rig.turn[b], from[b - first]) })
-    }
+    let plate = leg.over_knee(from[0], from[1])
+    let (knee, ankle) = (from[1].y, from[2].y)
+    // each goes on a little past its joint, as far as the bend asks for: at a right angle they still cover each other, and nothing is dragged out between them
+    let (a, b) = (plate.thin * 0.7, leg.thin(ankle) * 0.4)
+    // under a plate the shin needs no end of its own that would stand up behind it
+    let shin = if plate.top > knee { -a * 0.3 } else { a }
+    let hard = [
+        leg.cut { q => (q.y - knee + a).min(-plate.holds(q)) }.slim()
+        leg.cut { q => (knee + shin - q.y).max(plate.holds(q)).min(q.y - ankle + b) }.slim()
+        leg.cut { q => ankle + b - q.y }.slim()
+    ]
+    for i in 0..legs.len() { for k in 0u64..3 { skin.lies(hard[k], rig, legs[i] + k, from[k], c.leg * c.fat(i / 2) / leg.tall(), i % 2 == 1) } }
     m.parts.push(skin.part("legs", leg.material))
     // the head joins at its cut back end
     let front = rig.at[body[0]].add(math.Vec3.new(0.0, 0.02, 0.44))
@@ -217,6 +215,122 @@ fn Piece.axis(p: Piece, y: f32) -> math.Vec3 {
     for i in 0..p.part.points.len() / model.POINT { let q = at_of(p.part, i, 0); if (q.y - y).abs() < near { lo = lo.min(q); hi = hi.max(q) } }
     if lo.x > hi.x { return math.Vec3.new((p.low.x + p.high.x) * 0.5, y, (p.low.z + p.high.z) * 0.5) }
     math.Vec3.new((lo.x + hi.x) * 0.5, y, (lo.z + hi.z) * 0.5)
+}
+/// A plate that stands up over the knee belongs whole to the shin: cut through at the joint, its halves would drag their skin out between them. Here is what stands further out than the thigh itself, `out` before the line from hip to knee, no higher than `top`.
+/// thin: how far the thigh itself reaches where it is thinnest. wide: how far to its sides, just above the plate.
+@derive(Copy)
+struct Plate { hip: math.Vec3, knee: math.Vec3, thin: f32, out: f32, wide: f32, top: f32 }
+fn ahead_of(q: math.Vec3, hip: math.Vec3, knee: math.Vec3) -> f32 { q.z - shapes.mix(knee.z, hip.z, (q.y - knee.y) / (hip.y - knee.y).max(0.001)) }
+fn aside_of(q: math.Vec3, hip: math.Vec3, knee: math.Vec3) -> f32 { (q.x - shapes.mix(knee.x, hip.x, (q.y - knee.y) / (hip.y - knee.y).max(0.001))).abs() }
+/// Above zero inside it.
+fn Plate.holds(p: Plate, q: math.Vec3) -> f32 { (p.top - q.y).min((ahead_of(q, p.hip, p.knee) - p.out).max(aside_of(q, p.hip, p.knee) - p.wide)) }
+fn Piece.over_knee(p: Piece, hip: math.Vec3, knee: math.Vec3) -> Plate {
+    // how far out each slice of the thigh reaches, from the knee up
+    let reach: Vec<f32> = Vec.filled(20, -1.0e9)
+    let long = (hip.y - knee.y).max(0.001)
+    for i in 0..p.part.points.len() / model.POINT {
+        let q = at_of(p.part, i, 0)
+        let k = (q.y - knee.y) / long * 20.0
+        if k >= 0.0 && k < 20.0 { reach[k.to_u64()] = reach[k.to_u64()].max(ahead_of(q, hip, knee)) }
+    }
+    let thin: f32 = 1.0e9
+    for r in reach { if r > 0.0 { thin = thin.min(r) } }
+    let out = thin * 1.25
+    let k: u64 = 0
+    while k < 20 && reach[k] > out { k += 1 }
+    let top = knee.y + long * k.to_f32() / 20.0
+    let wide: f32 = 0.0
+    for i in 0..p.part.points.len() / model.POINT { let q = at_of(p.part, i, 0); if q.y > top + long * 0.05 && q.y < top + long * 0.2 { wide = wide.max(aside_of(q, hip, knee)) } }
+    // a thigh that is thick all the way up wears no plate
+    if thin > 1.0e8 { thin = p.thin(knee.y) }
+    Plate { hip, knee, thin, out, wide, top: if k == 0 || k > 13 { -1.0e9 } else { top } }
+}
+/// Half as thick as it is at this height.
+fn Piece.thin(p: Piece, y: f32) -> f32 {
+    let (lo, hi) = (math.Vec3.splat(1.0e9), math.Vec3.splat(-1.0e9))
+    for i in 0..p.part.points.len() / model.POINT { let q = at_of(p.part, i, 0); if (q.y - y).abs() < p.tall() * 0.025 { lo = lo.min(q); hi = hi.max(q) } }
+    if lo.x > hi.x { p.tall() * 0.04 } else { (hi.x - lo.x).min(hi.z - lo.z) * 0.5 }
+}
+/// What of it lies where `wanted` is above zero, cut off clean and closed with a lid.
+fn Piece.cut(p: Piece, wanted: (math.Vec3) -> f32) -> Piece {
+    let out = Piece { part: p.part.clone(), low: p.low, high: p.high, material: p.material }
+    out.part.order.clear()
+    let much: Vec<f32> = [wanted(at_of(p.part, i, 0)) for i in 0..p.part.points.len() / model.POINT]
+    // both ends of every cut, as they lie on the rim
+    let rim: Vec<(u32, u32)> = []
+    for t in 0..p.part.count / 3 {
+        let three = [std.bytes.load_u32_le(p.part.order, t * 12 + k * 4) for k in 0u64..3]
+        let (left, new): (Vec<u32>, Vec<u32>) = ([], [])
+        for k in 0u64..3 {
+            let (i, j) = (three[k], three[(k + 1) % 3])
+            let (x, y) = (much[i.to_u64()], much[j.to_u64()])
+            if x > 0.0 { left.push(i) }
+            if (x > 0.0) != (y > 0.0) { let n = out.between(if x > 0.0 { i } else { j }, if x > 0.0 { j } else { i }, if x > 0.0 { x / (x - y) } else { y / (y - x) }); left.push(n); new.push(n) }
+        }
+        for k in 2..std.num.max(left.len(), 2) { for i in [left[0], left[k - 1], left[k]] { out.part.order.push_u32_le(i) } }
+        // round the triangle, the skin is left at the one and entered again at the other
+        if new.len() == 2 { rim.push(if much[three[0].to_u64()] > 0.0 { (new[0], new[1]) } else { (new[1], new[0]) }) }
+    }
+    out.lid(rim)
+    out.part.count = out.part.order.len() / 4
+    out
+}
+/// A new point on the way from one to another.
+fn Piece.between(mut p: Piece, a: u32, b: u32, t: f32) -> u32 {
+    let new = (p.part.points.len() / model.POINT).to_u32()
+    let (from, to) = (a.to_u64() * model.POINT, b.to_u64() * model.POINT)
+    for k in 0u64..8 {
+        let (x, y) = (std.f32.from_bits(std.bytes.load_u32_le(p.part.points, from + k * 4)), std.f32.from_bits(std.bytes.load_u32_le(p.part.points, to + k * 4)))
+        p.part.points.push_u32_le(shapes.mix(x, y, t).to_bits())
+    }
+    for k in 32..model.POINT { p.part.points.push(p.part.points[from + k]) }
+    new
+}
+/// Closes each hole with a fan round its middle. rim: the edges of the holes, as the skin beside them runs.
+fn Piece.lid(mut p: Piece, rim: Vec<(u32, u32)>) {
+    let hole: Vec<u64> = [i for i in 0..rim.len()]
+    let ends = [(at_of(p.part, a.to_u64(), 0), at_of(p.part, b.to_u64(), 0)) for (a, b) in rim]
+    let near = p.tall() * 0.00001
+    for i in 0..rim.len() { for j in 0..i {
+        if hole[i] == hole[j] || (ends[i].0.distance(ends[j].1) > near && ends[i].1.distance(ends[j].0) > near) { continue }
+        let (from, to) = (hole[i], hole[j])
+        for h in mut hole { if h == from { h = to } }
+    } }
+    let (sum, many) = (Vec.filled(rim.len(), math.Vec3.ZERO), Vec.filled(rim.len(), 0.0f32))
+    for i in 0..rim.len() { sum[hole[i]] = sum[hole[i]].add(ends[i].0).add(ends[i].1); many[hole[i]] += 2.0 }
+    // a lid is one plain colour, that of its rim at the back, where a limb is in its own shade: no drawing shows what is inside
+    let back: Vec<u64> = [i for i in 0..rim.len()]
+    for i in 0..rim.len() { if ends[i].0.z < ends[back[hole[i]]].0.z { back[hole[i]] = i } }
+    for i in 0..rim.len() {
+        let like = rim[back[hole[i]]].0.to_u64()
+        let mid = sum[hole[i]].scale(1.0 / many[hole[i]])
+        let (a, b) = ends[i]
+        let up = a.sub(b).cross(mid.sub(b)).normalize_or_zero()
+        let first = (p.part.points.len() / model.POINT).to_u32()
+        for q in [b, a, mid] {
+            for v in [q.x, q.y, q.z, up.x, up.y, up.z] { p.part.points.push_u32_le(v.to_bits()) }
+            for k in 24..model.POINT { p.part.points.push(p.part.points[like * model.POINT + k]) }
+        }
+        for k in 0u32..3 { p.part.order.push_u32_le(first + k) }
+    }
+}
+/// Without the points no triangle uses.
+fn Piece.slim(p: Piece) -> Piece {
+    let out = Piece { part: p.part.clone(), low: p.low, high: p.high, material: p.material }
+    out.part.points.clear()
+    out.part.order.clear()
+    let new: Vec<u32> = Vec.filled(p.part.points.len() / model.POINT, 4294967295)
+    let many: u32 = 0
+    for k in 0..p.part.count {
+        let i = std.bytes.load_u32_le(p.part.order, k * 4).to_u64()
+        if new[i] == 4294967295 {
+            new[i] = many
+            many += 1
+            for b in 0..model.POINT { out.part.points.push(p.part.points[i * model.POINT + b]) }
+        }
+        out.part.order.push_u32_le(new[i])
+    }
+    out
 }
 /// The block round everything in front of z.
 fn Piece.beyond(p: Piece, z: f32) -> (math.Vec3, math.Vec3) {

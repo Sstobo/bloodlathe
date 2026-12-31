@@ -110,6 +110,8 @@ Newest first.
 
 **30 December 2026**
 
+- **Clean paint on backs.** No drawing looks down on a body, so its top came out smeared. Now it is painted patch by patch from the creature's own drawings: scales, fur and rust go on over the back
+- **Hard legs stay hard.** A plate over the knee of a spider or a centipede keeps its shape when the leg bends
 - **Hydras, centipedes and spiders build on a Mac again.** One of their tools looked for a file in the wrong place. If yours stopped there, pull and build again
 - **Pincers as large as in the picture,** and a spider keeps its own fangs
 - **Creatures find their own footing.** Spiders, crabs, centipedes and hydras walk over rocks with no recorded move, and carry on when they lose a leg: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)

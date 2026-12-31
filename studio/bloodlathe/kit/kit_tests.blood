@@ -75,3 +75,26 @@ priv fn on_points(c: Chain) fails { image.Error, model.Bad } {
         if c.round == 0 || a.name != "Strike" { assert((highest > 0.1) == (a.name == "Walk" || a.name == "Charge")) }
     }
 }
+
+test "a limb cut through is closed again, and nothing sticks out of the cut" {
+    let to = model.Model { bones: [], parts: [], materials: [], pictures: [], moves: [] }
+    let p = Piece.of(mut to, box("leg", math.Vec3.new(0.1, 1.0, 0.1))?, "leg")?
+    let half = p.cut { q => q.y - 0.25 }.slim()
+    // six times the room inside: right only if every hole has its lid, turned outwards
+    let room = 0.0f32
+    for t in 0..half.part.count / 3 {
+        let q = [at_of(half.part, std.bytes.load_u32_le(half.part.order, t * 12 + k * 4).to_u64(), 0) for k in 0u64..3]
+        for v in q { assert(v.y > 0.2499) }
+        room += q[0].dot(q[1].cross(q[2]))
+    }
+    assert((room / 6.0 - 0.2 * 0.2 * 0.75).abs() < 0.0001)
+}
+
+test "a plate over the knee goes to the shin whole, a plain leg has none" {
+    let to = model.Model { bones: [], parts: [], materials: [], pictures: [], moves: [] }
+    let p = Piece.of(mut to, box("leg", math.Vec3.new(0.1, 1.0, 0.1))?, "leg")?
+    let plain = p.over_knee(math.Vec3.new(0.0, 0.95, 0.0), math.Vec3.new(0.0, 0.3, 0.0))
+    assert(plain.holds(math.Vec3.new(0.0, 0.4, 0.5)) < 0.0)
+    let worn = Plate { hip: math.Vec3.new(0.0, 0.95, 0.0), knee: math.Vec3.new(0.0, 0.3, 0.0), thin: 0.1, out: 0.125, wide: 0.1, top: 0.6 }
+    assert(worn.holds(math.Vec3.new(0.0, 0.5, 0.2)) > 0.0 && worn.holds(math.Vec3.new(0.0, 0.7, 0.2)) < 0.0 && worn.holds(math.Vec3.new(0.0, 0.5, 0.05)) < 0.0)
+}

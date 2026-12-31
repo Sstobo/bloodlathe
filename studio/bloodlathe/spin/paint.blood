@@ -2,8 +2,8 @@
 namespace spin
 
 /// c: the colour of each point, as light and not as stored in a picture. sure: how well the drawings see it, 0 for not at all.
-/// seen: how many sides see it.
-pub struct Coat { pub c: Vec<math.Vec3>, pub sure: Vec<f32>, pub seen: Vec<u8> }
+/// seen: how many sides see it. broad: which way the skin looks there at large.
+pub struct Coat { pub c: Vec<math.Vec3>, pub sure: Vec<f32>, pub seen: Vec<u8>, pub broad: Vec<math.Vec3> = [] }
 
 priv fn light_of(b: u8) -> f32 {
     let x = b.to_f32() / 255.0
@@ -197,7 +197,7 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
         sure.push(b)
         seen.push(k)
     }
-    Coat { c: move hue, sure: move sure, seen: move seen }
+    Coat { c: move hue, sure: move sure, seen: move seen, broad: move broad }
 }
 
 /// Where a side just misses a fold, another one gets a splinter of skin in the middle of it, and a drawing that sees hair there paints hair on a temple.
