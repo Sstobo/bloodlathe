@@ -17,6 +17,8 @@ for t in spin:spin light:light arms:arms weigh:weight; do
   [ -x "out/${t%%:*}" ] && [ -z "$(find "studio/bloodlathe/${t#*:}" studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/${t%%:*}" | head -1)" ] || tools/turn blood build "studio/bloodlathe/${t#*:}" -o "out/${t%%:*}"
 done
 options=$(of spin); options=${options:---straight --unturned --level --beast}
+# on two legs with the tail held out: two small arms before the chest
+! grep -q '^ *"on_two": *true' "$me/brief.json" || options="$options --arms"
 good=0
 [ "${1:-}" = look ] || rm -f "$o/$name-wingless.glb" "$o/wings.txt"
 side=2048 press= heavy='kilobytes=8000 graphics=75'; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=14000 graphics=170'; }

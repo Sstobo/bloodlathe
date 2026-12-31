@@ -285,3 +285,74 @@ pub fn Made.one_tail(mut m: Made) -> u64 {
     }
     many
 }
+
+/// Whoever goes on two legs with a tail held out has two small arms before its chest. A profile shows one, in front of all else, and no straight side says that there are two: one lump grew in the middle.
+/// What stands out thin before the chest in the profile is taken away and set in twice, left and right. Says how thick such an arm is, 0 if there is none.
+pub fn Solid.two_arms(mut s: Solid, views: Vec<View>, cams: Vec<Cam>, high: f32) -> f32 {
+    if views.len() != 8 { return 0.0 }
+    let (v, c) = (views[2].clone(), cams[2])
+    let thin = high * c.s * 0.05
+    // what no ball so large fits into
+    let core = distances([if x < -thin { 1.0f32 } else { 0.0 } for x in v.d], v.w, v.h)
+    let leg = v.w
+    for y in (c.cy - high * c.s * 0.25).max(0.0).to_u64()..(c.cy - high * c.s * 0.1).max(0.0).to_u64() { if v.runs(y).len() > 0 { leg = std.num.min(leg, v.runs(y)[0].0) } }
+    let (from, to) = ((c.cy - high * c.s * 0.75).max(0.0).to_u64(), (c.cy - high * c.s * 0.25).max(0.0).to_u64())
+    let mask: Vec<f32> = Vec.filled(v.w * v.h, 0.0)
+    let seen: Vec<bool> = Vec.filled(v.w * v.h, false)
+    let arm: Vec<u64> = []
+    for y in from..to { for x in 0..leg {
+        let i = y * v.w + x
+        if seen[i] || v.d[i] >= 0.0 || core[i] < thin + 1.5 { continue }
+        let part: Vec<u64> = [i]
+        seen[i] = true
+        let n = 0u64
+        while n < part.len() {
+            let a = part[n]
+            n += 1
+            for q in [a - 1, a + 1, a - v.w, a + v.w] {
+                if q >= v.d.len() || q / v.w < from || q / v.w >= to || q % v.w >= leg || seen[q] || v.d[q] >= 0.0 || core[q] < thin + 1.5 { continue }
+                seen[q] = true
+                part.push(q)
+            }
+        }
+        if part.len() > arm.len() { arm = move part }
+    } }
+    if arm.len().to_f32() < thin * thin { return 0.0 }
+    let (thick, root, many) = (0.0f32, (0.0f32, 0.0f32), 0.0f32)
+    for i in arm {
+        mask[i] = 1.0
+        thick = thick.max(-v.d[i])
+        // where it comes out of the body
+        if core[i] < thin + 3.0 { root = (root.0 + (i % v.w).to_f32(), root.1 + (i / v.w).to_f32()); many += 1.0 }
+    }
+    if many == 0.0 { return 0.0 }
+    root = (root.0 / many, root.1 / many)
+    let shape = distances(mask, v.w, v.h)
+    // the chest of the front at that height
+    let (f, row) = (cams[0], (cams[0].cy - (c.cy - root.1) / c.s * cams[0].s).max(0.0).to_u64())
+    // and its middle, for a figure may be drawn beside the middle of its cell
+    let (wide, axis) = (0.0f32, 0.0f32)
+    if row < views[0].h { for r in views[0].runs(row) {
+        let half = (r.1 - r.0).to_f32() * 0.5 / f.s
+        if half > wide { wide = half; axis = ((r.0 + r.1).to_f32() * 0.5 - 0.5 - f.cx) / f.s }
+    } }
+    let r = thick / c.s
+    if wide < r * 2.0 { return 0.0 }
+    // from the chest on it goes back and up into the shoulder
+    let (a, b) = (c.back(root.0, root.1, 0.0), c.back(root.0, root.1, 0.0).add(math.Vec3.new(0.0, high * 0.06, -high * 0.16)))
+    for k in 0..s.nz { for j in 0..s.ny { for i in 0..s.nx {
+        let p = s.spot(i, j, k)
+        let q = c.see(p)
+        let o = (k * s.ny + j) * s.nx + i
+        if q.x < 0.0 || q.y < 0.0 || q.x >= v.w.to_f32() || q.y >= v.h.to_f32() { continue }
+        let d = shape[q.y.to_u64() * v.w + q.x.to_u64()] / c.s
+        if d < s.step * 1.5 { s.v[o] = s.v[o].max(s.step * 1.5 - d) }
+        let t = ((p.y - a.y) * (b.y - a.y) + (p.z - a.z) * (b.z - a.z)) / ((b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z))
+        let near = a.lerp(b, t.max(0.0).min(1.0))
+        let up = std.f32.hypot(p.y - near.y, p.z - near.z) - r
+        let e = (d.min(up) + r).max(0.0)
+        let x = (p.x - axis).abs() - wide * 0.62
+        s.v[o] = s.v[o].min(std.f32.hypot(e, x) - r)
+    } } }
+    r
+}

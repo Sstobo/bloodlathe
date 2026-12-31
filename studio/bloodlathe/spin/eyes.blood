@@ -257,8 +257,9 @@ fn patches(on: Vec<bool>, w: u64, x0: u64, y0: u64, x1: u64, y1: u64) -> Vec<Pat
 
 /// One side owns each eye: the front, unless a profile shows it much wider. A man's face is flat there and his profile isn't, a horse is the other way round.
 /// Two drawn sockets never fall on the same spot, so in all the other sides the eye and the lids round it are made quiet. Or a second socket would be dug and painted beside the first.
-/// p: the sheet as drawn.
-pub fn eyes_owned(mut views: Vec<View>, p: image.Image) {
+/// A body longer than it is wide is often drawn larger from the front than from the side, so heights and widths are also compared as shares of each outline.
+/// p: the sheet as drawn. long: such a body. There whoever shows the eye wider for its size owns it: the profile of a shark or a tyrannosaur, whose front hardly says how far back it sits, but the front of a wolf.
+pub fn eyes_owned(mut views: Vec<View>, p: image.Image, long: bool = false) {
     let w = p.w.to_u64()
     let on = marked(p)
     let across = views.len() / 2
@@ -266,6 +267,17 @@ pub fn eyes_owned(mut views: Vec<View>, p: image.Image) {
     let ch = p.h.to_u64() / 2
     let cams = ordered(views)
     let all: Vec<Vec<Patch>> = [patches(on, w, k % across * cw, k / across * ch, (k % across + 1) * cw, (k / across + 1) * ch) for k in 0..views.len()]
+    let tall: Vec<f32> = [std.f32.max(cams[k].cy - views[k].top().to_f32(), 1.0) for k in 0..views.len()]
+    // the widest eye of the front and of the profiles, as shares of the height
+    let (ahead, aside) = (0.0f32, 0.0f32)
+    for k in 0..views.len() {
+        if views.len() > 4 && k % 2 == 1 { continue }
+        for q in all[k] {
+            let part = (q.x1 - q.x0 + 1).to_f32() / tall[k]
+            if k == 0 { ahead = std.f32.max(ahead, part) } else { aside = std.f32.max(aside, part) }
+        }
+    }
+    let profile = aside > 0.0 && aside >= ahead
     for k in 0..views.len() {
         let slanted = views.len() > 4 && k % 2 == 1
         for q in all[k] {
@@ -278,7 +290,11 @@ pub fn eyes_owned(mut views: Vec<View>, p: image.Image) {
                 if j == k || (views.len() > 4 && j % 2 == 1) { continue }
                 for o in all[j] {
                     let there = cams[j].cy - ((o.y0 + o.y1) / 2 - j / across * ch).to_f32()
-                    if std.f32.abs(there - up) < high.to_f32() && (slanted || wider(k, wide, j, o.x1 - o.x0 + 1)) {
+                    let same = if long { tall[k] / tall[j] } else { 1.0f32 }
+                    let theirs = ((o.x1 - o.x0 + 1).to_f32() * same + 0.5).to_u64()
+                    // one answer for both eyes, or one would come from the front and the other from its side
+                    let to = if long && k == 0 { profile } else if long && j == 0 { !profile } else { wider(k, wide, j, theirs) }
+                    if (std.f32.abs(there - up) < high.to_f32() || (long && std.f32.abs(there * same - up) < high.to_f32())) && (slanted || to) {
                         owned = true
                         // an eye on the slope between two sides: the healed skin of the one would smear over what the other drew
                         if !slanted && wide * 2 > o.x1 - o.x0 + 1 { views[k].folded = true }
@@ -302,6 +318,18 @@ pub fn eyes_owned(mut views: Vec<View>, p: image.Image) {
                 if x * x + y * y < 1.0 { views[k].quiet[i] = true }
             }
         }
+    }
+}
+
+/// The front's openings that a profile owns are closed, so that neither a ball nor a hollow comes there. on: the openings. views: the sides, after `eyes_owned`.
+pub fn given_up(mut on: Vec<bool>, w: u64, views: Vec<View>) {
+    if views.len() == 0 || views[0].quiet.len() == 0 { return }
+    let (cw, ch) = (w / (views.len() / 2), on.len() / w / 2)
+    for q in patches(on, w, 0, 0, cw, ch) {
+        let v: view View = views[0]
+        let (x, y) = (std.num.min((q.x0 + q.x1) / 2, v.w - 1), std.num.min((q.y0 + q.y1) / 2, v.h - 1))
+        if !v.quiet[y * v.w + x] { continue }
+        for j in q.y0..=q.y1 { for i in q.x0..=q.x1 { on[j * w + i] = false } }
     }
 }
 

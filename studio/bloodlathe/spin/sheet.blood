@@ -8,6 +8,12 @@ pub struct View { pub w: u64, pub h: u64, pub d: Vec<f32>, pub light: Vec<f32>, 
 
 pub struct Unreadable { pub why: str }
 
+/// The highest row on which something is drawn.
+pub fn View.top(v: View) -> u64 {
+    for i in 0..v.d.len() { if v.d[i] < 0.0 { return i / v.w } }
+    v.h
+}
+
 /// Without bites and holes up to twice `wide` across, and each row filled from rim to rim: for a smooth piece of glass, whose light parts look like backdrop.
 pub fn View.closed(mut v: View, wide: f32) {
     let fat = distances([if x < wide { 1.0f32 } else { 0.0 } for x in v.d], v.w, v.h)

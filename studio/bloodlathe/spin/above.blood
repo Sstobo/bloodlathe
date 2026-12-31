@@ -202,6 +202,17 @@ priv fn Quilt.spread(mut q: Quilt, spots: Vec<u32>) {
     } }
 }
 
+/// For each column, the row where the upper part of what is drawn there ends.
+priv fn View.upper(v: View, share: f32) -> Vec<u64> {
+    let out: Vec<u64> = Vec.filled(v.w, 0)
+    for x in 0..v.w {
+        let (first, last) = (v.h, 0u64)
+        for y in 0..v.h { if v.d[y * v.w + x] < 0.0 { if first == v.h { first = y }; last = y + 1 } }
+        if first < last { out[x] = first + ((last - first).to_f32() * share).to_u64() }
+    }
+    out
+}
+
 priv fn eye_of(c: math.Vec3) -> math.Vec3 { math.Vec3.new(std.f32.sqrt(c.x.max(0.0)), std.f32.sqrt(c.y.max(0.0)), std.f32.sqrt(c.z.max(0.0))) }
 
 /// m stands as its sheet sees it. Gives back how many points were painted. Colours that a side sees well stay as they are.
@@ -241,14 +252,15 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
         if of[k] > bad[k] { c[k] = c[k].scale(1.0 / of[k]) } else { gone[k] = true; many += 1 }
     }
     if many < 60 { return 0 }
-    // the drawings, but for their rims and what was healed
+    // the drawings, but for their rims and what was healed. Only what lies high in each column: a back goes on as its flanks do, and a pale belly once lay on a tyrannosaur's back
+    let low: Vec<Vec<u64>> = [v.upper(0.4) for v in views]
     for y in 0..sh { for x in 0..sw {
         let (a, b) = (x.to_f32() / fine, y.to_f32() / fine)
         let (vx, vy) = (std.num.min(a.to_u64(), vw * across - 1), std.num.min(b.to_u64(), vh * 2 - 1))
         let k = vy / vh * across + vx / vw
         if k >= views.len() { continue }
         let i = vy % vh * vw + vx % vw
-        if views[k].d[i] > -4.0 || (views[k].quiet.len() > 0 && views[k].quiet[i]) { continue }
+        if low[k][vx % vw] <= vy % vh || views[k].d[i] > -4.0 || (views[k].quiet.len() > 0 && views[k].quiet[i]) { continue }
         let o = (h + y) * w + x
         skin[o] = true
         c[o] = eye_of(hue_at(paint, (x.to_f32() + 0.5) * paint.w.to_f32() / sw.to_f32() - 0.5, (y.to_f32() + 0.5) * paint.h.to_f32() / sh.to_f32() - 0.5))

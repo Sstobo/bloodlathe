@@ -16,7 +16,8 @@
 ///   --unturned   a drawing is shifted and scaled to fit the others, never turned from its ordered angle.
 ///   --square     front, sides and back are never turned, only the slanted ones. For a wide, even body: a small turn of its sides fits the outlines a little better, but puts an eye from the side beside the one from the front.
 ///   --plates     a machine: size and place of its head are read from the pictures, not from the skins (placed.blood).
-///   --level      a body longer than it is wide, whose front was drawn larger than its side: brings all sides to one height.
+///   --level      a body longer than it is wide, whose front was drawn larger than its side: brings all sides to one height, and whoever shows the eyes wider for its size owns them.
+///   --arms       on two legs with a tail held out: the small arm before the chest in the profile is set in left and right.
 ///   --plain      a smooth piece without a twin, such as a tank of glass: its light and dark is paint, and presses no form into it.
 ///   --temples    try it when a dark streak of brow or hair lies across a temple: what was healed round an eye then paints only what no other side sees. It helped the bald wizard; another man only got his streak on the other temple.
 ///   --hand 11    a hand is this long from wrist to fingertip, in hundredths of the body's height. 11 is right for people, men and women. Without it the hand is as large as it fits best, often too small.
@@ -106,6 +107,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
         let level = false
         let plates = false
         let beast = false
+        let arms = false
         let plain = false
         let only_look = false
         let quick = false
@@ -120,6 +122,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             if word == "--level" { level = true }
             if word == "--plates" { plates = true }
             if word == "--beast" { beast = true }
+            if word == "--arms" { arms = true }
             if word == "--unturned" { turns = false }
             if word == "--plain" { plain = true }
             if word == "--look" { only_look = true }
@@ -171,7 +174,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             }
             return if good { 0 } else { 2 }
         }
-        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick, beast) catch {
+        let whole = made(drawn, second, hold, trust, straight, turns, square, level, plain, quick, beast, arms) catch {
             Unreadable { why } => {
                 std.sys.Stdio.eprintln("body.png: $why")
                 return 1
@@ -330,6 +333,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             let (near, ways) = seen_from(body, ups, seat)
             let look = if std.sys.Fs.exists("$out/eyes.json")? { std.json.decode<Eye>(std.sys.Fs.read_text("$out/eyes.json")?)? } else { Eye {} }
             let open = lidded(sheet, look)
+            if level {
+                let sides = views.clone()
+                for l in field.limbs { if l.kind == Kind.Head { sides = l.made.views.clone() } }
+                given_up(mut open, sheet.w.to_u64(), sides)
+            }
             let eyes = sockets_of(sheet, from, shots(near, ways, from, wide, tall_of), open)
             // a person's pupil lies above the middle of the opening: 3.5 mm under the upper lid and 5.2 over the lower
             if look.high > 0.0 { for e in mut eyes { e.lift = e.high * 0.1; e.at = e.at.add(math.Vec3.Y.scale(e.lift)) } }
