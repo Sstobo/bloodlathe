@@ -173,6 +173,25 @@ This opens a yard in the browser. Click the ground to send it there, its body to
 
 **The others in your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. [`torn.blood`](../testing/limbs/walker/torn.blood) is the tearing: `whole()`, `tears(k)`, and `part` for how each piece stands. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
 
+## Four arms
+
+For a person or a monster on two legs, finished and with empty hands. A `fast` one will do.
+
+```sh
+./bloodlathe fourarms NAME on
+./bloodlathe fourarms NAME on enamel=#e8e0cc trim=#b0603a
+./bloodlathe fourarms NAME none
+```
+
+It takes seconds and no drawing. The word goes into `brief.json` as `"four_arms": "on"`, so every later build keeps them. The body with two arms stays beside it as `NAME-twoarmed.glb`.
+
+- **Draw the figure with two arms.** The second pair is the first once more, sleeves and hands and all, lower on the ribs. Nobody draws it.
+- **All four hands are armed:** a sword in each upper one, a round shield lower left, a mace lower right. `enamel=` colours the shield, `trim=` the metal on it and on the hilts.
+- **To fight, build it with `moves=sword`.** `Sword_Idle`, `Sword_Attack`, `Sword_Block` and `Sword_Heavy_Combo` keep their names, lengths and footwork. The recorded sword arm leads, and the other three strike when the turning body carries them forward. In every other move it carries its weapons.
+- **Weapons stay out of everything.** They and the arms give way to the body, to each other and to the floor, spread over the moments before and after. On a slim knight nothing met anything in any move. A bulky body has less room, and then a shield may graze a belt or a weapon a leg: `fourarms.txt` says where and how deep.
+- **Bones:** `upperarm_low_l`, `lowerarm_low_l`, `hand_low_l`, and the same with `_r`. The fists stay closed.
+- Weak spots: a body that already holds a tool is refused, no wings on the same body yet, robes and capes don't make room for the arms, and the weapons are always these four.
+
 ## Wings
 
 For a person, a monster on two legs, an `animal` or a `beast`. Not for a `snake`, a `chain` or a `crawler` yet.

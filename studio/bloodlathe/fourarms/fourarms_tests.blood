@@ -1,0 +1,60 @@
+namespace fourarms
+
+/// The mannequin, standing with its arms out: the worst place for them to begin.
+fn man(name: str, loops: bool) -> model.Model needs { std.sys.Fs } fails { model.Bad, std.sys.IoError, std.Malformed, std.Overflow } {
+    let m = model.read(std.sys.Fs.read("library/parts/humanoid/mannequin-m.glb")?)?
+    m.moves = [model.Move { name: name.clone(), seconds: 1.5, loops, hit: -1.0, tracks: [] }]
+    m
+}
+test "a person gets a second pair of arms, armed, that meets nothing, and only once" {
+    provide { std.sys.Host } {
+        for (name, loops) in [("Sword_Idle", true), ("Sword_Attack", false), ("Walk_Loop", true)] {
+            let m = man(name, loops)?
+            let before = m.bones.len()
+            let (_, worst) = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
+            assert(worst < 0.01)
+            // and as somebody reads it who gets the file
+            let again = model.read(m.write()?)?
+            assert(again.bones.len() == before + 6)
+            let bad = tried(again)
+            if !bad.is_empty() { fail model.Bad { why: bad[0].clone() } }
+            let twice = false
+            let _ = finished(mut again, math.Vec3.ONE, math.Vec3.ONE) catch { _ => { twice = true; (Vec<str>.new(), 0.0f32) } }
+            assert(twice)
+        }
+    }
+}
+test "every point of the new arms hangs on them alone, and their shoulders are closed" {
+    provide { std.sys.Host } {
+        let m = man("Walk_Loop", true)?
+        let first = m.bones.len()
+        let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
+        let seen = 0u64
+        for p in m.parts {
+            if !p.name.contains("_low_") || !p.bends { continue }
+            seen += 1
+            for i in 0..p.points.len() / model.POINT {
+                let (sum, k) = (0u64, i * model.POINT)
+                for h in 0u64..4 { sum += p.points[k + 36 + h].to_u64(); if p.points[k + 36 + h] > 0 { assert(p.points[k + 32 + h].to_u64() >= first) } }
+                assert(sum == 255)
+            }
+        }
+        assert(seen >= 2)
+    }
+}
+test "a shoulder is round behind its joint and pulls a torn edge shut" {
+    let b = Ball { at: math.Vec3.ZERO, way: math.Vec3.X, r: 0.1 }
+    let (p, n) = (v(-0.06, 0.3, 0.0), math.Vec3.Y)
+    b.shut(mut p, mut n, false)
+    assert((p.length() - 0.1).abs() < 0.001)
+    let (q, w) = (v(0.02, 0.09, 0.0), math.Vec3.Y)
+    b.shut(mut q, mut w, true)
+    assert(q.distance(v(-0.1, 0.0, 0.0)) < 0.001)
+    let (far, up) = (v(0.3, 0.2, 0.0), math.Vec3.Y)
+    b.shut(mut far, mut up, false)
+    assert(far.y == 0.2)
+}
+test "two lengths know their nearest spots" {
+    let (p, q, _) = nearest(Rod { a: v(-1.0, 0.0, 0.0), b: v(1.0, 0.0, 0.0), r: 0.1 }, Rod { a: v(0.3, 1.0, -1.0), b: v(0.3, 1.0, 1.0), r: 0.1 })
+    assert(p.distance(v(0.3, 0.0, 0.0)) < 0.001 && q.distance(v(0.3, 1.0, 0.0)) < 0.001)
+}
