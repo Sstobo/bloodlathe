@@ -5,7 +5,8 @@ Newest first.
 **31 December 2026**
 
 - **Blow it up, and it comes apart.** Hit any creature with a meteor in the stage and it falls into its own pieces, a hydra into all its heads, with raw flesh where it was cut. Every build now makes these pieces and checks them. One you have already: `./bloodlathe explode NAME`, some seconds and no drawing. [More](docs/creatures.md#it-comes-apart)
-- **One pair of horns.** A bull or a stag could end up with two, one behind the other, where its horns were drawn larger on the body than on the head. Now only the finely drawn ones stay. Build yours again, no new drawing needed
+- **One pair of horns.** A bull or a stag could end up with two, one behind the other, where its horns were drawn larger on the body than on the head. Now only the finely drawn ones stay. Horns and ears also move with the head, and stay on it when it is blown up. Build yours again, no new drawing needed
+- **Wings on a humped back.** On an animal with a hump they could grow out of its sides. Now they always start at the top of the back
 - **From one move to the next without skating.** A walk goes over into a swing, or a blow breaks a swing off, at any moment, and feet that stand stay where they are. For games in Blood, and not in the model file. New, so tell us how it went. [How](docs/in-your-game.md#from-one-move-to-another)
 - **A heavy weapon is swung heavily.** It winds up longer, draws the body along and comes back slowly, so blows land later. The model file says when: read `hits` there, not in `moves.json`. `"swings": 0` in `brief.json` keeps the old timing. [How](docs/in-your-game.md#bones)
 - **Feet stand or step in a fight** in place of sliding, up to a metre before. The model file now says where the body goes during an attack, and a game has to follow it, or feet can slide more than before. `"fights": "recorded"` in `brief.json` keeps the old attacks. Build yours again. [How](docs/in-your-game.md#bones)
