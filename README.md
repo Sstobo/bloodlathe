@@ -186,6 +186,6 @@ The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
 ## Issues and licence
 
-Bugs and ideas are welcome as issues. This repository is generated from a larger one, so an accepted pull request is carried over by hand.
+Bugs and ideas are welcome as issues, and changes as pull requests. Bloodlathe is made here, in this repository.
 
 [MIT](LICENSE). What comes from others keeps its own licence: [THIRD-PARTY.md](THIRD-PARTY.md).

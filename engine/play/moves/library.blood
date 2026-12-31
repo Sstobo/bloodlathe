@@ -1,11 +1,10 @@
-/// Every ready-made move for a human, out of library/parts/humanoid/humanoid.moves, on any body that stands on that rig: library/parts/humanoid/RIG.md.
+/// Every ready-made move for a human, out of library/parts/humanoid/humanoid.moves, on any body that stands on that rig: library/parts/humanoid/rig.json.
 namespace moves
 
-/// Player and human animation references, in selector order. M is the default.
-pub const MANNEQUINS: [str; 2] = ["library/parts/humanoid/mannequin-m.glb", "library/parts/humanoid/mannequin-f.glb"]
+/// The body the human moves were made on.
+pub const MANNEQUINS: [str; 1] = ["library/parts/humanoid/mannequin-m.glb"]
+/// The 84 moves of the free editions.
 pub const HUMAN_MOVES: str = "library/parts/humanoid/humanoid.moves"
-/// The 84 of them that are in the free editions, and nothing else: what the public Bloodlathe has. studio/bloodlathe/public.
-pub const FREE_MOVES: str = "library/parts/humanoid/free.moves"
 
 // Sum of the two leg segments in mannequin-m.glb, in metres.
 pub const RIG_LEG: f32 = 0.82979

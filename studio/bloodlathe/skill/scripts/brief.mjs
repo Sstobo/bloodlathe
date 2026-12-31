@@ -18,7 +18,7 @@ export const EVERYDAY = ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Fwd_Loop', 'Jog
   sword: ['Sprint_Loop', 'Sword_Idle', 'Sword_Attack', 'Sword_Block', 'Sword_Heavy_Combo', 'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land'], bow: ['Sprint_Loop', 'Bow_Notch', 'Bow_Aim_Neutral', 'Bow_Shoot', 'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land'],
   brawler: ['Sprint_Loop', 'Punch_Cross', 'Punch_Jab', 'Melee_Hook', 'Kick', 'Walk_Carry_Loop'], gun: ['Sprint_Loop', 'Pistol_Idle_Loop', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Pistol_Reload', 'Punch_Cross', 'Hit_Chest'], sneak: ['Sprint_Loop', 'Crouch_Idle_Loop', 'Crouch_Fwd_Loop', 'Sword_Light_A', 'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land'], undead: ['Zombie_Idle_Loop', 'Zombie_Walk_Fwd_Loop', 'Zombie_Scratch', 'Zombie_Bite'] }
 
-// the free editions of the moves lack some of these (studio/bloodlathe/public): the nearest one they have, else none
+// the free editions of the moves lack some of these: the nearest one they have, else none
 export const NEAR = { Walk_Fwd_Loop: 'Walk_Loop', Mining_Loop: 'TreeChopping_Loop' }
 export const held = (names, have = new Set(JSON.parse(readFileSync('library/parts/humanoid/moves.json', 'utf8')).map(m => m.name))) => [...new Set(names.map(n => have.has(n) ? n : NEAR[n]).filter(n => have.has(n)))]
 
