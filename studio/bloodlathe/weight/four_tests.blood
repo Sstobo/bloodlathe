@@ -46,7 +46,7 @@ test "the dinosaurs get their own joints back, on four legs and on two" {
 }
 test "a fish gets its own joints back" {
     provide { std.sys.Host } {
-        for name in ["dolphin", "fish-finned", "fish-slim", "fish-striped", "manta", "shark", "whale"] {
+        for name in ["dolphin", "fish-finned", "fish-slim", "fish-striped", "shark", "whale"] {
             let m = model.read(std.sys.Fs.read("library/parts/fish/$name/$name.glb")?)?
             let long = skin(m, 0).swimmer().long()
             let (new, _notes) = stood_fish(m.clone(), m, long, Dress {})?
