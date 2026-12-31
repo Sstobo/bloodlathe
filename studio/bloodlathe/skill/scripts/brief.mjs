@@ -102,7 +102,7 @@ if (mine) {
   let a; const began = Date.now()
   if (from) a = JSON.parse(readFileSync(from, 'utf8')); else {
     const { answer, findCodex } = await import('../../../../tools/art/chatgpt.mjs')
-    a = await answer({ codex: findCodex() ?? stop("The ChatGPT app isn't on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture, SHEET], schema: { ...QUESTIONS, properties: { ...QUESTIONS.properties, skeleton: question(named('')) } },
+    a = await answer({ codex: findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture, SHEET], schema: { ...QUESTIONS, properties: { ...QUESTIONS.properties, skeleton: question(named('')) } },
       prompt: `The first attached picture shows a figure for a game. The second one shows every skeleton we have, for the question about it. Its owner says about it: "${line}". Look closely and answer every question of the form. We build a 3D figure from your answers: the words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. LEFT and RIGHT are always the figure's own. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` })
   }
   const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'skeleton', 'armour'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))

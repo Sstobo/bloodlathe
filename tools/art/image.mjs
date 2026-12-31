@@ -29,7 +29,7 @@ async function google() {
 }
 if (o.dry) { console.log(o.maker == 'google' ? JSON.stringify(body(), (k, v) => k == 'data' ? `(${v.length} letters)` : v, 1) : order({ prompt: words, images: o.ref, ...o })); process.exit() }
 if (o.maker == 'google' && !o.paid) stop('This costs the owner money. Ask first, then add --paid');
-const codex = o.maker == 'chatgpt' && (findCodex() ?? stop("The ChatGPT app isn't on this computer"));
+const codex = o.maker == 'chatgpt' && (findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer"));
 note('sent', words); console.error(`Order ${lines().filter(l => l.split('\t')[1] == 'sent').length} of today is out`);
 try {
   const bytes = o.maker == 'google' ? await google() : await paint({ codex, prompt: words, images: o.ref, aspect: o.aspect, transparent: o.transparent }); if (!isPicture(bytes)) throw new Error('What came back is no picture');

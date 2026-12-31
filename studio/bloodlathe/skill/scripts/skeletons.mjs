@@ -25,7 +25,7 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
   const [what, picture, line] = process.argv.slice(2), stop = t => { console.error(t); process.exit(1) }
   if (what == 'kind') console.log(kind_of(JSON.parse(readFileSync(join(picture, 'brief.json'), 'utf8'))))
   else if (what == 'choose') {
-    const { answer, findCodex } = await import('../../../../tools/art/chatgpt.mjs'), codex = findCodex() ?? stop("The ChatGPT app isn't on this computer. Look at " + SHEET + ' yourself and name the body')
+    const { answer, findCodex } = await import('../../../../tools/art/chatgpt.mjs'), codex = findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Look at " + SHEET + ' yourself and name the body')
     const form = { type: 'object', additionalProperties: false, required: ['alive', 'skeleton'], properties: { alive: { type: 'boolean', description: 'false for a thing without any bones or joints that walk: a car, a ship, a house, a chest. A walking machine or a robot is true' }, skeleton: question() } }
     const a = await answer({ codex, images: [picture, SHEET], schema: form, prompt: `The first attached picture shows something for a game. Its owner says about it: "${line}". The second picture shows every skeleton we can give it, each with its name below. Do any of these come close? Pick the closest. The owner's line wins over the picture.` })
     const it = SKELETONS.find(s => s.name == a.skeleton.closest); if (a.alive) console.error(picked(a.skeleton, it.body)); console.log(a.alive ? it.body || 'person' : 'prop')
