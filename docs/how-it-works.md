@@ -39,6 +39,7 @@ flowchart TB
 | `wear` | Robes and long hair, if there are any | `worn.txt` |
 | `fit` | Glass helmets, packs and tools, if there are any | `gear-seen.png` |
 | wings | Last of all, if `brief.json` has `"wings"`. [What they are](creatures.md#wings) | `wings.txt` |
+| four arms | Last of all, if `brief.json` has `"four_arms"`. [What they are](creatures.md#four-arms) | `fourarms.txt` |
 
 `NAME.glb` is for games: at most 33,000 triangles and 6 MB, or 36,000 and 7 MB with a pack or tools. `NAME-full.glb`, from `better`, has about four times the detail.
 

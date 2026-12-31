@@ -30,6 +30,7 @@
 #   ./bloodlathe check NAME                              measure the drawings, if something looks wrong
 #   ./bloodlathe build NAME STEP ...                     only some steps of the careful build
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
+#   ./bloodlathe fourarms NAME on|none                   a second pair of arms for a finished person, armed and fighting
 #   ./bloodlathe far NAME [MOVE ...]                      for far away and for crowds: a light body, and snapshots from all sides
 #   ./bloodlathe watch NAME                              while one of these is at work: waits for its next step and says which pictures to show
 #   ./bloodlathe next NAME                               what this character needs now
@@ -146,6 +147,9 @@ sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Bu
 wings) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe wings NAME bat, or feathers, or none"; case $(body "$1") in chain|snake|fish|prop) stop "Only a person's body, an animal and a beast can have wings" ;; esac
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   told "$1"; keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+fourarms) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe fourarms NAME on, or none"; [ "$(body "$1")" = figure ] || stop "Only a person's body can have four arms"
+  [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
+  told "$1"; keep "$1"; code=0; studio/bloodlathe/fourarms.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
 far) ready; known "${1:-}"; exec studio/bloodlathe/far.sh "$@" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
 watch) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; named "${1:-}"; exec node $scripts/steps.mjs watch "$@" ;;
