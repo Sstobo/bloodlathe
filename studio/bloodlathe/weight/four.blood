@@ -19,6 +19,8 @@ pub struct Four {
     pub eyes: f64
     pub notes: Vec<str>
     outline: Vec<(sinew.V, sinew.V)>
+    /// it goes on two legs: legs 0 and 1 are only the place on its chest over which its arms hang
+    pub two: bool = false
 }
 
 pub fn Leg.top(l: Leg) -> f64 { l.high[l.high.len() - 1] }
@@ -76,7 +78,10 @@ pub fn Four.trunk(f: Four, z: f64) -> (f64, f64) {
     best
 }
 
-pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
+pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } { s.stands_on(eyes, 0.0)? }
+/// chest: 0 for one on four legs. For one on two, a tyrant or a raptor, how far from its hips to its muzzle its arms hang, as a share.
+pub fn Skin.stands_on(s: Skin, eyes: Vec<sinew.V>, chest: f64) -> Four fails { Unknown } {
+    let two = chest > 0.0
     let notes: Vec<str> = []
     let low = FAR
     let mid: f64 = 0.0
@@ -84,11 +89,25 @@ pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
     let height: Vec<f64> = [p.y - low for p in s.at]
     let high: f64 = 0.0
     for i in 0..s.at.len() { if s.main[i] { high = high.max(height[i]) } }
+    let soles = s.rings(height, high * 0.015)
     // four rings near the ground, two on each side
     let start: Vec<Ring> = []
     let from: f64 = 0.0
     for part in [0.09f64, 0.07, 0.11, 0.13, 0.05, 0.15] {
         let rings = s.rings(height, high * part)
+        // a tail with spikes can hang that low. What stands on the ground counts
+        let stand: Vec<Ring> = [r for r in rings if soles.find_index { q => q.mid.sub(r.mid).long() < high * 0.13 } is .Some(_)]
+        if stand.len() >= (if two { 2u64 } else { 4 }) { rings = stand }
+        if two {
+            // both feet are the largest rings down there, one on each side
+            if rings.len() < 2 || rings[1].long < 0.4 * rings[0].long { continue }
+            let (a, b) = if rings[0].mid.x > rings[1].mid.x { (rings[0], rings[1]) } else { (rings[1], rings[0]) }
+            mid = (a.mid.x + b.mid.x) * 0.5
+            if a.mid.x - b.mid.x < high * 0.04 { continue }
+            from = high * part
+            start = [a, b]
+            break
+        }
         if rings.len() < 4 { continue }
         let four = rings[..4]
         let middle: f64 = 0.0
@@ -103,7 +122,7 @@ pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
             if left[0].mid.z > left[1].mid.z { left[1] } else { left[0] }, if right[0].mid.z > right[1].mid.z { right[1] } else { right[0] }]
         break
     }
-    if start.len() < 4 { fail Unknown { name: "four legs that stand apart" } }
+    if start.len() < (if two { 2u64 } else { 4 }) { fail Unknown { name: if two { "two legs that stand apart" } else { "four legs that stand apart" } } }
     let step = high * 0.008
     let legs: Vec<Leg> = []
     for r in start {
@@ -140,21 +159,18 @@ pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
         }
         legs.push(leg)
     }
-    // the outline in the plane through the middle
-    let outline: Vec<(sinew.V, sinew.V)> = []
-    let plane = mid + high * 0.0037
-    for t in 0..s.tri.len() / 3 {
-        let c = [s.tri[t * 3].to_u64(), s.tri[t * 3 + 1].to_u64(), s.tri[t * 3 + 2].to_u64()]
-        if !s.main[c[0]] { continue }
-        let ends: Vec<sinew.V> = []
-        for k in 0u64..3 {
-            let (a, b) = (s.at[c[k]], s.at[c[(k + 1) % 3]])
-            if (a.x > plane) == (b.x > plane) { continue }
-            ends.push(mix(a, b, (plane - a.x) / (b.x - a.x)))
-        }
-        if ends.len() == 2 { outline.push((ends[0], ends[1])) }
+    let outline = s.outline(mid + high * 0.0037)
+    if two {
+        let ahead: f64 = -FAR
+        for i in 0..s.at.len() { if s.main[i] && height[i] > high * 0.3 { ahead = ahead.max(s.at[i].z) } }
+        let hips = (legs[0].at(FAR).z + legs[1].at(FAR).z) * 0.5
+        let z = hips + (ahead - hips) * chest
+        let hangs: Vec<Leg> = []
+        for k in 0u64..2 { let x = legs[k].at(FAR).x; hangs.push(Leg { high: [0.0, high * 0.3], rings: [Ring { long: step, mid: sinew.v(x, low, z) }, Ring { long: step, mid: sinew.v(x, low + high * 0.3, z) }] }) }
+        for l in legs { hangs.push(l.clone()) }
+        legs = move hangs
     }
-    let f = Four { legs, tall: 0.0, mid, neck: Ridge { at: [], round: [] }, tail: Ridge { at: [], round: [] }, eyes: 0.0, notes, outline }
+    let f = Four { two, legs, tall: 0.0, mid, neck: Ridge { at: [], round: [] }, tail: Ridge { at: [], round: [] }, eyes: 0.0, notes, outline }
     let (front, back) = (f.front(), f.back())
     let (_, top) = f.trunk((front + back) * 0.5)
     f.tall = top - low
@@ -186,7 +202,9 @@ pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
         let wide = f.legs[2].rings[f.legs[2].rings.len() / 2].long / 6.2831853
         if p.z > beside.z - wide && height[i] < f.legs[2].top() { continue }
         if p.z > back { continue }
-        if away[i] > far { far = away[i]; tip = i }
+        // plates and spikes on the rump are a long way round too, but not so far behind
+        let score = away[i] + (back - p.z) * 1.5
+        if score > far { far = score; tip = i }
     }
     if far > 0.0 { f.tail = s.ridge(s.walk([tip.to_u32()]), s.at[tip], f.tall, back, -1.0, mid) }
     if f.tail.at.len() < 4 || f.tail.long() < f.tall * 0.12 { f.tail = Ridge { at: [], round: [] }; f.notes.push("no tail seen") }
@@ -195,8 +213,24 @@ pub fn Skin.four(s: Skin, eyes: Vec<sinew.V>) -> Four fails { Unknown } {
         for e in eyes { p = p.add(e.scale(1.0 / eyes.len().to_f64())) }
         f.eyes = f.neck.nearest(p)
     }
-    for i in 0u64..4 { if f.legs[i].top() < f.tall * 0.25 { f.notes.push("leg $i runs into the body already ${(f.legs[i].top() / f.tall * 100.0).round()} % up") } }
+    for i in (if two { 2u64 } else { 0 })..4 { if f.legs[i].top() < f.tall * 0.25 { f.notes.push("leg $i runs into the body already ${(f.legs[i].top() / f.tall * 100.0).round()} % up") } }
     f
+}
+/// The outline in an upright plane along it.
+fn Skin.outline(s: Skin, plane: f64) -> Vec<(sinew.V, sinew.V)> {
+    let outline: Vec<(sinew.V, sinew.V)> = []
+    for t in 0..s.tri.len() / 3 {
+        let c = [s.tri[t * 3].to_u64(), s.tri[t * 3 + 1].to_u64(), s.tri[t * 3 + 2].to_u64()]
+        if !s.main[c[0]] { continue }
+        let ends: Vec<sinew.V> = []
+        for k in 0u64..3 {
+            let (a, b) = (s.at[c[k]], s.at[c[(k + 1) % 3]])
+            if (a.x > plane) == (b.x > plane) { continue }
+            ends.push(mix(a, b, (plane - a.x) / (b.x - a.x)))
+        }
+        if ends.len() == 2 { outline.push((ends[0], ends[1])) }
+    }
+    outline
 }
 /// Where the forelegs and the hind legs come out of the trunk.
 pub fn Four.front(f: Four) -> f64 { (f.legs[0].at(FAR).z + f.legs[1].at(FAR).z) * 0.5 }
@@ -220,7 +254,8 @@ priv fn Skin.ridge(s: Skin, field: Vec<f64>, tip: sinew.V, tall: f64, end: f64, 
         if way < 0.0 && out.at.len() > 4 {
             let typical: f64 = 0.0
             for r in out.round { typical = typical.max(r) }
-            if next.long > typical * 1.35 + step { break }
+            // the root of a spike at the very end is no rump yet
+            if next.long > typical * 1.35 + step && (next.long > tall * 0.7 || out.long() > tall * 0.4) { break }
         }
         last = next
         out.at.push(sinew.v(mid, next.mid.y, next.mid.z))
