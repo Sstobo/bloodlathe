@@ -5,6 +5,8 @@
 #   ./bloodlathe skeletons                               every skeleton there is, with a picture. Does one come close to yours?
 #   ./bloodlathe make NAME PICTURE.png "who it is" [BODY]   a quick first model, on a Mac with the ChatGPT app
 #
+#   ./bloodlathe fast NAME "who it is" [PICTURE.png]      only to test with: one drawing, from words alone, and a model that moves in about two minutes
+#
 # BODY says whose skeleton it gets. Left out, make picks the closest one by itself:
 #   person  people, robots and monsters that stand upright
 #   animal  four legs and one head: a wolf, a horse, a stag, a griffin. Dinosaurs too, also on two
@@ -91,6 +93,12 @@ make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTUR
   fi
   keep "$1"; code=0; QUICK=1 studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" "$4" || code=$?
   shown $code "$1" "$(place "$1")/$1.glb" ;;
+fast) ready; [ $# -ge 2 ] || stop './bloodlathe fast NAME "who it is, with build, clothes and colours" [PICTURE.png] [tall=1.8] [kilos=80] [arms=man|woman] [moves=sword] [face]'; named "$1"
+  name=$1; me=studio/creatures/$name; line=$2; shift 2
+  for w; do shift; case $w in *=*) ;; *.png|*.PNG) w=$(path "$w") ;; esac; set -- "$@" "$w"; done; node $scripts/fast.mjs "$me" "$line" "$@"
+  if [ -n "$(missing "$name")" ] && ! painter; then exec ./bloodlathe next "$name"; fi
+  told "$name"; node $scripts/sheets.mjs "$me" quick || stop "The drawing did not come. Run the same command again"
+  exec ./bloodlathe build "$name" ;;
 skeletons) exec node $scripts/skeletons.mjs ;;
 questions) case ${1:-} in ''|person) exec node $scripts/brief.mjs --ask ;; animal|fish|beast|snake|crawler|chain|prop) exec node $scripts/bodies.mjs "$1" --ask ;; *) stop "./bloodlathe questions, or questions animal, fish, beast, snake, crawler, chain or prop" ;; esac ;;
 start)
@@ -103,6 +111,7 @@ build) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || [ -f "studio/creatur
   told "$1"; keep "$1"; code=0; name=$1; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
   studio/bloodlathe/"$(tool "$name")" "$name" "$@" || code=$?; shown $code "$name" "$(place "$name")/$name.glb" ;;
 better) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop has no second pass: change prop.json and build it again"
+  ! grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json" || stop "$1 is a fast one, only to test with. For a fine one begin anew, from a picture: ./bloodlathe make NAME PICTURE.png \"who it is\""
   told "$1"; left=$(missing "$1" all)
   if [ -n "$left" ] && painter; then node $scripts/sheets.mjs "studio/creatures/$1" all || true; left=$(missing "$1" all); fi
   if [ -n "$left" ]; then node $scripts/sheets.mjs "studio/creatures/$1" all --dry; echo "Draw these and save each as studio/creatures/$1/source/SHEET.png:" $left; echo "Then run the same command again: ./bloodlathe better $1"; exit 0; fi
@@ -154,7 +163,8 @@ next)
   else
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
     for f in fit.png eyes-close.png head-painted.png gear-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
-    if [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
+    if grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json"; then echo "This is a fast one, only to test with. For a fine one begin anew, from a picture: ./bloodlathe make NAME PICTURE.png \"who it is\""
+    elif [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
     else case $(body "$1") in chain|snake|fish|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"
       [ ! -f "studio/creatures/$1/close/front.png" ] || [ -f "studio/creatures/$1/close/chest.png" ] || [ "$(body "$1")" != figure ] || [ "$(node $scripts/close.mjs "studio/creatures/$1" --kind)" != person ] || echo "Sharper still, for one seen from close by: ./bloodlathe closer $1"; fi
     echo "See it move: ./bloodlathe show $1"

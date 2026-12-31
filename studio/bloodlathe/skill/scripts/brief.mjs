@@ -12,7 +12,7 @@ const text = description => ({ type: 'string', description }), one = (descriptio
 const HAND = { person: 11, long: 12, huge: 14 }, SLEEVE = { elbow: .5, forearm: .75, wrist: .88, hand: 1 }, OPEN = { shut: [.01, .03], ajar: [.04, .09], wide: [.08, .2] }, COLLAR = { none: [0, 0], low: [.06, .03], tall: [.16, .09] }, IRIS = { small: 18, normal: 23, large: 28 }
 // the white of a real eye lies in the shadow of its lids and is no brighter than the skin. Pure white stares
 const dim = c => { const m = Math.max(...c); return m > .42 ? c.map(v => +(v * .42 / m).toFixed(3)) : c }
-const EVERYDAY = ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Fwd_Loop', 'Jog_Fwd_Loop'], MOVES = {
+export const EVERYDAY = ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Fwd_Loop', 'Jog_Fwd_Loop'], MOVES = {
   villager: ['Idle_LookAround_Loop', 'Walk_Carry_Loop', 'Interact'], farmer: ['Walk_Carry_Loop', 'Mining_Loop', 'Farm_PlantSeed', 'Farm_ScatteringSeeds', 'Farm_Watering', 'Farm_Harvest'],
   caster: ['Sprint_Loop', 'Spell_Simple_Idle_Loop', 'Spell_Simple_Shoot', 'Spell_Double_Enter', 'Spell_Double_Idle_Loop', 'Spell_Double_Shoot_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land'],
   sword: ['Sprint_Loop', 'Sword_Idle', 'Sword_Attack', 'Sword_Block', 'Sword_Heavy_Combo', 'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land'], bow: ['Sprint_Loop', 'Bow_Notch', 'Bow_Aim_Neutral', 'Bow_Shoot', 'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land'],

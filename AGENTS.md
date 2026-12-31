@@ -91,6 +91,21 @@ Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest b
 
 Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own.
 
+### Only to test with: fast
+
+The user wants something that moves, to try a game or an idea with, and how it looks matters little? Then no picture is needed and there are no questions, only one drawing:
+
+```sh
+./bloodlathe fast NAME "who it is, with build, clothes and colours"    # in the background: a minute to draw, half a minute at most to build
+./bloodlathe watch NAME                                                # beside it
+```
+
+- **Your words are the whole design.** Say build, clothes, colours, helmet and shoes in plain English, from top to toe. With a picture after the words, it is drawn like that one.
+- More words, if you need them: `tall=2.1`, `kilos=130`, `arms=woman`, `moves=` with `sword`, `brawler`, `bow`, `gun`, `caster`, `sneak`, `farmer`, `villager` or `undead`.
+- **A face that is seen?** Put `face` behind the words: a second drawing, just of the head, and about a minute and a half more. Without it the face is soft, with a rough edge at the jaw.
+- Without the ChatGPT app it stops with the drawing it needs: `./bloodlathe orders NAME`, then `./bloodlathe build NAME`.
+- Only for a person's body. Hands and forearms are the ready-made ones, and nothing is held or worn loose. `better` and `sharpen` don't work on it. For a fine one begin anew with `make`.
+
 ## 3. Get the drawings
 
 ```sh
@@ -143,7 +158,7 @@ The last step for anything that goes into a game, once the user is happy with it
 
 ## Rules
 
-- Never paint eyes on the skin. The drawings have empty magenta sockets, and real eyeballs go in.
+- Never paint eyes on the skin, except on a `fast` one. The drawings have empty magenta sockets, and real eyeballs go in.
 - Hands and bare feet come ready-made. Don't shape them.
 - Settings of one character live in `studio/creatures/NAME/`. Don't change the tools for one character.
 - `out/` can be deleted. All of it is built again, except the earlier builds in `out/kept/`.

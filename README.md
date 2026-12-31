@@ -47,6 +47,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 
 - **No 3D AI model and no graphics card.** The same drawings give the same model, on a Mac or a small Linux machine.
 - **Ready to move.** The `.glb` has bones and recorded moves, plus a walk worked out from the character's own weight.
+- **Only to test with?** `./bloodlathe fast NAME "who it is"` makes a model that moves from a line of words and one drawing, in a minute or two.
 - **Quick first.** Four or five drawings and a build of one to three minutes give you a model that moves. A finer pass comes after, only if you want it.
 
 [Every step](docs/how-it-works.md)
@@ -178,6 +179,7 @@ Newest first.
 
 **31 December 2026**
 
+- **A model to test with, in about a minute.** `./bloodlathe fast NAME "who it is"` needs no picture and no answers: one drawing, and somebody who walks, runs and jumps. For trying out a game, not for looking at closely. [More](AGENTS.md#only-to-test-with-fast)
 - **Linux and, as an experiment, Windows.** [What you need and how to set it up](#system-requirements-and-setup), for each system. New, so tell us how it went
 - **See every step.** `./bloodlathe watch NAME`, beside a build, says each time something is finished and which pictures to show, so nobody waits in the dark
 - **Animals bite.** A wolf, a T. rex or a shark is now drawn with its mouth open. The build gives it a jaw and teeth, shuts its mouth, and lets it snap when it attacks. [More](docs/creatures.md#animal-four-legs-one-head)
