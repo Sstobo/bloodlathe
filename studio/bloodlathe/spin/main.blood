@@ -246,7 +246,9 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
                     std.sys.Stdio.eprintln("${field.masts.len()} rods")
                     for r in field.masts { text.push("rod: top ${share(r.top.y / high)} up, ${share(r.wide * 2.0 / high)} thick\n") }
                 }
-                field.limbs.push(Limb { kind: kind, made: move part, seat: seat, ahead: beast && kind == Kind.Head })
+                let limb = Limb { kind: kind, made: move part, seat: seat, ahead: beast && kind == Kind.Head }
+                if limb.ahead { let gone = field.body.shed(limb); if gone > 0 { text.push("head: ${share(gone.to_f32() / field.body.v.len().to_f32())} of the room held horns or the like of the old head, and they went\n") } }
+                field.limbs.push(move limb)
                 names.push(name.clone())
                 std.sys.Stdio.eprintln("$name: ${ms(clock)} ms")
             }

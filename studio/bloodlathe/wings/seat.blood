@@ -5,7 +5,8 @@ namespace wings
 struct Seat { person: bool, chest: u64, mid: math.Vec3, size: f32, hinge: math.Vec3, flank: math.Vec3, lies: bool = false }
 
 /// The resting body as one sees it: every point that hangs on the trunk, and every other, with the way it faces.
-struct Hull { trunk: Vec<math.Vec3>, at: Vec<math.Vec3>, face: Vec<math.Vec3> }
+/// back: every point but those of the head. A bull's hump may move with its neck and its rump with its tail, and both are its back all the same.
+struct Hull { trunk: Vec<math.Vec3>, back: Vec<math.Vec3>, at: Vec<math.Vec3>, face: Vec<math.Vec3> }
 
 fn load3(p: model.Part, i: u64, from: u64) -> math.Vec3 {
     let k = i * model.POINT + from
@@ -56,9 +57,12 @@ fn on_trunk(m: model.Model) -> Vec<bool> {
 }
 fn hull(m: model.Model) -> Hull {
     let trunk = on_trunk(m)
-    let h = Hull { trunk: [], at: [], face: [] }
+    let head: Vec<bool> = [b.name.contains("Head") || b.name.contains("Ear") || b.name.contains("Jaw") || b.name.contains("Horn") for b in m.bones]
+    let h = Hull { trunk: [], back: [], at: [], face: [] }
     skinned(m, resting(m), false, { k, i, p, n =>
-        if trunk[holder(m.parts[k], i)] { h.trunk.push(p) }
+        let on = holder(m.parts[k], i)
+        if trunk[on] { h.trunk.push(p) }
+        if !head[on] { h.back.push(p) }
         h.at.push(p)
         h.face.push(n.normalize_or_zero())
     })
@@ -66,9 +70,9 @@ fn hull(m: model.Model) -> Hull {
 }
 
 /// The outermost spot of the trunk near a line: the rearmost of a person's back, the highest of a beast's.
-fn Hull.out(h: Hull, person: bool, x: f32, along: f32, near: f32) -> Option<f32> {
+fn Hull.out(h: Hull, person: bool, x: f32, along: f32, near: f32, all: bool = false) -> Option<f32> {
     let best: Option<f32> = .None
-    for p in h.trunk {
+    for p in (if all { h.back.clone() } else { h.trunk.clone() }) {
         let (a, far) = if person { (p.y, -p.z) } else { (p.z, p.y) }
         if (p.x.abs() - x).abs() > near || (a - along).abs() > near { continue }
         best = .Some(far.max(best ?? far))
@@ -95,8 +99,8 @@ fn seat(m: model.Model, h: Hull, size: f32) -> Seat fails { model.Bad } {
         let wide: f32 = 0.0
         for p in h.trunk { if (p.z - at[chest].at.z).abs() < 0.15 * u && p.y > at[chest].at.y { wide = wide.max(p.x.abs()) } }
         let (x, z, back) = (wide * 0.5, at[chest].at.z + (front - at[chest].at.z) * 0.3, at[hips].at.z - 0.1 * long)
-        let high = h.out(false, x, z, 0.08 * u) ?? mid.y + 0.3 * u
-        let rump = h.out(false, x, back, 0.08 * u) ?? high
+        let high = h.out(false, x, z, 0.08 * u, true) ?? mid.y + 0.3 * u
+        let rump = h.out(false, x, back, 0.08 * u, true) ?? high
         // a griffin of 1.6 metres at the back spans 7 and a half
         return Seat { person: false, chest, mid, size: u * size * 0.24, hinge: v(x, high - 0.05 * u, z), flank: v(wide * 0.8, rump - 0.10 * u, back), lies: true }
     }

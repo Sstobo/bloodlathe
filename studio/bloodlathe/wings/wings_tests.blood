@@ -41,3 +41,15 @@ test "the shares of every point add up, and the spread wing is where the fingers
         assert(far > 0.9 && far < 1.15)
     }
 }
+/// How high the back is over the front half of the block, when this bone holds it.
+priv fn back_on(name: str) -> f32 {
+    let m = block()
+    m.bones[2].name = name.clone()
+    hull(m).out(false, 0.3, 0.8, 0.15, true) ?? 0.0
+}
+test "an animal's wings grow out of its back, whichever bone holds the hump" {
+    assert((back_on("Torso2") - 1.5).abs() < 0.1)
+    assert((back_on("Neck1") - 1.5).abs() < 0.1)
+    // but not out of its head
+    assert(back_on("Head") < 0.1)
+}

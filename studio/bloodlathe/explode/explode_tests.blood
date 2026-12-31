@@ -143,3 +143,15 @@ test "a body of one skin with a large head on it isn't taken for its horns" {
     let (_, _, wrong) = exploded(m, 0.0, false, 20000, 64)?
     assert(wrong.is_empty())
 }
+test "a wolf's ears hang on its neck and come off with its head" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read("library/parts/animals/wolf/wolf.glb")?)?
+        let (stand, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+        let now = [b.rest for b in m.bones]
+        m.stand(now, mut stand, mut skin)
+        let p = plan(m, soup(m, stand))
+        let head = p.of[m.bone("Head") ?? 0]
+        assert(p.groups[head].head)
+        for b in 0..m.bones.len() { if m.bones[b].name.starts_with("Ear") { assert(p.of[b] == head) } }
+    }
+}

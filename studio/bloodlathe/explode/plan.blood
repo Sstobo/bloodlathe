@@ -77,14 +77,17 @@ priv fn tried(m: model.Model, s: Soup, tall: f32, least: f32) -> Plan {
     let of: Vec<u64> = Vec.filled<u64>(bones, 999999)
     // the bone at which a head begins, for all in it
     let skull: Vec<bool> = []
-    for b in 0..m.bones.len() { skull.push(headed(m.bones[b].name) || (if m.bones[b].up is .Some(u) { skull[u] } else { false })) }
+    let ups: Vec<Option<u64>> = [b.up for b in m.bones]
+    // a wolf's ears hang on its neck, and are part of its head all the same
+    if m.bone("Head") is .Some(head) { for b in head + 1..m.bones.len() { if m.bones[b].name.starts_with("Ear") && ups[b] is .Some(u) && !m.bones[u].name.starts_with("Ear") { ups[b] = .Some(head) } } }
+    for b in 0..m.bones.len() { skull.push(headed(m.bones[b].name) || (if ups[b] is .Some(u) { skull[u] } else { false })) }
     // where a limb leaves the trunk it may be short and thick, as a hydra's legs are
     let forks: Vec<u64> = Vec.filled<u64>(bones, 0)
     for b in m.bones { if b.up is .Some(u) { forks[u] += 1 } }
     let b = m.bones.len()
     while b > 0 {
         b -= 1
-        let up = m.bones[b].up
+        let up = ups[b]
         let inside = skull[b] && (if up is .Some(u) { skull[u] } else { false })
         let l = lump(skin[b])
         let (long, thick) = (l.half[0] * 2.0, l.half[1] * 2.0)
