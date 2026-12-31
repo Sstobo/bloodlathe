@@ -8,6 +8,8 @@ Workspace {
         "testing/limbs",
         "testing/limbs/heads",
         "testing/limbs/heads/try",
+        "testing/limbs/walker",
+        "testing/limbs/walker/try",
         "studio/bloodlathe/arms",
         "studio/bloodlathe/close",
         "studio/bloodlathe/kit",

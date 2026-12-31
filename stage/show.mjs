@@ -1,5 +1,5 @@
 // Shows what Bloodlathe has made, in a browser on this computer: turn it, play its moves, knock it over.
-//   node stage/show.mjs [NAME]     leaves the stage running, prints its address and opens it. NOOPEN=1 only prints it.
+//   node stage/show.mjs [NAME] [PAGE]     PAGE: legs.html, where it finds its own footing, in place of the stage. Leaves the stage running, prints its address and opens it. NOOPEN=1 only prints it.
 // Whatever lies in out/figure/NAME/NAME.glb, out/beast/NAME/NAME.glb or out/prop/NAME/NAME.glb is there, the newest first, and earlier builds from out/kept as NAME-1, NAME-2. The stage goes away by itself after three hours without a visit.
 // The rest of this folder is the stage itself, ready-made. Nothing here is sent anywhere: the server answers only this computer.
 import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'; import { dirname, extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -33,15 +33,15 @@ function serve() {
   s.on('error', e => { if (e.code == 'EADDRINUSE' && ++port < FIRST + PORTS) s.listen(port, '127.0.0.1'); else process.exit(1) }); s.listen(port, '127.0.0.1');
 }
 
-async function show(name) {
+async function show(name, page = '') {
   const all = made(), one = name ? all.find(m => m.name == name) : all[0];
   if (!one) { console.error(name ? `${name} isn't built yet` : 'Nothing is built yet'); process.exit(1) }
   const running = async () => { const on = await Promise.all(Array.from({ length: PORTS }, (_, i) => ours(FIRST + i))); return on.indexOf(true) };
   let at = await running();
   if (at < 0) { spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: 'ignore' }).unref(); for (let i = 0; i < 25 && at < 0; i++) { await new Promise(r => setTimeout(r, 200)); at = await running() } }
-  if (at < 0) { console.log(`The stage can't run from here. To see ${one.name}, run this in a terminal of your own: ./bloodlathe show ${one.name}`); return }
-  const address = `http://localhost:${FIRST + at}/#${one.name}`; console.log(`See it move, in Chrome, Edge or Safari: ${address}\nIf that address is gone: ./bloodlathe show ${one.name}`);
+  if (at < 0) { console.log(`The stage can't run from here. To see ${one.name}, run this in a terminal of your own: ./bloodlathe ${page ? 'legs' : 'show'} ${one.name}`); return }
+  const address = `http://localhost:${FIRST + at}/${page}#${one.name}`; console.log(`See it move, in Chrome, Edge or Safari: ${address}\nIf that address is gone: ./bloodlathe ${page ? 'legs' : 'show'} ${one.name}`);
   const opener = process.platform == 'darwin' ? 'open' : process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? 'xdg-open' : '';
   if (opener && !process.env.NOOPEN) spawn(opener, [address], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) == process.argv[1]) process.argv[2] == '--serve' ? serve() : await show(process.argv[2]);
+if (process.argv[1] && fileURLToPath(import.meta.url) == process.argv[1]) process.argv[2] == '--serve' ? serve() : await show(process.argv[2], process.argv[3]);

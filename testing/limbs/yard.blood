@@ -48,3 +48,28 @@ pub fn land(x: f32, z: f32) -> f32 {
 
 /// Where a creature goes when nobody tells it to: once over everything there is.
 pub const ROUND: [[f32; 2]; 10] = [[4.0, 0.0], [10.0, 1.0], [17.0, -2.0], [8.0, -7.0], [0.0, -8.0], [0.0, -17.0], [-14.0, -8.0], [-14.0, 1.0], [-5.0, 8.0], [0.0, 17.0]]
+
+const LINES: u64 = 300
+/// Where line i of the net runs: close together in the middle, far apart outside.
+fn line_at(i: u64) -> f32 { let u = i.to_f32() / LINES.to_f32() * 2.0 - 1.0; 30.0 * u + 150.0 * u * u * u * u * u }
+/// The yard as a net of points (place and normal) and their order, for the graphics chip: page/floor.wgsl draws it.
+pub fn net() -> (Vec<u8>, Vec<u8>, u32) {
+    let side = LINES + 1
+    let points: Vec<u8> = Vec.with_capacity(side * side * 32)
+    for j in 0..side {
+        let z = line_at(j)
+        for i in 0..side {
+            let x = line_at(i)
+            let e = 0.03f32
+            let n = v(land(x - e, z) - land(x + e, z), 2.0 * e, land(x, z - e) - land(x, z + e)).normalize_or_zero()
+            for a in [x, land(x, z), z, 0.0, n.x, n.y, n.z, 0.0] { points.push_u32_le(a.to_bits()) }
+        }
+    }
+    let order: Vec<u8> = Vec.with_capacity(LINES * LINES * 24)
+    for j in 0..LINES { for i in 0..LINES {
+        let a = (j * side + i).to_u32()
+        let s = side.to_u32()
+        for k in [a, a + s, a + 1, a + 1, a + s, a + s + 1] { order.push_u32_le(k) }
+    } }
+    (move points, move order, (LINES * LINES * 6).to_u32())
+}

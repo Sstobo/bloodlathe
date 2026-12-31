@@ -100,7 +100,7 @@ In this order, and it may change:
 
 1. **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 2. **More of the working notes,** for your agent to read.
-3. **A studio for bodies on many legs,** in the browser.
+3. **Animals that find their own footing** on rough ground, as spiders and centipedes do now.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
 
@@ -110,6 +110,7 @@ Newest first.
 
 **30 December 2026**
 
+- **Creatures find their own footing.** Spiders, crabs, centipedes and hydras walk over rocks with no recorded move, and carry on when they lose a leg: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 - **Animals.** One picture of a wolf, a stag or a griffin in, and it walks, gallops, eats and attacks: `BODY` is `animal`. It gets the bones and moves of the nearest of twelve free animals. [More](docs/creatures.md#animal-four-legs-one-head)
 - **Spiders, crabs and walking machines:** `BODY` is `crawler`, one body with 4 to 12 legs that walk without sliding. New, so tell us how it went. [More](docs/creatures.md#crawler-one-body-4-to-12-legs-round-it)
 - **Wings fold better,** and animals can have them too

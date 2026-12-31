@@ -99,10 +99,22 @@ A spider, a crab, a beetle, a walking machine.
 
 - **Drawings:** `segment`, which here is the whole body with its head, `leg`, and where it has them `claw` and `tail`. One leg is drawn, straight, and used for all. A `-normal` of each.
 - **Moves:** Idle, Walk, Charge and Strike, for which it rears up and lifts its front legs. The legs go in two halves that take turns, as a spider's do, and no foot slides.
-- **Every leg has three bones,** `Leg0L`, `Leg0LShin`, `Leg0LBlade` for the first on the left, so a game can take it off or walk it live. The walk that needs no recorded moves, on any ground and with legs missing, is in [`testing/limbs`](../testing/limbs), written in Blood.
+- **Every leg has three bones,** `Leg0L`, `Leg0LShin`, `Leg0LBlade` for the first on the left, so a game can take it off or [walk it live](#it-finds-its-own-footing).
 - Weak spots: all legs are the same, its eyes are painted on, and nobody has made one from fresh drawings yet.
 
 Sizes are in one line of `brief.json`, in heights of the body: `"chain": "round=8 leg=2.6 knee=0.36 ankle=0.68"`. After a change `./bloodlathe build NAME join check` takes seconds.
+
+## It finds its own footing
+
+A `beast`, a `chain` and a `crawler` can also walk without any recorded move. Every foot looks for a place to stand, over rocks, steps and logs, and when a leg comes off the others spread into the gap.
+
+```sh
+./bloodlathe legs NAME
+```
+
+This opens a yard in the browser. Click the ground to send it there, its body to shove it, a leg to take it off.
+
+**In your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
 
 ## Wings
 

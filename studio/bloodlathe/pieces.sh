@@ -11,6 +11,8 @@ chain=$(sed -n 's/^ *"chain": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1)
 for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
+walks=testing/limbs/walker
+[ -x out/walk ] && [ -z "$(find testing/limbs/*.blood $walks engine/model -name '*.blood' -newer out/walk | head -1)" ] || tools/turn blood build $walks/try -o out/walk
 # triangles and dots of paint for one of each: a segment and a leg are paid for as often as the body has them
 want() { case $1 in segment) case $chain in *round=*) echo 12000:2048 ;; *) echo 1500:2048 ;; esac ;; skull) echo 6000:1536 ;; claw) echo 1600:1024 ;; leg) case $chain in *round=*) echo 1200:1024 ;; *) echo 560:1024 ;; esac ;; tail) echo 2600:512 ;; *) echo 700:512 ;; esac; }
 # the four straight sides shape a piece, for the slanted ones are never quite turned as one body would be; a tank without a twin takes all eight, and no form from its light and dark
@@ -32,7 +34,9 @@ light)
   for n in $all; do out/light "$o/$n/body.glb" "$o/$n.glb" "$n:metal=body:$(want "$n")" > "$o/$n/light.log" 2>&1 || { echo "$n:"; tail -5 "$o/$n/light.log"; exit 1; }; done ;;
 # shellcheck disable=SC2086
 join) out/kit chain "$o" "$o/full.glb" $chain; out/arms lean "$o/full.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" triangles=60000 kilobytes=12000 graphics=110 || good=2 ;;
-check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
+check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2
+  # and whether it finds its own footing: half a minute over rubble, two legs taken off on the way
+  out/walk "$o/$name.glb" >> "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
 exit "$good"
