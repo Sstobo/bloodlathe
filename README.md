@@ -110,6 +110,8 @@ Newest first.
 
 **30 December 2026**
 
+- **Hydras, centipedes and spiders build on a Mac again.** One of their tools looked for a file in the wrong place. If yours stopped there, pull and build again
+- **Pincers as large as in the picture,** and a spider keeps its own fangs
 - **Creatures find their own footing.** Spiders, crabs, centipedes and hydras walk over rocks with no recorded move, and carry on when they lose a leg: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 - **Animals.** One picture of a wolf, a stag or a griffin in, and it walks, gallops, eats and attacks: `BODY` is `animal`. It gets the bones and moves of the nearest of twelve free animals. [More](docs/creatures.md#animal-four-legs-one-head)
 - **Spiders, crabs and walking machines:** `BODY` is `crawler`, one body with 4 to 12 legs that walk without sliding. New, so tell us how it went. [More](docs/creatures.md#crawler-one-body-4-to-12-legs-round-it)

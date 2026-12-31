@@ -100,9 +100,9 @@ A spider, a crab, a beetle, a walking machine.
 - **Drawings:** `segment`, which here is the whole body with its head, `leg`, and where it has them `claw` and `tail`. One leg is drawn, straight, and used for all. A `-normal` of each.
 - **Moves:** Idle, Walk, Charge and Strike, for which it rears up and lifts its front legs. The legs go in two halves that take turns, as a spider's do, and no foot slides.
 - **Every leg has three bones,** `Leg0L`, `Leg0LShin`, `Leg0LBlade` for the first on the left, so a game can take it off or [walk it live](#it-finds-its-own-footing).
-- Weak spots: all legs are the same, its eyes are painted on, and nobody has made one from fresh drawings yet.
+- Weak spots: all legs are the same, and its eyes are painted on. Only one has been made from fresh drawings so far.
 
-Sizes are in one line of `brief.json`, in heights of the body: `"chain": "round=8 leg=2.6 knee=0.36 ankle=0.68"`. After a change `./bloodlathe build NAME join check` takes seconds.
+Sizes are in one line of `brief.json`, in heights of the body: `"chain": "round=8 leg=2.6 knee=0.36 ankle=0.68 claw=0.9"`. After a change `./bloodlathe build NAME join check` takes seconds.
 
 ## It finds its own footing
 

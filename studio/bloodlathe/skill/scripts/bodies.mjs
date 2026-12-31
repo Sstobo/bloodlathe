@@ -39,16 +39,16 @@ export const FORMS = {
     skull: text(`${EVERY} The head without its pincers and feelers: shell, face, eyes as they are painted, mouth, cheeks`),
     leg: text(`${EVERY} One leg stretched out into one straight vertical line, from top to bottom: ball joint, upper leg, knee, lower leg, ankle, and the last part down to its point. About eight times as long as thick`), leg_long: number('How long a leg is, in heights of the first segment. 2.25 is usual'),
     knee: number('How far down the leg the knee is, 0 to 1. 0.34 is usual'), ankle: number('How far down the ankle is. 0.65 is usual'),
-    claw: text(`${EVERY} One of the two pincers beside the head, hanging straight down: joint, upper arm, blade to its point. Empty if it has none`),
+    claw: text(`${EVERY} One of the two pincers beside the head, hanging straight down: joint, upper arm, blade to its point. Empty if it has none`), claw_long: number('How long a pincer is, joint to point, in heights of the first segment. 1.8 is huge, 1 usual, 0 if it has none'),
     tail: text(`${EVERY} The tail end behind the last segment, three times as long as high, with its sting if it has one. Empty if the last segment is the end`),
     tank: text(`${EVERY} A thing that stands upright on some segments' backs, such as a glass tank or a spike, on a flat foot. Empty if there is none`), tanks: which('On which segments, 0 the first behind the head'),
     pod: text(`${EVERY} A second such thing, such as a rocket pod. Empty if there is none`), pods: which('On which segments. Never one that has the first thing') }),
   crawler: group('One body with 4 to 12 legs round it, all alike', { ...COMMON('crawler'),
     legs: number('How many legs it has, an even number from 4 to 12. Pincers are not legs'),
-    segment: text(`${EVERY} The whole body with its head, without legs, pincers and feelers: front part, waist, hind part, shell or hair, eyes as they are painted, mouth. Say how long it is compared to its height, and how wide`),
+    segment: text(`${EVERY} The whole body with its head, without legs, pincers and feelers: front part, waist, hind part, shell or hair, eyes as they are painted, mouth with its fangs or small jaws. Say how long it is compared to its height, and how wide`),
     leg: text(`${EVERY} One leg stretched out into one straight vertical line, from top to bottom: hip, upper leg, knee, lower leg, ankle, and the last part down to its point. About eight times as long as thick`), leg_long: number('How long a leg is when stretched, in heights of the body. 2.6 suits a spider, 1.8 a crab'),
     knee: number('How far down the leg the knee is, 0 to 1. 0.36 is usual'), ankle: number('How far down the ankle is. 0.68 is usual'),
-    claw: text(`${EVERY} One of its two pincers or feelers, hanging straight down: joint, upper arm, blade to its point. Empty if it has none`),
+    claw: text(`${EVERY} One of its two big pincers, as a crab or a scorpion has them, hanging straight down: joint, upper arm, blade to its point. Empty if it has none. A spider's fangs and small jaws are no pincers: they belong to the body`), claw_long: number('How long a pincer is, joint to point, in heights of the body, measured in the picture. 0 if it has none'),
     tail: text(`${EVERY} A tail or sting behind the body, three times as long as high. Empty if it has none`) }),
   prop: group('A thing without bones: a vehicle, a ship, a building, furniture', { ...COMMON('prop'),
     front: text('What points forward, for a painter who has to draw it straight from the front: "the bow with its figurehead"'), long: number('Its length from front to back in metres, as large as it would really be'),
@@ -80,6 +80,7 @@ export function written(a, { sha, line }) {
   const round = a.shape == 'crawler' ? Math.round(a.legs) : 0; if (round && (round < 4 || round > 12 || round % 2)) throw Error('A crawler has 4, 6, 8, 10 or 12 legs')
   if (a.shape == 'crawler') a = { many: 1, thin: 0, skull: '', tank: '', tanks: [], pod: '', pods: [], ...a };
   const many = Math.round(a.many); if (!round && !(many > 3 && many < 21)) throw Error('A chain has 4 to 20 segments'); if (!(a.knee > .1 && a.ankle > a.knee + .1 && a.ankle < .95)) throw Error('The knee has to be above the ankle, both between 0 and 1');
+  if (a.claw.trim() && !(a.claw_long > .1 && a.claw_long < 4)) throw Error('Say how long its pincers are, in heights of the body: claw_long')
   const of = `of ${a.who} of the attached picture`, pieces = {
     segment: round ? `ONLY THE BODY WITH ITS HEAD ${of}: all its legs, pincers and feelers are taken off. It lies level, its head pointing at the viewer in the front view. ${dot(a.segment)} Where each leg was there is one round socket in its flank, closed with a flat cap, ${round / 2} on each side.${off}${plain}` : `ONE SINGLE MIDDLE BODY SEGMENT ${of}, taken out of its body, without legs and without anything riding on it.${off} It lies level, its axis pointing at the viewer in the front view. ${dot(a.segment)} In the middle of each flank one round socket where a leg was, closed with a flat cap. Its front and its back end are each ${cut} and closed.${plain} ${front}`,
     skull: !round && `ONLY THE HEAD ${of}, without pincers, without feelers, without any legs and without body. ${dot(a.skull)} Its back end is ${cut} and closed. Its front is its face.${plain} ${front}`,
@@ -89,7 +90,7 @@ export function written(a, { sha, line }) {
     tank: a.tank.trim() && a.tanks.length && `ONLY ONE of the things on the back ${of}, taken off, standing upright on a flat round foot. ${dot(a.tank)}${plain}`,
     pod: a.pod.trim() && a.pods.length && `ONLY ONE of the things on the back ${of}, taken off, standing upright on a flat round foot. ${dot(a.pod)}${plain}` };
   const rides = (name, list) => pieces[name] ? ` ${name}s=${only(list).filter(k => k >= 0 && k < many).join()}` : '';
-  return { brief: { ...base, tall: 1, sheets: { who: a.who, magenta: false, pieces: Object.fromEntries(Object.entries(pieces).filter(p => p[1])), ...back }, chain: `${round ? `round=${round}` : `many=${many} thin=${a.thin}`} leg=${a.leg_long} knee=${a.knee} ankle=${a.ankle}${rides('tank', a.tanks)}${rides('pod', a.pods)}` }, eyes: null };
+  return { brief: { ...base, tall: 1, sheets: { who: a.who, magenta: false, pieces: Object.fromEntries(Object.entries(pieces).filter(p => p[1])), ...back }, chain: `${round ? `round=${round}` : `many=${many} thin=${a.thin}`} leg=${a.leg_long} knee=${a.knee} ankle=${a.ankle}${pieces.claw ? ` claw=${a.claw_long}` : ''}${rides('tank', a.tanks)}${rides('pod', a.pods)}` }, eyes: null };
 }
 
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
