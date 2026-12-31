@@ -30,5 +30,5 @@ light)
 join) out/kit coil "$o" "$o/full.glb" $snake "brief=$me/brief.json"; out/arms lean "$o/full.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" triangles=20000 kilobytes=8000 graphics=75 || good=2 ;;
 check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 exit "$good"

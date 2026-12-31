@@ -43,8 +43,10 @@ unwing() { for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv
 [ "${1:-}" = look ] || unwing
 # drawn again in fine detail? Then the sheet has to be large enough to hold it
 side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=10000 graphics=130'; }
+# and from nearer still? Then the trunk and the knees need more of it
+near=; for n in chest upper-back belt seat knees shoulders; do [ ! -f "$me/close/$n.png" ] || near=yes; done; [ -z "$near" ] || heavy='kilobytes=12000 graphics=130'
 # who is seen from close by the whole game may weigh more: "triangles" in brief.json
-more=$(sed -n 's/^ *"triangles": *\([0-9]*\).*/\1/p' "$me/brief.json" | head -1); [ -z "$more" ] || heavy="$heavy triangles=$more kilobytes=11000"
+more=$(sed -n 's/^ *"triangles": *\([0-9]*\).*/\1/p' "$me/brief.json" | head -1); [ -z "$more" ] || heavy="$heavy triangles=$more kilobytes=$([ -n "$near" ] && echo 13000 || echo 11000)"
 for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); case $step in
 look|spin)
   for f in "$me"/source/body.png "$me"/source/head.png "$me"/source/hand.png "$me"/source/foot.png "$me"/source/hand-right.png "$me"/source/foot-right.png; do
@@ -78,13 +80,19 @@ close)
 light)
   # drawn without sockets, so no eyes of its own
   [ -z "$quick" ] || grep -q '^[1-9][0-9]* eyes; ' "$o/report.txt" || { eyes_full=; eyes_game=; eyes_on=; }
-  if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else cp "$o/body.glb" "$o/heavy.glb"; fi
-  out/weigh find "$o/body.glb" > "$o/joints.txt"
-  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || out/weigh shares "$o/body.glb" "$kind" studio/bloodlathe/parts/shares.json
+  if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else
+    # half a gigabyte once it is drawn from nearer: on a Mac a clone takes no room
+    rm -f "$o/heavy.glb"; cp -c "$o/body.glb" "$o/heavy.glb" 2>/dev/null || cp "$o/body.glb" "$o/heavy.glb"; fi
+  # the joints and the proportions are read from the body as it was before it got finer: the same shape, and minutes faster
+  shape=$o/body.glb; [ ! -f "$o/body-drawn.glb" ] || shape=$o/body-drawn.glb
+  out/weigh find "$shape" > "$o/joints.txt"
+  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json
   # a ball round the head, one round each hand as big as it is tall, and a small one on each eye, a little wider than the eye
   care=$(awk -v hand="$(awk -v t="$tall" 'BEGIN{print 0.08*t}')" '$1=="Head"{hx=$2;hy=$3;hz=$4} $1=="crown"{cy=$3} $1=="hand_l"||$1=="middle_02_l"{lx+=$2/2;ly+=$3/2;lz+=$4/2} $1=="hand_r"||$1=="middle_02_r"{rx+=$2/2;ry+=$3/2;rz+=$4/2}
     END{printf "care=%.3f,%.3f,%.3f,%.3f,8 care=%.3f,%.3f,%.3f,%.3f,4 care=%.3f,%.3f,%.3f,%.3f,4", hx,(hy+cy)/2,hz+0.03,(cy-hy)*0.7, lx,ly,lz,hand, rx,ry,rz,hand}' "$o/joints.txt")
   care="$care $(grep ' eyes; ' "$o/report.txt" | tr ';' '\n' | awk '/ mm at /{printf "care=%.3f,%.3f,%.3f,%.4f,24 ", $6,$7,$8,$3*0.0014}')"
+  # drawn from nearer: a ball round the trunk and one round each knee get twice as much of the sheet, or it couldn't hold what was drawn
+  [ -z "$near" ] || care="$care $(awk -v t="$tall" '$1=="pelvis"{y+=$3/2;z+=$4/2} $1=="neck_01"{y+=$3/2;z+=$4/2} $1=="calf_l"||$1=="calf_r"{k=k sprintf(" care=%.3f,%.3f,%.3f,%.3f,2",$2,$3,$4,t*0.1)} END{printf "care=0,%.3f,%.3f,%.3f,2%s",y,z,t*0.25,k}' "$o/joints.txt")"
   # its own hands go again: few triangles and little of the sheet for them
   slim=30000; [ "$arms" = own ] || { care=$(echo "$care" | sed 's/,4 /,0.2 /g'); slim=26000; }
   slim=${more:-$slim}
@@ -93,9 +101,11 @@ light)
   large=120000:4096; [ -z "$quick" ] || large=60000:512
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:$large $eyes_full $f & a=$!
+  # drawn again in fine detail each takes about 5 GB: one after the other
+  [ $side != 4096 ] || { wait $a; a=; }
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/game.glb" $care body:cloth=body:$slim:$side $eyes_game $g & b=$!
-  wait $a; wait $b ;;
+  [ -z "$a" ] || wait $a; wait $b ;;
 stand)
   # the free moves have a Walk_Loop only
   walk=Walk_Fwd_Loop; grep -q "\"$walk\"" $rig/moves.json || walk=Walk_Loop
@@ -187,7 +197,7 @@ fit)
   # with a globe, a pack and a tool he may weigh a little more than alone
   if [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=11000 graphics=135; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
 *) echo "look, spin, light, stand, arms, move, wear or fit, not $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 # what it carries, looked at on the finished figure: gear-seen.png
 if [ -f "$o/$name.glb" ] && { [ -n "$gear" ] || [ -f "$me/source/fit.json" ]; }; then out/loose seen "$o/$name.glb" "$o/gear-seen.png" || good=2; fi
 if [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi

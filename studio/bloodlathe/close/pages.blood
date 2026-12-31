@@ -103,6 +103,52 @@ pub fn pages(f: Frame) -> Vec<spin.Page> {
     out
 }
 
+/// From nearer still, about 20 dots to the centimetre, for what the eye goes to: chest, belt and knees, the upper back and the seat, and the shoulders from above, where no other picture looks.
+/// They are photographed after `pages` were laid on, and laid on after them. Without arms there are no shoulders to look down on.
+pub fn closer_pages(f: Frame) -> Vec<spin.Page> {
+    let out: Vec<spin.Page> = []
+    let foot = f.tall * 0.1
+    let soft = f.tall * 0.025
+    let edge = if f.armpit > 0.0 { f.armpit.max(f.trunk) * 1.02 } else { f.trunk.max(f.wide) * 1.02 }
+    let third = (f.neck - foot) / 3.0 * 1.12
+    // three wide and two high
+    let trunk = third.max(edge * 2.08 * 2.0 / 3.0)
+    let legs = third.max(f.wide * 2.08 * 2.0 / 3.0)
+    let chest = f.neck + f.tall * 0.02 - trunk * 0.5
+    let knees = (f.tall * 0.28).max(foot - f.tall * 0.02 + legs * 0.5)
+    // the belt fills what the other two leave, and laps over both
+    let (over, under) = (chest - trunk * 0.5, knees + legs * 0.5)
+    let belt = trunk.max((over - under) * 1.2)
+    let (from, to) = (math.Vec3.new(-FAR, foot, -FAR), math.Vec3.new(FAR, f.neck + soft * 0.5, FAR))
+    let ahead = math.Vec3.Z
+    for (name, toward, y, tall, cut) in [("chest", ahead, chest, trunk, edge), ("upper-back", ahead.neg(), chest, trunk, edge), ("belt", ahead, (over + under) * 0.5, belt, edge), ("seat", ahead.neg(), (over + under) * 0.5, belt, edge), ("knees", ahead, knees, legs, FAR)] {
+        let view = spin.Window { toward: toward, up: math.Vec3.Y, mid: math.Vec3.new(0.0, y, 0.0), tall: tall, low: math.Vec3.new(-cut, -FAR, -FAR), high: math.Vec3.new(cut, FAR, FAR), from: from, to: to, soft: soft }
+        out.push(spin.Page { name: name.clone(), across: 1, w: 1536, h: 1024, windows: [view] })
+    }
+    if f.armpit <= 0.0 { return out }
+    // nothing deeper than the armpits: through the hole of the neck one would look down into the legs
+    let (low, high) = (math.Vec3.new(-edge, f.neck - f.tall * 0.2, -FAR), math.Vec3.new(edge, f.neck, FAR))
+    let above = spin.Window { toward: math.Vec3.Y, up: math.Vec3.Z.neg(), mid: math.Vec3.new(0.0, 0.0, f.arm.z), tall: trunk, low: low, high: high, from: low, to: high, keep: 0.5, soft: soft }
+    out.push(spin.Page { name: "shoulders", across: 1, w: 1536, h: 1024, windows: [above] })
+    out
+}
+
+/// Which points lie in one of these pictures and face it: there the skin has to be as fine as the drawing.
+pub fn in_sight(at: Vec<math.Vec3>, broad: Vec<math.Vec3>, all: Vec<spin.Page>) -> Vec<bool> {
+    let out: Vec<bool> = Vec.filled(at.len(), false)
+    for p in all { for k in 0..p.windows.len() {
+        let v = p.windows[k]
+        for i in 0..at.len() {
+            if out[i] || broad[i].dot(v.toward) < v.square { continue }
+            let q = at[i]
+            if q.x < v.from.x || q.y < v.from.y || q.z < v.from.z || q.x > v.to.x || q.y > v.to.y || q.z > v.to.z || q.x < v.low.x || q.x > v.high.x { continue }
+            let s = p.see(k, q)
+            out[i] = s.x > 0.0 && s.y > 0.0 && s.x < p.w.to_f32() && s.y < p.h.to_f32()
+        }
+    } }
+    out
+}
+
 /// For a body without sheets of its own for head, hands and feet, such as a machine: all of it from the crown to the soles in every picture, one from above, and both arms with their ends on one sheet.
 pub fn whole_pages(f: Frame) -> Vec<spin.Page> {
     let out: Vec<spin.Page> = []

@@ -2,6 +2,7 @@
 # Sharp cloth, hide and metal. On the eight-side sheet a man is only 2 dots to the centimetre, so what is painted from it stays blurred on any size of texture. Here the painted body is photographed, drawn again in fine detail and painted once more, at about 10 dots to the centimetre.
 #   studio/bloodlathe/sharp.sh NAME photo      after the first build: takes the photographs, studio/creatures/NAME/close/front-photo.png and so on
 #   studio/bloodlathe/sharp.sh NAME            photo, and has them drawn by the ChatGPT app; skill/scripts/close.mjs FOLDER --dry has the words for others. Then figure.sh or beast.sh NAME close light ... builds it again
+#   studio/bloodlathe/sharp.sh NAME closer     a person, once those six are drawn: photographs chest, back, belt, seat, knees and shoulders from twice as near
 #   studio/bloodlathe/sharp.sh NAME lay        lays on what is there; figure.sh and beast.sh call it. Ends with 2 if a drawing doesn't fit its photograph and was left out
 # People and machines, and the trunk of a beast. The pieces of a chain have a sheet each and are fine enough.
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
@@ -18,6 +19,8 @@ case ${2:-all} in
 photo|all)
   mkdir -p "$me/close"; tools/turn out/close photo "$o/body-drawn.glb" "$me/close" $how
   [ "${2:-all}" = photo ] || node $s "$me" ;;
+closer) [ "$kind" = person ] || { echo "Only a person has close-ups"; exit 0; }
+  tools/turn out/close closer "$o/body-drawn.glb" "$me/close" ;;
 lay) [ "$kind" != whole ] || how="whole fine=2"; tools/turn out/close lay "$o/body-drawn.glb" "$me/close" "$o/body.glb" $how ;;
-*) echo "photo, lay, or nothing" >&2; exit 1 ;;
+*) echo "photo, closer, lay, or nothing" >&2; exit 1 ;;
 esac
