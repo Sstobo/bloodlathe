@@ -3,8 +3,9 @@ namespace spin
 
 /// One drawn side. d: how far each dot lies from the outline, in dots, minus inside. light: 0 to 1.
 /// quiet: dots round an eye that belongs to another side, see `eyes_owned`; empty if there are none.
+/// bare: dots that are no skin at all, see `cut_off`; empty if there are none.
 /// last: those dots paint only what no other side sees, see --temples. folded: they are healed with what lies round about, turned over their rim, so that scales go on where an eye was drawn.
-pub struct View { pub w: u64, pub h: u64, pub d: Vec<f32>, pub light: Vec<f32>, pub quiet: Vec<bool> = [], pub last: bool = false, pub folded: bool = false }
+pub struct View { pub w: u64, pub h: u64, pub d: Vec<f32>, pub light: Vec<f32>, pub quiet: Vec<bool> = [], pub bare: Vec<bool> = [], pub last: bool = false, pub folded: bool = false }
 
 pub struct Unreadable { pub why: str }
 

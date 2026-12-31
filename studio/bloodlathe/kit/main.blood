@@ -3,6 +3,7 @@
 /// kit join FOLDER NECKS OUT.glb [BRIEF.json]    trunk.glb and head.glb, as `light` made them, become the whole beast: necks, tail, teeth, fins (fin.png), bones, moves and what it can strike with (strikes.blood).
 /// kit chain FOLDER OUT.glb [many=12 leg=2.25 ...]    segment, skull, claw, leg, tail, tank and pod .glb, as `light` made them, become one long body of hard pieces: chain.blood.
 /// kit coil-dress FOLDER, kit coil FOLDER OUT.glb long=4 slim=26 [brief=BRIEF.json]    the same two steps for a snake: snake.blood. FOLDER has head/body.glb, middle.png and tail.png.
+/// kit jaws IN.glb OUT.glb         an animal on borrowed bones whose mouth was drawn open gets a jaw, teeth, and a bite in its attack: jaws.blood.
 /// kit check OUT.glb                opens it again and measures its real skin in every move: under the ground, and whether a loop closes; and whether what it says about its attacks is whole.
 namespace kit
 
@@ -220,8 +221,15 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, std.js
         if a.len() == 2 && a[0] == "coil-dress" { coil_dress(a[1])?; return 0 }
         if a.len() >= 3 && a[0] == "coil" { coil(a[1], a[2], a[3..])?; return 0 }
         if a.len() >= 3 && a[0] == "chain" { chain(a[1], a[2], a[3..])?; return 0 }
+        if a.len() == 3 && a[0] == "jaws" {
+            let m = model.read(std.sys.Fs.read(a[1])?)?
+            let wide = jawed(mut m) catch { model.Bad { why } => { std.sys.Stdio.eprintln("no jaw: $why"); return 2 }, _ => ? }
+            std.sys.Fs.write(a[2], m.write()?)?
+            std.sys.Stdio.write_out("a jaw and teeth: the mouth is drawn ${(wide * 57.3).round()} degrees open\n")?
+            return 0
+        }
         if a.len() == 2 && a[0] == "check" { return if check(a[1])? { 0 } else { 2 } }
-        std.sys.Stdio.eprintln("kit dress FOLDER NECKS | join FOLDER NECKS OUT.glb [BRIEF.json] | chain FOLDER OUT.glb [many=12 ...] | coil-dress FOLDER | coil FOLDER OUT.glb long=4 slim=26 | check OUT.glb")
+        std.sys.Stdio.eprintln("kit dress FOLDER NECKS | join FOLDER NECKS OUT.glb [BRIEF.json] | chain FOLDER OUT.glb [many=12 ...] | coil-dress FOLDER | coil FOLDER OUT.glb long=4 slim=26 | jaws IN.glb OUT.glb | check OUT.glb")
         1
     }
 }

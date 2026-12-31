@@ -227,7 +227,7 @@ priv fn blade(mut skin: Skin, s: Stem, strip: Strip, first: u64, from: f32, to: 
 }
 
 /// One tooth: a bent cone. down: the way it points.
-priv fn tooth(mut skin: Skin, on: math.Vec3 -> math.Vec3, way: math.Vec3 -> math.Vec3, at: math.Vec3, down: math.Vec3, long: f32, wide: f32, shares: Vec<(u64, f32)>) {
+fn tooth(mut skin: Skin, on: math.Vec3 -> math.Vec3, way: math.Vec3 -> math.Vec3, at: math.Vec3, down: math.Vec3, long: f32, wide: f32, shares: Vec<(u64, f32)>) {
     let start = skin.many
     let x = down.cross(math.Vec3.Z).normalize_or_zero()
     let z = x.cross(down)
@@ -250,6 +250,26 @@ priv fn tooth(mut skin: Skin, on: math.Vec3 -> math.Vec3, way: math.Vec3 -> math
     let tip = skin.many
     skin.point(on(at.add(down.scale(long)).sub(math.Vec3.Z.scale(long * 0.3))), way(down), math.Vec2.new(0.5, 0.97), shares)
     for k in 0u32..4 { skin.face(start + 4 + k, tip, start + 4 + (k + 1) % 4) }
+}
+
+/// The stuff teeth are made of, and three plain pictures behind it: no bumps, the gloss of teeth, the gloss of fins. Gives its number.
+fn ivory(mut m: model.Model) -> u64 fails { image.Error } {
+    let white: Vec<u8> = []
+    for y in 0u64..32 { for _x in 0u64..4 {
+        let t = y.to_f32() / 31.0
+        for v in [0.42 + 0.42 * t, 0.34 + 0.44 * t, 0.2 + 0.46 * t, 1.0] { white.push(shapes.byte(v)) }
+    } }
+    m.pictures.push(image.png_encode(image.Image { w: 4, h: 32, pixels: move white })?)
+    // teeth and fins are smooth: one plain picture of no bumps and one of the gloss for each, no larger than they need to be
+    m.pictures.push(plain([128, 128, 255])?)
+    m.pictures.push(plain([255, 90, 0])?)
+    m.pictures.push(plain([255, 185, 0])?)
+    let smooth = m.pictures.len() - 3
+    let bone = stuff("Teeth", 1.0, smooth - 1)
+    bone.normal = .Some(smooth)
+    bone.surface = .Some(smooth + 1)
+    m.materials.push(move bone)
+    m.materials.len() - 1
 }
 
 /// Which bones hold a spot of head k, given in the head's own place.
@@ -309,51 +329,19 @@ fn headed(mut m: model.Model, p: Plan, r: Rig, head: model.Model, mouth: Mouth, 
         }
         m.parts.push(Skin.part(move s, if eye { q.name } else { "Heads" }, start + q.material))
     }
-    // teeth, along both edges of the mouth, where the jaw is as wide as it was shaped
-    let white: Vec<u8> = []
-    for y in 0u64..32 { for _x in 0u64..4 {
-        let t = y.to_f32() / 31.0
-        for v in [0.42 + 0.42 * t, 0.34 + 0.44 * t, 0.2 + 0.46 * t, 1.0] { white.push(shapes.byte(v)) }
-    } }
-    m.pictures.push(image.png_encode(image.Image { w: 4, h: 32, pixels: move white })?)
-    // teeth and fins are smooth: one plain picture of no bumps and one of the gloss for each, no larger than they need to be
-    m.pictures.push(plain([128, 128, 255])?)
-    m.pictures.push(plain([255, 90, 0])?)
-    m.pictures.push(plain([255, 185, 0])?)
+    let white = ivory(mut m)?
+    // the three plain pictures lie behind the ivory's
     let smooth = m.pictures.len() - 3
-    let ivory = stuff("Teeth", 1.0, smooth - 1)
-    ivory.normal = .Some(smooth)
-    ivory.surface = .Some(smooth + 1)
-    m.materials.push(move ivory)
     let bite = Skin.new()
-    let long = mouth.to - mouth.from
     let skull = head.parts.find_index { q => !q.name.starts_with("eye") } ?? fail model.Bad { why: "no head" }
-    for i in 0u64..13 {
-        for top in [true, false] {
-            let t = 0.16 + 0.70 * (i.to_f32() + if top { 0.0 } else { 0.5 }) / 12.5
-            let z = mouth.from + long * t
-            let y = mouth.edge(if top { mouth.upper } else { mouth.lower }, z)
-            let half = 0.0f32
-            for q in 0..head.parts[skull].points.len() / model.POINT {
-                let a = at_of(head.parts[skull], q, 0)
-                let up = if top { a.y - y } else { y - a.y }
-                if (a.z - z).abs() < long * 0.05 && up > -long * 0.01 && up < long * 0.09 { half = half.max(a.x.abs()) }
-            }
-            if half <= 0.0 { continue }
-            // long ones in front and where the jaw bends, short ones between
-            let tall = long * (0.085 + 0.055 * std.f32.cos(i.to_f32() * 2.1).max(0.0) + 0.05 * shapes.ramp(0.6, 0.9, t))
-            for side in [1.0f32, -1.0] {
-                let at = math.Vec3.new(side * half * 0.86, y + (if top { 1.0f32 } else { -1.0 }) * long * 0.02, z)
-                let down = math.Vec3.new(side * 0.12, if top { -1.0 } else { 1.0 }, 0.0).normalize_or_zero()
-                for k in 0..r.head.len() {
-                    let c: view Stem = p.stems[k]
-                    let end = c.root.add(c.way.scale(Plan.stem_long(c)))
-                    tooth(mut bite, { q => end.add(c.turn.mul_vec3(q)) }, { q => c.turn.mul_vec3(q) }, at, down, tall, tall * 0.2, [(if top { r.head[k] } else { r.jaw[k] }, 1.0)])
-                }
-            }
+    for t in mouth.teeth([at_of(head.parts[skull], q, 0) for q in 0..head.parts[skull].points.len() / model.POINT]) {
+        for k in 0..r.head.len() {
+            let c: view Stem = p.stems[k]
+            let end = c.root.add(c.way.scale(Plan.stem_long(c)))
+            tooth(mut bite, { q => end.add(c.turn.mul_vec3(q)) }, { q => c.turn.mul_vec3(q) }, t.at, t.down, t.long, t.long * 0.2, [(if t.top { r.head[k] } else { r.jaw[k] }, 1.0)])
         }
     }
-    m.parts.push(Skin.part(move bite, "Teeth", m.materials.len() - 1))
+    m.parts.push(Skin.part(move bite, "Teeth", white))
     if fin is .Some(f) {
         let (sheet, slim) = cut_out(f)
         m.pictures.push(image.png_encode(sheet)?)

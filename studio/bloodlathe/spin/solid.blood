@@ -184,6 +184,66 @@ pub fn Solid.spared(mut s: Solid, views: Vec<View>, cams: Vec<Cam>, most: f32) {
     }
 }
 
+/// How far a spot of the middle lies outside of what both profiles show, minus inside.
+priv fn sided(views: Vec<View>, cams: Vec<Cam>, y: f32, z: f32) -> f32 {
+    let most: f32 = -FAR
+    for c in [2u64, 6] { let q = cams[c].see(math.Vec3.new(0.0, y, z)); most = std.f32.max(most, at(views[c].d, views[c].w, views[c].h, q.x, q.y) / cams[c].s) }
+    most
+}
+
+/// A lower jaw that both profiles show free, with the backdrop above it, is a broad scoop. Rounding makes a spike of it, for from the front the cheeks hide how wide it is ahead.
+/// So it gets the breadth of the front drawing where it starts, and a little over half of it before its round tip. Says how long it is, 0 for a mouth that is shut. views and cams: all eight sides.
+pub fn Solid.scooped(mut s: Solid, views: Vec<View>, cams: Vec<Cam>) -> f32 {
+    if views.len() != 8 { return 0.0 }
+    // for each slice from the snout back: the rows of the jaw, under the first gap
+    let rows: Vec<(u64, u64, u64)> = []
+    for back in 0..s.nz {
+        let k = s.nz - 1 - back
+        let z = s.spot(0, 0, k).z
+        let (seen, gap) = (false, 0u64)
+        let (first, last) = (s.ny, 0u64)
+        for down in 0..s.ny {
+            let j = s.ny - 1 - down
+            if sided(views, cams, s.spot(0, j, k).y, z) < 0.0 {
+                if gap >= 2 { if last == 0 { last = j }; first = j } else { seen = true; gap = 0 }
+            } else if last > 0 { break } else if seen { gap += 1 }
+        }
+        if last > 0 { rows.push((k, first, last)) } else if rows.len() > 0 { break }
+    }
+    if rows.len() < 6 { return 0.0 }
+    // how broad the front drawing is at the height of the chin
+    let (_, low, high) = rows[rows.len() / 4]
+    let front: view View = views[0]
+    let row = cams[0].cy - cams[0].s * s.spot(0, (low + high) / 2, 0).y
+    if row < 0.0 || row >= front.h.to_f32() { return 0.0 }
+    let (left, right) = (front.w, 0u64)
+    for u in 0..front.w { if front.d[row.to_u64() * front.w + u] < 0.0 { left = std.num.min(left, u); right = std.num.max(right, u) } }
+    if left >= right { return 0.0 }
+    let middle = ((left + right).to_f32() * 0.5 - cams[0].cx) / cams[0].s
+    let breadth = (right - left).to_f32() * 0.5 / cams[0].s
+    let (hind, floor, roof) = rows[rows.len() - 1]
+    // behind the corner it reaches a little way into the cheeks, or a slit would part them
+    for n in 0..rows.len() + std.num.min(rows.len() / 3, hind) {
+        let (k, first, last) = if n < rows.len() { rows[n] } else { (hind + rows.len() - 1 - n, floor, roof) }
+        // 0 at the tip, 1 at the corner of the mouth
+        let t = std.f32.min((n.to_f32() + 0.5) / rows.len().to_f32(), 1.0)
+        let round = std.f32.sqrt(1.0 - (1.0 - std.f32.min(t / 0.3, 1.0)) * (1.0 - std.f32.min(t / 0.3, 1.0)))
+        let half = breadth * shapes.mix(0.5, 0.86, shapes.ramp(0.2, 1.0, t)) * round
+        let thick = (last - first + 1).to_f32() * s.step * 0.5
+        let z = s.spot(0, 0, k).z
+        for j in (if first > 2 { first - 2 } else { 0 })..std.num.min(last + 3, s.ny) {
+            let d = sided(views, cams, s.spot(0, j, k).y, z)
+            for i in 0..s.nx {
+                let off = (s.spot(i, j, k).x - middle).abs()
+                let e = std.f32.max(off - half * 0.3, 0.0) / (half * 0.7)
+                let o = (k * s.ny + j) * s.nx + i
+                s.v[o] = std.f32.min(s.v[o], std.f32.max(d + e * e * thick, off - half))
+            }
+        }
+    }
+    rows.len().to_f32() * s.step
+}
+
 /// Cuts off whatever lies outside the other.
 pub fn Solid.within(mut s: Solid, room: Solid) {
     for o in 0..s.v.len() { s.v[o] = std.f32.max(s.v[o], room.at(s.spot(o % s.nx, o / s.nx % s.ny, o / (s.nx * s.ny)))) }
