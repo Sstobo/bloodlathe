@@ -2,6 +2,8 @@
 
 `./bloodlathe next NAME` says what a character needs now. `out/figure/NAME/spin.log` and `report.txt` say what the first step saw.
 
+`./bloodlathe watch NAME` says what a running build has just done, and which pictures show it.
+
 ## It stops
 
 | It says | Do this |

@@ -24,7 +24,7 @@
 //            Nothing hides anything that way, and nothing has to be uncoiled. trunk and head on eight sides; neck and tail as three rows, from above, from the side, from below; fin flat from the side
 //            A snake ("snake" in the brief, snake.sh) has { head, middle, tail }: middle is a straight length of its body, evenly thick, used again and again
 //   prop     { front, parts, materials } for a thing without bones (prop.sh): two sheets, prop with its four views and surface with its four materials
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { basename, join, resolve } from 'node:path'; import { steps } from './steps.mjs'
 const stop = t => { console.error(t); process.exit(1) }, words_in = process.argv.slice(2), dry = words_in.includes('--dry'), where = words_in.indexOf('--push'), branch = where < 0 ? null : words_in[where + 1], [folder, ...asked] = words_in.filter((a, i) => a != '--dry' && (where < 0 || i != where && i != where + 1)), all = asked.includes('all')
 if (!folder || !asked.length) stop('sheets.mjs FOLDER bodies|rest|twins|NAME... [--dry]')
 const brief = JSON.parse(readFileSync(join(folder, 'brief.json'), 'utf8')), s = brief.sheets ?? stop('Write "sheets" into the brief first: see the top of this file'), file = n => join(folder, 'source', n + '.png')
@@ -89,7 +89,8 @@ const push = n => line = line.then(() => { if (!branch) return
   for (let k = 0; k < 4; k++) { if (git('push', 'origin', `HEAD:refs/heads/${branch}`).status == 0) return; git('fetch', 'origin', branch); git('rebase', 'FETCH_HEAD') }
   console.error(`${n}: drawn, but not pushed`)
 })
-const under_way = {}
+const under_way = {}, tell = steps(basename(resolve(folder))), to_come = dry ? [] : [...new Set(wanted)].filter(n => !existsSync(file(n))); let there = 0
+if (to_come.length) tell.say(`Drawing ${to_come.length} pictures now, about a minute each, some side by side: ${to_come.join(', ')}`)
 const one = n => under_way[n] ??= (async () => {
   if (existsSync(file(n))) return 0
   const [aspect, told, refs] = n.endsWith('-normal') ? [/^hand/.test(n) ? '1:1' : '2:1', slants, [file(n.slice(0, -7))]] : words(n)
@@ -98,9 +99,9 @@ const one = n => under_way[n] ??= (async () => {
   if (dry) { console.log(`== ${n} ${aspect}  ${refs.join(' ')}\n${text}\n`); return 0 }
   // what it is drawn from may be on its way in this same run
   for (const m of wanted) if (m != n && refs.includes(file(m))) await one(m)
-  const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); return 1 }
+  const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); tell.say(`The drawing ${n} did not come: the one it is made from is missing`); return 1 }
   mkdirSync(join(folder, 'source'), { recursive: true }); const from = Date.now()
   const c = await new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${text} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done))
-  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); if (!c) await push(n); return c ?? 1
+  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); tell.say(c ? `The drawing ${n} did not come` : `Drawing ${++there} of ${to_come.length} is there: ${n}`, c ? [] : [resolve(file(n))]); if (!c) await push(n); return c ?? 1
 })()
 const ends = await Promise.all(wanted.map(one)); await line; process.exitCode = ends.some(Boolean) ? 1 : 0

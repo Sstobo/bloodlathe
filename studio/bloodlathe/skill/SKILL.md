@@ -9,7 +9,7 @@ Follow [AGENTS.md](../../../AGENTS.md) at the root of this repository, from step
 
 **Begin with the skeleton.** `./bloodlathe skeletons` shows all there are. If one comes close to the user's picture, use it: it brings its moves along.
 
-**Deliver as soon as possible, then iterate.** Show the user every drawing and every build as it comes. The first good build goes to them at once; improvements come after, one at a time.
+**Deliver as soon as possible, then iterate.** Show the user every drawing and every stage of the build as it comes: run the command in the background and `./bloodlathe watch NAME` beside it, again and again, and send each picture it names before you go on ([how](../../../AGENTS.md#show-every-step)). The first good build goes to them at once; improvements come after, one at a time.
 
 | When | Read |
 |---|---|

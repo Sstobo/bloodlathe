@@ -10,9 +10,28 @@ Run everything from the root of this repository. `./bloodlathe next NAME` always
 
 - **The first pass is the quick one:** a few drawings and a build of one to three minutes. Give it to the user at once.
 - **Nothing the checks say stops you.** They make remarks. Don't have a drawing made again because of a number. Do it only if it is plainly the wrong thing, or if the user asks.
-- **Show every step.** Show each drawing the moment it is there, say in a line what you see, and go on. Don't wait for an answer unless the user has to make a drawing.
+- **Show every step, as it happens.** The user wants to watch it come about, not only get the end. Each drawing and each stage of the build goes to them the moment it is there: [how](#show-every-step). Say in a line what you see, and go on. Don't wait for an answer unless the user has to make a drawing.
 - **Then ask what the user wants:** leave it so, change one thing, or the [finer pass](#6-only-if-the-user-wants-more), which takes much longer. Don't start that one by yourself.
 - **Newer isn't always better.** Earlier builds stay in `out/kept/`. If the new one looks worse, say so and go back.
+
+## Show every step
+
+`make`, `build`, `better`, `sharpen` and `wings` run for minutes and don't show the user anything themselves. **You do that.** Start the command in the background, then run this beside it, again and again:
+
+```sh
+./bloodlathe watch NAME
+```
+
+It waits until the next step is done, prints what happened and which pictures to look at, and comes back. Then, each time:
+
+1. Look at every picture it names.
+2. **Send the user the picture itself,** in a message they see right away, with a line on what you see. A path isn't a picture, and neither is a description. If you can't send pictures, open them on the user's screen or give links, and say so once.
+3. Run it again, until it says that was the last step. If it says "Still at work", just run it again.
+
+- Don't collect the steps for one message at the end, and don't start the command in the foreground: then you see nothing until it is over.
+- If something stops, or a drawing comes out wrong, tell the user then, not at the end.
+- If another agent runs the command for you, pass this section on to it. The pictures have to reach the user, not only you.
+- Drawings you make yourself in step 3 you show the same way, one by one.
 
 ## 1. Set up, once
 
@@ -51,10 +70,11 @@ The skeleton says which `BODY` it is:
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
-**On a Mac with the ChatGPT app,** one command does steps 2 to 5. Run it in the background and show the drawings from `studio/creatures/NAME/source/` as they arrive:
+**On a Mac with the ChatGPT app,** one command does steps 2 to 5. Run it in the background, and [show every step](#show-every-step) as it comes:
 
 ```sh
-./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY
+./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY    # in the background
+./bloodlathe watch NAME                                             # beside it, until the last step
 ```
 
 Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest by itself.
@@ -85,10 +105,11 @@ Show each drawing to the user as it comes. [What a good one looks like](docs/dra
 ## 4. Build
 
 ```sh
-./bloodlathe build NAME
+./bloodlathe build NAME    # in the background
+./bloodlathe watch NAME    # beside it, until the last step
 ```
 
-One to three minutes. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
+One to three minutes. [Show every step](#show-every-step): the body beside its drawing comes first. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
 
 ## 5. Deliver
 
@@ -103,6 +124,8 @@ Say in a line what you would improve, and ask whether they want more. If one dra
 ./bloodlathe sharpen NAME     # after that: drawn again in fine detail, sharp close up
 ./bloodlathe closer NAME      # after that, a person only: chest, back, belt and knees from twice as near
 ```
+
+All of them in the background, with `./bloodlathe watch NAME` beside them.
 
 `better` adds hands, feet and the twins the quick pass left out, shapes everything more finely, tests its falls and also writes `NAME-full.glb` with about four times the detail. `sharpen` photographs the painted body and has it drawn again, [for cloth, hide and metal that stay sharp](docs/drawings.md#sharp-cloth-hide-and-metal). `closer` does it [once more from twice as near](docs/drawings.md#closer-still), for a hero or somebody in armour. On a Mac with the ChatGPT app all three do all of it by themselves. Everywhere else they print the words for the drawings that are missing: make them, then run the same command again.
 

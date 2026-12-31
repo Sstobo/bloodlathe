@@ -110,6 +110,7 @@ Newest first.
 
 **31 December 2026**
 
+- **See every step.** `./bloodlathe watch NAME`, beside a build, says each time something is finished and which pictures to show, so nobody waits in the dark
 - **Animals bite.** A wolf, a T. rex or a shark is now drawn with its mouth open. The build gives it a jaw and teeth, shuts its mouth, and lets it snap when it attacks. [More](docs/creatures.md#animal-four-legs-one-head)
 - **Better dinosaurs, sharks and other animals.** The first ones from freshly made drawings showed what was wrong: a second pair of eyes, one arm in the middle in place of two, and belly colour on the back. All three are mended. Build yours again
 - **Closer still.** `./bloodlathe closer NAME`, after `sharpen`, has a person's chest, back, belt, knees and shoulders drawn once more from twice as near. New, so tell us how it went. [More](docs/drawings.md#closer-still)

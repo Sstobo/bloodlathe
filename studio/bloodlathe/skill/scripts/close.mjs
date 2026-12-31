@@ -4,7 +4,7 @@
 // Without --dry on a Mac with the ChatGPT app; with it only the words, for any other image maker. The drawings come beside their photographs: close/front.png.
 // A person has six more from nearer, chest-photo.png and so on, once `close closer` took them.
 // Front and back first: the others go by them, and each close-up by its finished neighbours. What is there is not ordered again. brief.sheets.fine: a sentence more for these orders, such as where a pattern sits.
-import { existsSync, readFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { basename, join, resolve } from 'node:path'; import { pathToFileURL } from 'node:url'; import { steps } from './steps.mjs'
 const inside = 'Work ONLY inside the Bloodlathe folder, never in a folder beside it, and save every result there.'
 const flat = 'Completely even flat light, no cast shadows, no dark underside, no gloss, no rim light. No perspective. Flat plain blue backdrop #1f3fd0.', stay = 'The outlines lie EXACTLY where they are: same size, same place, same pose, every edge against the blue exactly over the old one. Do not move, shrink, enlarge, turn, tidy or complete any shape, and leave blue what is blue, the round hole of a missing arm too. What the frame cuts off stays cut off.'
 const soft = `The first attached picture is a flat photograph of the paint of a 3D model on plain blue. Some of its paint is blurred, smeared, streaked or broken into flakes. Draw the same picture again with ALL of it crisp. ${stay} Every seam, strap, buckle, muscle, wound, scale and stain stays in exactly the same spot. What is blurred, streaked, flaky or in dark patches becomes real material that carries on from the clear parts beside it in one continuous surface: single threads, stitches, scales, pores, scratches and fine folds. The other attached pictures show the same creature and its materials. Same colours and same brightness as in the photograph. ${flat} No ink outlines, no text, nothing new.`
@@ -49,7 +49,7 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
     for (const m of all) if (m != n && o.refs.includes(file(m))) await one(m)
     const missing = o.refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); return 1 }
     const c = await new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${o.words} ${inside}`, '--maker', 'chatgpt', '--aspect', o.aspect, '--out', file(n), ...o.refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done))
-    console.log(`${n}: ${c ? 'did not come' : 'drawn again'}`); return c ?? 1
+    console.log(`${n}: ${c ? 'did not come' : 'drawn again'}`); steps(basename(resolve(folder))).say(c ? `The fine drawing ${n} did not come` : `Drawn again in fine detail: ${n}`, c ? [] : [resolve(file(n))]); return c ?? 1
   })()
   process.exitCode = (await Promise.all(all.map(one))).some(Boolean) ? 1 : 0
 }
