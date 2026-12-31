@@ -110,6 +110,9 @@ Newest first.
 
 **31 December 2026**
 
+- **Closer still.** `./bloodlathe closer NAME`, after `sharpen`, has a person's chest, back, belt, knees and shoulders drawn once more from twice as near. New, so tell us how it went. [More](docs/drawings.md#closer-still)
+- **Armour is hard.** Somebody in plate armour is now ordered as plates, rims and rivets. Before, `sharpen` asked for threads and pores
+- **Sharpened models build faster:** thinning one takes less than half the time, with the same result to the byte
 - **Snakes.** One picture in, and it slithers, lies in a coil, strikes and hisses: `BODY` is `snake`. It also crawls over rocks by itself: `./bloodlathe legs NAME`. New, so tell us how it went. [More](docs/creatures.md#snake-a-long-body-without-legs)
 - **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
 - **A move the library doesn't have no longer costs a character its bones.** It is left out with a remark

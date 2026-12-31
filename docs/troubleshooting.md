@@ -24,7 +24,8 @@
 | Two eyes in one socket | An eye was painted on. Order the sheet again with empty sockets |
 | A dark streak of brow on the temple | Try `"spin": "--straight --unturned --temples"`, and look at both sides afterwards |
 | Coarse hands, feet or folds | It is the quick first model. `./bloodlathe better NAME` |
-| Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal) |
+| Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal). Still too soft on a person: [`./bloodlathe closer NAME`](drawings.md#closer-still) |
+| Armour looks like cloth or soft lumps | `"armour": true` in `brief.json`, then delete `close/` and [sharpen again](drawings.md#closer-still) |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
 | Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
 | Hands too small or too large | Set `hand_percent` in `brief.json` |

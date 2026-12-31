@@ -92,3 +92,19 @@ On the body sheet a person is only about two dots to the centimetre, so a first 
 - Head, hands and feet keep the paint of their own sheets. Of a beast only the trunk is drawn again. A chain doesn't need it.
 
 The finished file grows from about 5 to about 10 MB.
+
+### Closer still
+
+For a person who is seen from close by, such as the hero of a game, or somebody in armour:
+
+```sh
+./bloodlathe closer NAME      # after sharpen
+```
+
+It lays on what `sharpen` had drawn, photographs the chest, the upper back, the belt, the seat, the knees and the shoulders once more from twice as near, and has these six drawn again. Each drawing goes by its finished neighbours, so the seams meet. The shoulders are seen from above, where no other drawing looks. In the build, these places get twice as much of the texture as the rest.
+
+- Six more drawings, and two or three more minutes for the build. The file may grow to 12 MB.
+- Everything said above about the outline and about making the drawings yourself holds here too.
+- Not for machines, animals or beasts yet.
+
+**Somebody in armour** is asked for hard plates, rims and rivets, and for threads only where there is cloth. The questions about the picture ask for it. A character you began earlier: add `"armour": true` to its `brief.json`, on a line of its own beside `"identity"`.

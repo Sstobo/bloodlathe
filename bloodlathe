@@ -21,6 +21,7 @@
 # When you have it, and only if you want more:
 #   ./bloodlathe better NAME                             the rest of the drawings, and a careful build
 #   ./bloodlathe sharpen NAME                            after that: drawn again in fine detail, sharp close up
+#   ./bloodlathe closer NAME                             a person, after that: chest, back, belt, seat, knees and shoulders once more from twice as near
 #   ./bloodlathe check NAME                              measure the drawings, if something looks wrong
 #   ./bloodlathe build NAME STEP ...                     only some steps of the careful build
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
@@ -92,13 +93,18 @@ better) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop has no
   if [ -n "$left" ] && painter; then node $scripts/sheets.mjs "studio/creatures/$1" all || true; left=$(missing "$1" all); fi
   if [ -n "$left" ]; then node $scripts/sheets.mjs "studio/creatures/$1" all --dry; echo "Draw these and save each as studio/creatures/$1/source/SHEET.png:" $left; echo "Then run the same command again: ./bloodlathe better $1"; exit 0; fi
   keep "$1"; code=0; studio/bloodlathe/"$(tool "$1")" "$1" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
-sharpen) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
+sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   [ -z "$(missing "$1" all)" ] || stop "It is still the quick one. First: ./bloodlathe better $1"
   me=studio/creatures/$1
   case $(body "$1") in chain|snake|prop) stop "Each piece of such a body has a sheet of its own already. Nothing to do" ;; beast) steps="close dress light join check" ;; animal) steps="close light stand" ;; *) steps="close light stand arms move wear fit" ;; esac
-  studio/bloodlathe/sharp.sh "$1" photo; left=$(fine "$1")
+  if [ "$do" = closer ]; then
+    [ "$(body "$1")" = figure ] && [ "$(node $scripts/close.mjs "$me" --kind)" = person ] || stop "Only a person with a drawing of the head has close-ups. For this one ./bloodlathe sharpen $1 is the finest there is"
+    for n in front back left right arm-left arm-right; do [ ! -f "$me/close/$n-photo.png" ] || [ -f "$me/close/$n.png" ] || stop "The drawings from further away come first: ./bloodlathe sharpen $1"; done
+    [ -f "$me/close/front.png" ] || stop "First: ./bloodlathe sharpen $1"
+    studio/bloodlathe/sharp.sh "$1" closer
+  else studio/bloodlathe/sharp.sh "$1" photo; fi; left=$(fine "$1")
   if [ -n "$left" ] && painter; then node $scripts/close.mjs "$me" || true; left=$(fine "$1"); fi
-  if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, front and back first, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe sharpen $1"; exit 0; fi
+  if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, in this order, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe $do $1"; exit 0; fi
   keep "$1"; code=0
   # shellcheck disable=SC2086
   studio/bloodlathe/"$(tool "$1")" "$1" $steps || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
@@ -121,7 +127,8 @@ next)
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
     for f in fit.png eyes-close.png head-painted.png gear-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
     if [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
-    else case $(body "$1") in chain|snake|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"; fi
+    else case $(body "$1") in chain|snake|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"
+      [ ! -f "studio/creatures/$1/close/front.png" ] || [ -f "studio/creatures/$1/close/chest.png" ] || [ "$(body "$1")" != figure ] || [ "$(node $scripts/close.mjs "studio/creatures/$1" --kind)" != person ] || echo "Sharper still, for one seen from close by: ./bloodlathe closer $1"; fi
     echo "See it move: ./bloodlathe show $1"
     case $(body "$1") in animal|beast|snake|chain) echo "See it find its own way over rocks: ./bloodlathe legs $1" ;; esac
   fi ;;

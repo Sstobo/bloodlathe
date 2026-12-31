@@ -90,9 +90,10 @@ Say in a line what you would improve, and ask whether they want more. If one dra
 ```sh
 ./bloodlathe better NAME      # the rest of the drawings, then a careful build of about 6 minutes
 ./bloodlathe sharpen NAME     # after that: drawn again in fine detail, sharp close up
+./bloodlathe closer NAME      # after that, a person only: chest, back, belt and knees from twice as near
 ```
 
-`better` adds hands, feet and the twins the quick pass left out, shapes everything more finely, tests its falls and also writes `NAME-full.glb` with about four times the detail. `sharpen` photographs the painted body and has it drawn again, [for cloth, hide and metal that stay sharp](docs/drawings.md#sharp-cloth-hide-and-metal). On a Mac with the ChatGPT app both do all of it by themselves. Everywhere else they print the words for the drawings that are missing: make them, then run the same command again.
+`better` adds hands, feet and the twins the quick pass left out, shapes everything more finely, tests its falls and also writes `NAME-full.glb` with about four times the detail. `sharpen` photographs the painted body and has it drawn again, [for cloth, hide and metal that stay sharp](docs/drawings.md#sharp-cloth-hide-and-metal). `closer` does it [once more from twice as near](docs/drawings.md#closer-still), for a hero or somebody in armour. On a Mac with the ChatGPT app all three do all of it by themselves. Everywhere else they print the words for the drawings that are missing: make them, then run the same command again.
 
 Show the new one beside the first. `./bloodlathe next NAME` lists the pictures to look at. What looks wrong, and how to mend it: [Troubleshooting](docs/troubleshooting.md).
 

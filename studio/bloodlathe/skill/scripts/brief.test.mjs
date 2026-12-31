@@ -50,3 +50,7 @@ test('a person gets real lids and a dull white, a creature keeps its eyes as the
   const man = of({ kind: 'human', eyes }).eyes; assert.deepEqual([man.wide, man.high, man.iris_size], [.42, .34, 23]); assert.deepEqual(man.white, [.42, .42, .42])
   const beast = of({ kind: 'goblin-big', eyes }).eyes; assert.equal(beast.wide, undefined); assert.equal(beast.high, undefined); assert.deepEqual(beast.white, [1, 1, 1])
 })
+test('armour is ordered as hard plates, and a machine is no armour', () => {
+  const w = of({ armour: true }); assert.equal(w.brief.armour, true); assert.match(w.brief.sheets.sides, /armour is hard/); assert.equal(of({}).brief.armour, undefined)
+  const m = of({ armour: true, machine: true }); assert.equal(m.brief.armour, undefined); assert.doesNotMatch(m.brief.sheets.sides, /armour is hard/)
+})

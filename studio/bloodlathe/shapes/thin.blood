@@ -106,7 +106,7 @@ pub fn Mesh.thinned_with(m: Mesh, most: u64, care: Vec<f32>) -> (Mesh, Vec<u32>)
                 }
             }
         }
-        std.Vec.sort_by(mut edge, { (a: u64, b: u64) -> Ordering => if a < b { Ordering.Less } else { if a > b { Ordering.Greater } else { Ordering.Equal } } })
+        edge = in_order(move edge)
         for i in 0..n { busy[i] = false }
         let gone: u64 = 0
         let want = nt - most
@@ -177,6 +177,27 @@ pub fn Mesh.thinned_with(m: Mesh, most: u64, care: Vec<f32>) -> (Mesh, Vec<u32>)
         }
     }
     (packed(at, tri), move from)
+}
+
+/// Numbers from small to large, eleven bits at a time: a body drawn from close by has 35 million edges, and comparing them took most of the time of a build.
+pub fn in_order(move all: Vec<u64>) -> Vec<u64> {
+    let from = move all
+    let to: Vec<u64> = Vec.filled(from.len(), 0)
+    for turn in 0..6u32 {
+        let shift = turn * 11
+        let many: Vec<u64> = Vec.filled(2049, 0)
+        for x in from { many[((x >> shift) & 2047) + 1] += 1 }
+        for i in 0..2048u64 { many[i + 1] += many[i] }
+        for x in from {
+            let k = (x >> shift) & 2047
+            to[many[k]] = x
+            many[k] += 1
+        }
+        let old = move from
+        from = move to
+        to = move old
+    }
+    from
 }
 
 /// Would any triangle round `a` turn over or shrink to nothing if `a` moved to p?
