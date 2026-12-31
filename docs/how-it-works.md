@@ -55,7 +55,7 @@ flowchart TB
 | Folder | What it is |
 |---|---|
 | `studio/bloodlathe/figure.sh` | The build, step by step |
-| `studio/bloodlathe/skill/scripts/` | The brief and the words for the drawings |
+| `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done |
 | `studio/bloodlathe/spin/` | Drawings to body, paint and eyes |
 | `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools |
 | `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |

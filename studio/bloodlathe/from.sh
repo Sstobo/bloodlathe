@@ -9,7 +9,7 @@ set -eu; [ $# -eq 3 ] || [ $# -eq 4 ] || { sed -n 2,6p "$0" >&2; exit 1; }
 case $1 in *[!a-z0-9-]*|'') echo "a name of small letters, digits and hyphens" >&2; exit 1 ;; esac
 case $2 in /*) picture=$2 ;; *) picture=$PWD/$2 ;; esac
 cd "$(dirname "$0")/../.."; me=studio/creatures/$1; s=studio/bloodlathe/skill/scripts
-[ -f "$me/brief.json" ] || if [ -n "${4:-}" ]; then node $s/bodies.mjs "$4" "$me" "$picture" "$3"; else node $s/brief.mjs "$me" "$picture" "$3"; fi
+[ -f "$me/brief.json" ] || { if [ -n "${4:-}" ]; then node $s/bodies.mjs "$4" "$me" "$picture" "$3"; else node $s/brief.mjs "$me" "$picture" "$3"; fi; node $s/steps.mjs say "$1" "The picture is read. What was seen in it stands in $me/brief.json" || true; }
 set -- "$1" "${4:-}"; q=; [ -z "${QUICK:-}" ] || q=quick
 # one drawing that did not come need not end it: the build says what it misses
 node $s/sheets.mjs "$me" ${q:-all} || [ -n "$q" ]

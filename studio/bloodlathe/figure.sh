@@ -177,7 +177,7 @@ fit)
   # with a globe, a pack and a tool he may weigh a little more than alone
   if [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=11000 graphics=135; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
 *) echo "look, spin, light, stand, arms, move, wear or fit, not $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 # what it carries, looked at on the finished figure: gear-seen.png
 if [ -f "$o/$name.glb" ] && { [ -n "$gear" ] || [ -f "$me/source/fit.json" ]; }; then out/loose seen "$o/$name.glb" "$o/gear-seen.png" || good=2; fi
 if [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi

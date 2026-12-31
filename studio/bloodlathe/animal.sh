@@ -47,6 +47,6 @@ stand)
     grep -q 'NOT GOOD' "$o/seen.txt" && good=2; cat "$o/seen.txt"
   else cat "$o/seen.txt" >&2; cp "$o/light.glb" "$o/$name.glb"; echo "It stands there painted, but its bones did not come: the line above says why"; good=2; fi ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 if [ "${1:-}" != look ] && [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi
 exit "$good"

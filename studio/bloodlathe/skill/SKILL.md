@@ -7,7 +7,7 @@ description: "Turn one picture of a character into a painted, rigged 3D model (.
 
 Follow [AGENTS.md](../../../AGENTS.md) at the root of this repository, from step 1. Run every command from there. `./bloodlathe next NAME` says what a character needs now.
 
-**Deliver as soon as possible, then iterate.** Show the user every drawing and every build as it comes. The first good build goes to them at once; improvements come after, one at a time.
+**Deliver as soon as possible, then iterate.** Show the user every drawing and every stage of the build as it comes: run the command in the background and `./bloodlathe watch NAME` beside it, again and again, and send each picture it names before you go on ([how](../../../AGENTS.md#show-every-step)). The first good build goes to them at once; improvements come after, one at a time.
 
 | When | Read |
 |---|---|

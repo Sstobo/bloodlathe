@@ -48,6 +48,6 @@ check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2
   # and what it says about its attacks is tried: half a minute with the brain that every such beast fights by
   out/fight "$o/$name.glb" >> "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
 *) echo "there is no step $step" >&2; exit 1 ;;
-esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; done
+esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 if [ "${1:-}" != look ] && [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi
 exit "$good"
