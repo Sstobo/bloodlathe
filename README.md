@@ -162,6 +162,12 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 Next, and it may change:
 
+- **Fights that fit the fighter.** Recorded swings were made for a plain mannequin, so a long weapon could go through the floor or the body. We are teaching the moves to fit each character's own weapon. This is a preview of work in progress and isn't in Bloodlathe yet.
+
+<p align="center"><a href="fight-preview.mp4"><img src="fight-preview.webp" width="560" alt="The same hammer blow twice, side by side. Left, as Bloodlathe does it today: the hammer sinks into the floor. Right, the preview: it stays above the floor"></a></p>
+
+<p align="center"><sub>Left: today. Right: preview of work in progress. <a href="fight-preview.mp4">▶ Watch it</a> (8 seconds, no sound). Recorded move by <a href="https://quaternius.com">Quaternius</a>, CC0.</sub></p>
+
 - **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
