@@ -27,6 +27,7 @@
 #   ./bloodlathe check NAME                              measure the drawings, if something looks wrong
 #   ./bloodlathe build NAME STEP ...                     only some steps of the careful build
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
+#   ./bloodlathe far NAME [MOVE ...]                      for far away and for crowds: a light body, and snapshots from all sides
 #   ./bloodlathe next NAME                               what this character needs now
 #   ./bloodlathe show [NAME]                             see it move, in your browser: build and make end with this
 #   ./bloodlathe legs NAME                               let an animal, snake, spider, crab, centipede or hydra find its own way over rocks
@@ -112,6 +113,7 @@ sharpen) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it 
 wings) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe wings NAME bat, or feathers, or none"; case $(body "$1") in chain|snake|fish|prop) stop "Only a person's body, an animal and a beast can have wings" ;; esac
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+far) ready; known "${1:-}"; exec studio/bloodlathe/far.sh "$@" ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
 legs) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; case $(body "$1") in animal|beast|snake|chain) ;; *) stop "So far only an animal, a beast, a snake, a chain or a crawler finds its own footing" ;; esac
   exec node stage/show.mjs "$1" legs.html ;;
@@ -130,6 +132,7 @@ next)
     if [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
     else case $(body "$1") in chain|snake|fish|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"; fi
     echo "See it move: ./bloodlathe show $1"
+    [ -d "$o/far" ] && [ ! "$o/$1.glb" -nt "$o/far/far.json" ] || echo "Get it ready for far away and for crowds: ./bloodlathe far $1"
     case $(body "$1") in animal|beast|snake|chain) echo "See it find its own way over rocks: ./bloodlathe legs $1" ;; esac
   fi ;;
 help|-h|--help) sed -n '2,/^set/{/^#/s/^# \{0,1\}//p;}' bloodlathe ;;
