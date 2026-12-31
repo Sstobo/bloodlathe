@@ -110,14 +110,38 @@ fn give(mut to: [Push; 4], h: u64, wrist: math.Vec3, spot: math.Vec3, way: math.
     if turns && lever > 0.0004 { to[h].turn = to[h].turn.add(arm.cross(way).scale(deep * k / lever)) }
 }
 
-/// The deepest that anything is in anything else, once it is over, and where: seconds are for whoever calls.
-struct Left { deep: f32, moment: u64, what: str }
+/// The deepest that anything is in anything else, once it is over, and where: seconds are for whoever calls. `hand` is the one that can best go another way.
+struct Left { deep: f32, moment: u64, what: str, hand: u64 }
 
+/// Two weapons can end up on the wrong sides of each other, and then every push holds them there. So if something is left, it begins again with that hand led round it
+/// for a quarter of a second, by front, back, above, below, left and right, and keeps the best.
 fn cleared(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops: bool, rounds: u64) -> Left {
+    let first = want.clone()
+    let best = settled(arms, moments, mut want, loops, rounds)
+    if loops || best.deep <= STUCK { return best }
+    let (stuck, h) = (best.moment, best.hand)
+    let ahead = moments[stuck].ahead
+    let side = math.Vec3.Y.cross(ahead).normalize_or_zero()
+    for way in [ahead, ahead.neg(), math.Vec3.Y, math.Vec3.Y.neg(), side, side.neg()] {
+        let other = first.clone()
+        for i in 0..other.len() {
+            let off = (i.to_f32() - stuck.to_f32()).abs() / 15.0
+            if off < 1.0 { other[i][h].at = other[i][h].at.add(way.scale(0.10 * (1.0 + std.f32.cos(off * std.f32.PI)))) }
+        }
+        let left = settled(arms, moments, mut other, loops, rounds)
+        if left.deep < best.deep { best = left; want = other }
+        if best.deep <= STUCK { break }
+    }
+    best
+}
+/// More than this left, in metres, and it tries another way round.
+const STUCK: f32 = 0.004
+
+fn settled(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops: bool, rounds: u64) -> Left {
     let gear = [a.rods() for a in arms]
     let fist = [Rod { a: a.along.scale(0.03 * a.size), b: a.fist().add(a.along.scale(0.02 * a.size)), r: 0.055 * a.size } for a in arms]
     let n = moments.len()
-    let left = Left { deep: 0.0, moment: 0, what: "" }
+    let left = Left { deep: 0.0, moment: 0, what: "", hand: 0 }
     for round in 0..rounds {
         let last = round + 1 == rounds
         let push: Vec<[Push; 4]> = [[Push { by: math.Vec3.ZERO, turn: math.Vec3.ZERO }; 4] for _i in 0..n]
@@ -133,7 +157,7 @@ fn cleared(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops
                         let gone = p.sub(q)
                         let deep = g.r + b.r + GAP - gone.length()
                         if deep <= 0.0 { continue }
-                        if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and the body" } }
+                        if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and the body", hand: h } }
                         // right inside, the nearest skin may be the wrong side: then towards the front, where the arm came from
                         let sure = (gone.length() / b.r).min(1.0)
                         let way = gone.normalize_or_zero().scale(sure).add(mo.ahead.scale(1.0 - sure)).normalize_or_zero()
@@ -142,7 +166,7 @@ fn cleared(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops
                     for e in [g.a, g.b] {
                         let deep = g.r + GAP - e.y
                         if deep <= 0.0 { continue }
-                        if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and the floor" } }
+                        if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and the floor", hand: h } }
                         give(mut push[i], h, poses[h].wrist, e, math.Vec3.Y, deep, true)
                     }
                     for o in 0u64..4 {
@@ -153,7 +177,7 @@ fn cleared(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops
                             let gone = p.sub(q)
                             let deep = g.r + limbs_[o][k].r + GAP - gone.length()
                             if deep <= 0.0 { continue }
-                            if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and arm $o" } }
+                            if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "hand $h's weapon and arm $o", hand: h } }
                             let way = if gone.length() > 0.004 { gone.normalize_or_zero() } else { mo.ahead }
                             let part = if o == h { 1.0f32 } else { want[i][o].firm / (want[i][o].firm + want[i][h].firm) }
                             give(mut push[i], h, poses[h].wrist, p, way, deep * part, true)
@@ -165,7 +189,7 @@ fn cleared(arms: [Arm; 4], moments: Vec<Moment>, mut want: Vec<[Want; 4]>, loops
                             let gone = p.sub(q)
                             let deep = g.r + w.r + GAP - gone.length()
                             if deep <= 0.0 { continue }
-                            if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "the weapons of hands $h and $o" } }
+                            if last && deep - GAP > left.deep { left = Left { deep: deep - GAP, moment: i, what: "the weapons of hands $h and $o", hand: if want[i][h].firm > want[i][o].firm { o } else { h } } }
                             let way = if gone.length() > 0.004 { gone.normalize_or_zero() } else { poses[h].wrist.sub(poses[o].wrist).normalize_or_zero() }
                             let part = want[i][o].firm / (want[i][o].firm + want[i][h].firm)
                             give(mut push[i], h, poses[h].wrist, p, way, deep * part, true)
