@@ -1,0 +1,87 @@
+/// The two pictures all wounds share, worked out and not drawn: colour, and how the surface is bent. Across: once round the wound. Down: from the middle to the skin, first a limb's, below it a trunk's.
+namespace explode
+
+const SIDE: u64 = 512
+priv fn dice(x: i64, y: i64) -> f32 { let k = std.f32.sin(x.to_f32() * 12.9898 + y.to_f32() * 78.233) * 43758.547; k - k.floor() }
+/// Smooth noise that goes round after `lap` steps across.
+priv fn cloud(x: f32, y: f32, lap: i64) -> f32 {
+    let (i, j) = (x.floor(), y.floor())
+    let (a, b) = (x - i, y - j)
+    let (s, t) = (a * a * (3.0 - 2.0 * a), b * b * (3.0 - 2.0 * b))
+    let (l, r, d) = ((i.to_i64() % lap + lap) % lap, (i.to_i64() % lap + lap + 1) % lap, j.to_i64())
+    let (p, q) = (dice(l, d) + (dice(r, d) - dice(l, d)) * s, dice(l, d + 1) + (dice(r, d + 1) - dice(l, d + 1)) * s)
+    p + (q - p) * t
+}
+priv fn mix(a: math.Vec3, b: math.Vec3, f: f32) -> math.Vec3 { a.lerp(b, f.max(0.0).min(1.0)) }
+priv fn step(a: f32, b: f32, x: f32) -> f32 { let t = ((x - a) / (b - a)).max(0.0).min(1.0); t * t * (3.0 - 2.0 * t) }
+
+/// Colour and height of a spot. r: 0 the middle, 1 the skin.
+priv fn spot(u: f32, r: f32, trunk: bool, steel: bool) -> (math.Vec3, f32) {
+    let wave = cloud(u * 9.0, r * 5.0, 9) - 0.5
+    let fine = cloud(u * 90.0, r * 45.0, 90)
+    if steel {
+        let e = r + wave * 0.03
+        let (cx, cy) = (u * 14.0, r * 6.0)
+        let (dx, dy) = (cx - cx.floor() - 0.5, cy - cy.floor() - 0.5)
+        let d = (dx * dx + dy * dy).sqrt()
+        let which = dice(cx.floor().to_i64() % 14, cy.floor().to_i64() + (if trunk { 40 } else { 0 }))
+        let cable = if which < 0.2 { v(0.55, 0.10, 0.07) } else if which < 0.35 { v(0.62, 0.46, 0.10) } else if which < 0.5 { v(0.50, 0.29, 0.15) } else { v(0.13, 0.13, 0.14) }
+        if e > 0.86 { return (mix(v(0.34, 0.33, 0.32), v(0.16, 0.12, 0.10), fine), 0.8) }
+        if d < 0.36 { return (mix(cable, v(0.72, 0.50, 0.34), step(0.2, 0.08, d)).scale(0.75 + 0.4 * fine), 0.9 - d) }
+        return (v(0.045, 0.042, 0.045).scale(0.7 + fine), 0.1)
+    }
+    // meat hangs together in bundles that run from the bone to the skin
+    let bundle = cloud(u * 22.0 + wave, r * 3.0, 22)
+    let strand = cloud(u * 120.0, r * 7.0, 120)
+    let dark = mix(v(0.20, 0.012, 0.014), v(0.50, 0.050, 0.042), bundle * 0.75 + strand * 0.35)
+    let high = 0.35 + bundle * 0.4 + strand * 0.18
+    let wet = cloud(u * 16.0, r * 9.0 + 7.0, 16)
+    dark = mix(dark, v(0.115, 0.004, 0.008), step(0.60, 0.85, wet))
+    let e = r + wave * 0.10
+    if trunk {
+        // coils and lobes
+        let coil = std.f32.sin((cloud(u * 7.0, r * 5.0 + 3.0, 7) * 4.0 + r * 3.0) * 6.2831853).abs()
+        let gut = mix(v(0.16, 0.01, 0.018), v(0.60, 0.20, 0.17), coil.sqrt())
+        let k = step(0.72, 0.60, e)
+        dark = mix(dark, gut.scale(0.72 + 0.4 * fine), k)
+        high = high * (1.0 - k) + (0.15 + 0.8 * coil.sqrt()) * k
+        // the cut ends of ribs
+        let rib = (u * 11.0 - (u * 11.0).floor() - 0.5) / 0.20
+        let far = (rib * rib + ((e - 0.80) / 0.050) * ((e - 0.80) / 0.050)).sqrt()
+        if far < 1.0 { return (mix(v(0.70, 0.60, 0.46), v(0.33, 0.07, 0.05), step(0.3, 0.75, 1.0 - far) + fine * 0.3), 1.0) }
+    } else {
+        // a bone: a hard white ring, red marrow in it
+        let b = r + wave * 0.05
+        if b < 0.30 {
+            let c = mix(v(0.36, 0.035, 0.03), v(0.76, 0.66, 0.51), step(0.11, 0.16, b))
+            return (mix(c, v(0.33, 0.03, 0.025), step(0.22, 0.30, b) + step(0.55, 0.9, wet) * 0.55).scale(0.85 + 0.25 * fine), 0.55 + 0.45 * step(0.10, 0.16, b) * step(0.30, 0.24, b))
+        }
+    }
+    // fat, then the red edge of the skin
+    let lobes = cloud(u * 40.0, r * 34.0, 40)
+    dark = mix(dark, mix(v(0.55, 0.24, 0.13), v(0.74, 0.50, 0.28), lobes), step(0.86, 0.90, e) * 0.85)
+    dark = mix(dark, v(0.17, 0.010, 0.010), step(0.945, 0.975, e))
+    (dark.scale(0.85 + 0.3 * fine), high + step(0.86, 0.90, e) * lobes * 0.3)
+}
+/// The colours, then the bends, both as files.
+fn meat(steel: bool) -> (Vec<u8>, Vec<u8>) fails { image.Error } {
+    let (hue, way): (Vec<u8>, Vec<u8>) = (Vec.filled<u8>(SIDE * SIDE * 4, 255), Vec.filled<u8>(SIDE * SIDE * 4, 255))
+    let high: Vec<f32> = Vec.filled<f32>(SIDE * SIDE, 0.0)
+    let half = SIDE / 2
+    for y in 0..SIDE { for x in 0..SIDE {
+        let (c, h) = spot(x.to_f32() / SIDE.to_f32(), ((y % half).to_f32() + 0.5) / half.to_f32(), y >= half, steel)
+        high[y * SIDE + x] = h
+        let k = (y * SIDE + x) * 4
+        // seen by a screen
+        for (q, one) in [(0u64, c.x), (1u64, c.y), (2u64, c.z)] { hue[k + q] = (std.f32.pow(one.max(0.0).min(1.0), 1.0 / 1.6) * 255.0).to_u8() }
+    } }
+    for y in 0..SIDE { for x in 0..SIDE {
+        let (up, down) = (if y == 0 { 0 } else { y - 1 }, std.num.min(y + 1, SIDE - 1))
+        let (dx, dy) = (high[y * SIDE + (x + 1) % SIDE] - high[y * SIDE + (x + SIDE - 1) % SIDE], high[down * SIDE + x] - high[up * SIDE + x])
+        let n = v(-dx * 2.2, dy * 2.2, 1.0).normalize_or_zero()
+        let k = (y * SIDE + x) * 4
+        for (q, one) in [(0u64, n.x), (1u64, n.y), (2u64, n.z)] { way[k + q] = ((one * 0.5 + 0.5) * 255.0).to_u8() }
+    } }
+    let side = SIDE.to_u32()
+    (image.jpeg_encode(image.Image { w: side, h: side, pixels: move hue }, 86)?, image.jpeg_encode(image.Image { w: side, h: side, pixels: move way }, 82)?)
+}
