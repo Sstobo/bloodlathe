@@ -32,7 +32,7 @@ git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
 ./bloodlathe setup
 ```
 
-Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [animals, hydras, snakes and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
+Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [animals, dinosaurs, sharks, hydras, snakes and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
 
 ## How it works
 
@@ -73,6 +73,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 |---|---|
 | [AGENTS.md](AGENTS.md) | From picture to character, step by step |
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
+| [Working notes](docs/notes.md) | What went wrong on real characters, why, and what cured it |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
 | [Creatures](docs/creatures.md) | Animals, hydras, snakes, centipedes, wings and other bodies that aren't a person's |
@@ -97,10 +98,9 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 ## Coming up
 
-In this order, and it may change:
+Next, and it may change:
 
-1. **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
-2. **More of the working notes,** for your agent to read.
+- **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
 
@@ -112,7 +112,13 @@ Newest first.
 
 - **Closer still.** `./bloodlathe closer NAME`, after `sharpen`, has a person's chest, back, belt, knees and shoulders drawn once more from twice as near. New, so tell us how it went. [More](docs/drawings.md#closer-still)
 - **Armour is hard.** Somebody in plate armour is now ordered as plates, rims and rivets. Before, `sharpen` asked for threads and pores
-- **Sharpened models build faster:** thinning one takes less than half the time, with the same result to the byte
+- **Sharpened models build faster:** thinning one takes a third of the time, with the same result to the byte
+- **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
+- **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)
+- **Ready for far away.** `./bloodlathe far NAME` makes a light body and snapshots of the walk from 16 sides, so that a game can show crowds. No graphics chip needed. [More](docs/in-your-game.md#far-away-and-in-crowds)
+- **The closest skeleton first.** Your agent now sees every skeleton there is in one picture and asks itself which one comes close to yours, before anything is drawn: `./bloodlathe skeletons`. On a Mac, `make` picks by itself
+- **Sharks, whales, dolphins and fish.** `BODY` is `fish`, and they swim. New, so tell us how it went. [More](docs/creatures.md#fish-whatever-swims)
+- **Dinosaurs.** `animal` takes six of them now, on four legs or on two, with walk, run, attack and death. New, so tell us how it went. [More](docs/creatures.md#dinosaurs)
 - **Snakes.** One picture in, and it slithers, lies in a coil, strikes and hisses: `BODY` is `snake`. It also crawls over rocks by itself: `./bloodlathe legs NAME`. New, so tell us how it went. [More](docs/creatures.md#snake-a-long-body-without-legs)
 - **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
 - **A move the library doesn't have no longer costs a character its bones.** It is left out with a remark

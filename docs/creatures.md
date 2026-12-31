@@ -1,24 +1,53 @@
 # Creatures
 
-Bodies that aren't a person's. The steps are the same as in [AGENTS.md](../AGENTS.md), with one word more at the beginning. Everything a body has several of is drawn and shaped **once**, straight and by itself, and used as often as needed. So five heads cost one drawing.
+Bodies that aren't a person's. The steps are the same as in [AGENTS.md](../AGENTS.md), with one word more at the beginning. `./bloodlathe skeletons` shows every skeleton there is: pick the one that comes closest. Everything a body has several of is drawn and shaped **once**, straight and by itself, and used as often as needed. So five heads cost one drawing.
 
 ## `animal`: four legs, one head
 
-A wolf, a horse, a bull, a stag, a lion, a griffin. It gets the bones and all the moves of the free animal nearest to it.
+A wolf, a horse, a bull, a stag, a lion, a griffin, or a [dinosaur](#dinosaurs). It gets the bones and all the moves of the free animal nearest to it.
 
 ```sh
 ./bloodlathe make NAME PICTURE.png "a griffin with a golden coat" animal
 ```
 
 - **Drawings:** `body` and `head` from eight sides, and a `-normal` of each. The tail is drawn held straight out behind, because a hanging one grows into the hind legs.
-- **Whose bones?** `"animal"` in `brief.json`: alpaca, bull, cow, deer, donkey, fox, horse, horse_white, husky, shibainu, stag or wolf. Paws go with the wolf, hooves with the horse, the bull or the stag.
+- **Whose bones?** The skeleton you pick in the questions, `"animal"` in `brief.json`: alpaca, bull, cow, deer, donkey, fox, horse, horse_white, husky, shibainu, stag, wolf, or a dinosaur. Paws go with the wolf, hooves with the horse, the bull or the stag.
 - **Moves:** Idle, Walk, Gallop, Eating, jumping, being hit, Death and Attack. Animals with hooves have `Attack_Headbutt` and `Attack_Kick` in place of `Attack`.
 - **Its size** is `"tall"`, the height of its back in metres.
 - **With wings** it gets `Hover` and `Fly` too: a griffin, or a horse that flies.
 - Every leg, the back, the neck and the tail are found in the shape by themselves. If one isn't, the last lines of the build say which, and you still get the painted figure.
 - Weak spots: it can't open its mouth, and an animal much fatter or longer in the leg than the free one moves less well.
 
-The animals and their moves are by [Quaternius](https://quaternius.com), free for any use (CC0).
+### Dinosaurs
+
+Also `animal`. Six of the skeletons are dinosaurs:
+
+| `"animal"` | For |
+|---|---|
+| `triceratops` | Horns or a frill, low and heavy |
+| `stegosaurus` | A high back and a low head, plates or armour |
+| `apatosaurus` | A giant with a long neck and a long tail |
+| `trex` | A huge hunter on two legs |
+| `velociraptor` | A small quick one on two legs |
+| `parasaurolophus` | A plant eater on two legs |
+
+They have Idle, Walk, Gallop, Jump, Attack and Death. Those on two legs are drawn on two legs, with their arms clear of the chest, and don't find their own footing with `./bloodlathe legs` yet. They can't open their mouths either.
+
+## `fish`: whatever swims
+
+A shark, a whale, a dolphin, or a fish that is tall and flat, slim or round.
+
+```sh
+./bloodlathe make NAME PICTURE.png "an old scarred shark" fish
+```
+
+- **Drawings:** only `body`, whole and from eight sides, and its `-normal`. It is drawn stretched out straight, fins open.
+- **Whose bones?** `shark`, `dolphin`, `whale`, `fish-finned`, `fish-slim` or `fish-striped`. Sharks and fish beat their tail sideways, dolphins and whales up and down.
+- **Its size** is `"long"`, from snout to tail in metres.
+- **Moves:** `Swim`, and only that one.
+- Weak spots: fins at its sides come out ragged if they lie flat, because no drawing looks down on them: the words ask for fins that slant down. It can't open its mouth, it has no `sharpen` yet, and flat rays such as a manta don't work. Tried so far only with drawings made from ready models.
+
+The animals, dinosaurs, fish and their moves are by [Quaternius](https://quaternius.com), free for any use (CC0).
 
 ## `beast`: four legs and long necks
 
@@ -133,9 +162,15 @@ An `animal` keeps its recorded moves and fits them to the ground: the body leans
 
 This opens a yard in the browser. Click the ground to send it there, its body to shove it, a leg to take it off.
 
+- **A `chain` tears in two.** The button cuts its longest part somewhere in the middle. Both halves walk on: the one with the head goes where you send it, the others run in circles. Cut legs stay cut.
+- **A `beast` loses its heads.** Click a neck or press the button. The stump grows a new head after a while.
+- **An `animal` with wings flies.** Built wings bring the moves `Hover` and `Fly` for it. Press the button to take off and again to land.
+
+**Heal** puts back what a chain, crawler or beast has lost.
+
 **An animal in your game:** [`engine/play/moves/fours.blood`](../engine/play/moves/fours.blood) changes any pose of its moves to fit any ground, and [`testing/limbs/walker/animal.blood`](../testing/limbs/walker/animal.blood) steers a whole animal: stand, walk, gallop, strike.
 
-**The others in your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
+**The others in your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. [`torn.blood`](../testing/limbs/walker/torn.blood) is the tearing: `whole()`, `tears(k)`, and `part` for how each piece stands. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
 
 ## Wings
 

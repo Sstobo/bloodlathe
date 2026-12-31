@@ -55,6 +55,10 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unkno
         for note in f.notes { std.sys.Stdio.write_out("note: $note\n")? }
         return
     }
+    if args.len() == 3 && args[0] == "dinosaur" {
+        std.sys.Fs.write(args[2], dinosaur(model.read(std.sys.Fs.read(args[1])?)?)?.write()?)?
+        return
+    }
     if args.len() >= 5 && args[0] == "beast" {
         let dress = Dress {}
         let kilos: f64 = 0.0
@@ -62,9 +66,11 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unkno
             if a == "plates=yes" { dress.plates = true }
             if a.starts_with("kilos=") { kilos = std.num.parse_f64(a.split("=")[1])? }
         }
-        let (m, notes) = stood_four(model.read(std.sys.Fs.read(args[1])?)?, model.read(std.sys.Fs.read(args[2])?)?, std.num.parse_f64(args[4])?, dress)?
+        // a fish's size is its length, that of others the height of their back
+        let (rig, size) = (model.read(std.sys.Fs.read(args[2])?)?, std.num.parse_f64(args[4])?)
+        let (m, notes) = if swims(rig) { stood_fish(model.read(std.sys.Fs.read(args[1])?)?, rig, size, dress)? } else { stood_four(model.read(std.sys.Fs.read(args[1])?)?, rig, size, dress)? }
         for note in notes { std.sys.Stdio.write_out("note: $note\n")? }
-        if kilos > 0.0 { m.attack = .Some(head_first(m, kilos.to_f32())) }
+        if kilos > 0.0 { m.attack = .Some(if swims(m) { snaps(m, kilos.to_f32()) } else { head_first(m, kilos.to_f32()) }) }
         std.sys.Fs.write(args[3], m.write()?)?
         std.sys.Stdio.write_out("${m.bones.len()} bones, ${m.moves.len()} moves\n")?
         return

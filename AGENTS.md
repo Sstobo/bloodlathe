@@ -26,19 +26,28 @@ Then you need a picture. If the user hasn't given you one, ask for it now.
 
 `NAME` is small letters, digits and hyphens. The picture has to be a PNG of the whole figure.
 
-**Which body has it?** Leave `BODY` out for people and anything on two legs.
+**First, the skeleton.** A skeleton we have brings its moves along, so look at them all before anything is drawn:
+
+```sh
+./bloodlathe skeletons
+```
+
+It lists them and names a picture that shows them side by side. Open that picture beside the user's. **Does one of these come close? Then use it.** Count legs, necks and heads first, then compare how it stands and how it is built. A minotaur is a `person`, a bear a `wolf`, a rhino a `bull`, an ostrich a `velociraptor`. Tell the user in a line which one you picked and why. If none comes close, say so, take the nearest and look hard at how it moves.
+
+The skeleton says which `BODY` it is:
 
 | `BODY` | For |
 |---|---|
-| | People, robots, monsters on two legs |
-| `animal` | Four legs and one head: a wolf, horse, bull, stag, lion or griffin. With wings if you like |
+| `person`, or none | People, robots, monsters that stand upright |
+| `animal` | Four legs and one head: a wolf, horse, bull, stag, lion or griffin, with wings if you like. Dinosaurs too, also those on two legs: a tyrannosaur, a raptor |
+| `fish` | Whatever swims: a shark, a whale, a dolphin, a fish |
 | `beast` | Four legs with one or many long necks: a hydra, a long-necked dragon or dinosaur. With wings if you like |
 | `snake` | A long body without legs: a snake, a worm, an eel |
 | `crawler` | One body with 4 to 12 legs round it: a spider, a crab, a walking machine |
 | `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
 | `prop` | A thing without bones: a car, a ship, a house, a chest. You measure it yourself from four drawings, so follow [Cars, ships, buildings](docs/props.md) in place of steps 3 to 6 |
 
-[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet: say so, and offer the nearest body.
+[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet, and no flat rays such as a manta: say so, and offer the nearest body.
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
@@ -48,7 +57,9 @@ Then you need a picture. If the user hasn't given you one, ask for it now.
 ./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY
 ```
 
-**Everywhere else,** look at the picture and answer the questions about it yourself. They come as a JSON schema, and every field needs an answer:
+Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest by itself.
+
+**Everywhere else,** look at the picture and answer the questions about it yourself. They come as a JSON schema, and every field needs an answer. The first is the skeleton you picked:
 
 ```sh
 ./bloodlathe questions BODY > questions.json
@@ -81,7 +92,7 @@ One to three minutes. It always leaves a model if it can: without a head drawing
 
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, beast, snake, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. An animal, beast, snake, crawler or chain can also find its own way over rocks: `./bloodlathe legs NAME`.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, fish, beast, snake, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. An animal, beast, snake, crawler or chain can also find its own way over rocks: `./bloodlathe legs NAME`.
 
 Say in a line what you would improve, and ask whether they want more. If one drawing is plainly wrong, [order that one again](docs/drawings.md#when-a-drawing-is-wrong) and build again.
 
@@ -97,6 +108,14 @@ Say in a line what you would improve, and ask whether they want more. If one dra
 
 Show the new one beside the first. `./bloodlathe next NAME` lists the pictures to look at. What looks wrong, and how to mend it: [Troubleshooting](docs/troubleshooting.md).
 
+## 7. Ready for a game
+
+```sh
+./bloodlathe far NAME
+```
+
+The last step for anything that goes into a game, once the user is happy with it. It writes a light body for the middle distance and snapshots of its walk from all sides for far away, so that hundreds can be on the screen at once. It takes seconds, and [this is how a game uses them](docs/in-your-game.md#far-away-and-in-crowds). Run it again after the model has changed.
+
 ## Rules
 
 - Never paint eyes on the skin. The drawings have empty magenta sockets, and real eyeballs go in.
@@ -106,4 +125,4 @@ Show the new one beside the first. `./bloodlathe next NAME` lists the pictures t
 
 ## Changing the code
 
-The tools are written in Blood, which is newer than what you were trained on. Run `blood show --docs NAME` before you write any, and `blood check` when you are done. [What lives where](docs/how-it-works.md#where-the-code-is).
+The tools are written in Blood, which is newer than what you were trained on. Run `blood show --docs NAME` before you write any, and `blood check` when you are done. [What lives where](docs/how-it-works.md#where-the-code-is). Read the [working notes](docs/notes.md) first: they say what was tried and what failed.

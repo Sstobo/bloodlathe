@@ -5,7 +5,7 @@
 // Codex (the ChatGPT app on a Mac) looks at the picture and answers a fixed list of questions, QUESTIONS below. Words go into the orders as they are; choices become numbers here, in `written`.
 // Into FOLDER: source/master.png, brief.json, moves.txt, source/eyes.json; source/wear.json if there is a loose robe or long hair, gear.json if there is a hat, source/fit.json for a glass globe, something on the back or a tool in the hand; answers.json, what was answered.
 // A brief that is there is never written over. What we can't make yet is left out and said aloud.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question } from './skeletons.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), yes = description => ({ type: 'boolean', description }), number = description => ({ type: 'number', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false })
 // what a choice comes to. Taken from the figures that turned out well
@@ -23,6 +23,7 @@ export const NEAR = { Walk_Fwd_Loop: 'Walk_Loop', Mining_Loop: 'TreeChopping_Loo
 export const held = (names, have = new Set(JSON.parse(readFileSync('library/parts/humanoid/moves.json', 'utf8')).map(m => m.name))) => [...new Set(names.map(n => have.has(n) ? n : NEAR[n]).filter(n => have.has(n)))]
 
 export const QUESTIONS = group('One two-legged figure', {
+  skeleton: question(),
   who: text('How to call the figure in an order to a painter, a few words with "the": "the old wizard"'),
   identity: text('One or two sentences: age, build, face, clothes, colours, what makes it special'),
   his: one('Which word fits', 'his', 'her', 'its'),
@@ -101,12 +102,13 @@ if (mine) {
   let a; const began = Date.now()
   if (from) a = JSON.parse(readFileSync(from, 'utf8')); else {
     const { answer, findCodex } = await import('../../../../tools/art/chatgpt.mjs')
-    a = await answer({ codex: findCodex() ?? stop("The ChatGPT app isn't on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture], schema: QUESTIONS,
-      prompt: `The attached picture shows a figure for a game. Its owner says about it: "${line}". Look closely and answer every question of the form. We build a 3D figure from your answers: the words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. LEFT and RIGHT are always the figure's own. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` })
+    a = await answer({ codex: findCodex() ?? stop("The ChatGPT app isn't on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture, SHEET], schema: { ...QUESTIONS, properties: { ...QUESTIONS.properties, skeleton: question(named('')) } },
+      prompt: `The first attached picture shows a figure for a game. The second one shows every skeleton we have, for the question about it. Its owner says about it: "${line}". Look closely and answer every question of the form. We build a 3D figure from your answers: the words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. LEFT and RIGHT are always the figure's own. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` })
   }
-  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'armour'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
+  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'skeleton', 'armour'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
+  let bones; try { bones = picked(a.skeleton, '') } catch (e) { stop(e.message) }
   const w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }), put = (f, x) => writeFileSync(join(folder, f), (typeof x == 'string' ? x : JSON.stringify(x, null, 2)) + '\n')
   mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'))
   put('answers.json', a); put('source/eyes.json', w.eyes); put('moves.txt', held(w.moves).join('\n')); if (w.wear) put('source/wear.json', w.wear); if (w.gear) put('gear.json', w.gear); if (w.fit) put('source/fit.json', w.fit); put('brief.json', w.brief)
-  console.log(`${folder}: the brief is written, ${from ? 'from ' + from : Math.round((Date.now() - began) / 1000) + ' s'}`); if (w.left_out.length) console.log(`Left out, we can't make these yet: ${w.left_out.join('; ')}`)
+  console.log(`${folder}: the brief is written, ${from ? 'from ' + from : Math.round((Date.now() - began) / 1000) + ' s'}`); if (bones) console.log(bones); if (w.left_out.length) console.log(`Left out, we can't make these yet: ${w.left_out.join('; ')}`)
 }
