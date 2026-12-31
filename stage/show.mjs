@@ -6,15 +6,17 @@ import { createServer } from 'node:http'; import { spawn } from 'node:child_proc
 const here = dirname(fileURLToPath(import.meta.url)), root = dirname(here), FIRST = 4170, PORTS = 10, REST = 3 * 3600e3, MOVES = 'library/parts/humanoid/humanoid.moves';
 const KINDS = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' };
 const list = d => { try { return readdirSync(join(root, d)) } catch { return [] } };
-/// Everything built so far: { name, file, kilos }, the newest first.
+/// The file with the pieces it comes apart into, beside the model itself: studio/bloodlathe/explode.sh.
+export const apart = file => file.replace(/\.glb$/, '-pieces.glb');
+/// Everything built so far: { name, file, kilos, pieces }, the newest first. No pieces: none were cut, or they are of an older build.
 export function made() {
-  const all = [...list('out/figure').map(n => [n, `out/figure/${n}/${n}.glb`]), ...list('out/beast').map(n => [n, `out/beast/${n}/${n}.glb`]), ...list('out/prop').map(n => [n, `out/prop/${n}/${n}.glb`]), ...list('out/kept').filter(f => f.endsWith('.glb')).map(f => [f.slice(0, -4), `out/kept/${f}`])].filter(([, f]) => existsSync(join(root, f)));
-  return all.map(([name, file]) => { let kilos = 0; try { kilos = +JSON.parse(readFileSync(join(root, 'studio/creatures', file.startsWith('out/kept') ? name.replace(/-\d+$/, '') : name, 'character.json'), 'utf8')).kilos || 0 } catch {} return { name, file, kilos, at: statSync(join(root, file)).mtimeMs } }).sort((a, b) => b.at - a.at);
+  const all = [...list('out/figure').map(n => [n, `out/figure/${n}/${n}.glb`]), ...list('out/beast').map(n => [n, `out/beast/${n}/${n}.glb`]), ...list('out/prop').map(n => [n, `out/prop/${n}/${n}.glb`]), ...list('out/kept').filter(f => f.endsWith('.glb') && !f.endsWith('-pieces.glb')).map(f => [f.slice(0, -4), `out/kept/${f}`])].filter(([, f]) => existsSync(join(root, f)));
+  return all.map(([name, file]) => { let kilos = 0; try { kilos = +JSON.parse(readFileSync(join(root, 'studio/creatures', file.startsWith('out/kept') ? name.replace(/-\d+$/, '') : name, 'character.json'), 'utf8')).kilos || 0 } catch {} const at = statSync(join(root, file)).mtimeMs; let pieces; try { if (statSync(join(root, apart(file))).mtimeMs >= at) pieces = apart(file) } catch {} return { name, file, kilos, at, pieces } }).sort((a, b) => b.at - a.at);
 }
 /// The file behind an address, or nothing: only the stage, the moves and what was built.
 export function behind(path) {
   const p = normalize(decodeURIComponent(path)).replace(/^[/\\]+/, '') || 'index.html';
-  if (p == MOVES || made().some(m => m.file == p)) return join(root, p);
+  if (p == MOVES || made().some(m => m.file == p || m.pieces == p)) return join(root, p);
   const f = join(here, p); return !p.startsWith('..') && KINDS[extname(p)] && existsSync(f) ? f : null;
 }
 const ours = async port => { try { return await (await fetch(`http://127.0.0.1:${port}/whose`, { signal: AbortSignal.timeout(700) })).text() == root } catch { return false } };

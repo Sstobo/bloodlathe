@@ -29,6 +29,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `kind` | `human`, `dwarf`, `goblin-big` and so on. The build then says which proportions are off |
 | `spin` | Words for the first step. `--straight --unturned` if it is missing |
 | `even` | For a machine whose arms or feet came out flat. [How](notes.md#machines) |
+| `inside` | `flesh` or `steel`: what shows where it is [blown to pieces](creatures.md#it-comes-apart). Left out, a robot or a machine is steel |
 | `triangles` | More of them, for somebody seen up close the whole game: `80000` |
 | `sheets` | The words for the drawings. Explained at the top of [`sheets.mjs`](../studio/bloodlathe/skill/scripts/sheets.mjs) |
 

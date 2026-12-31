@@ -213,3 +213,23 @@ It takes seconds. The word goes into `brief.json` as `"wings": "bat"`, so every 
 - **Bones:** `LeftWingArm`, `LeftWingFore`, then `LeftWingFinger1` to `3`, each with a `LeftWingTip1` to `3`, and `LeftWingFlank`. Or `LeftWingHand` and `LeftWingFeather1` to `12`, each for two or three long feathers. The same with `Right`.
 - **It is checked:** nothing goes through the ground, the loops close, the skin doesn't tear, and folded wings stay out of the body.
 - Weak spots: a pack on the back sits between the wings, long hair and robes don't make room for them, and the body doesn't take off or land by itself.
+
+## It comes apart
+
+Every build ends by cutting the finished model into the pieces it falls into when something blows it up: a hydra into all its heads, lengths of neck and tail, legs and lumps of its body. They are its own skin and paint, closed with raw flesh. In the stage, choose Meteor.
+
+One built before this existed gets them in some seconds, without a drawing:
+
+```sh
+./bloodlathe explode NAME
+```
+
+- **The skeleton and the size decide, nobody lists the pieces.** So it works for any number of heads, arms, legs and wings.
+- **Heads stay whole,** with jaw, teeth, eyes and horns. So does what it holds or carries.
+- **Chunks have a smallest size,** which grows with the creature. What would be smaller stays with its neighbour. There are at most 52, and mostly 12 to 40.
+- **Machines are steel and cable inside** and don't bleed. A robot or a mech is known by its words. `"inside": "steel"` or `"flesh"` in `brief.json` sets it.
+- **They are checked:** every head there and whole, every cut closed, no slivers, nothing hanging loose, no skin lost. If something isn't right the build ends with 3 and says what.
+- It adds one to three seconds to a build and a file of 0.5 to 10 MB. The model itself stays as it is.
+- Weak spots: robes, coats and fins are torn and not closed, since there is nothing inside them. Each piece is stiff. A `prop` has no bones and doesn't come apart.
+
+[In your game](in-your-game.md#blown-to-pieces).

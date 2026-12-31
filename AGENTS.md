@@ -130,9 +130,11 @@ Show each drawing to the user as it comes. [What a good one looks like](docs/dra
 
 One to three minutes. [Show every step](#show-every-step): the body beside its drawing comes first. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
 
+**The last step cuts it into the pieces it comes apart into** when something blows it up, [from its own body](docs/creatures.md#it-comes-apart), and checks them. A creature isn't finished without them. If they didn't pass, the build says `NOT FINISHED` and ends with 3: show the user the model all the same, tell them, mend what the lines above name, and run `./bloodlathe explode NAME`. That command also gives them to a character built before, in seconds and without a drawing.
+
 ## 5. Deliver
 
-The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, fish, beast, snake, crawler or chain. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. An animal, beast, snake, crawler or chain can also find its own way over rocks: `./bloodlathe legs NAME`.
+The build ends by leaving the character open in the stage, a page in the browser where it plays its moves and can be knocked over. **Give the user that address and the `.glb` right away:** `out/figure/NAME/NAME.glb`, or `out/beast/NAME/NAME.glb` for an animal, fish, beast, snake, crawler or chain. Beside it lies `NAME-pieces.glb`, [for a game to blow it up](docs/in-your-game.md#blown-to-pieces): tell the user to try Meteor on that page. A beast's file also says [what each head can do in a fight](docs/creatures.md#it-knows-how-to-fight), so tell the user it can attack without recorded moves. `./bloodlathe show NAME` opens it again. An animal, beast, snake, crawler or chain can also find its own way over rocks: `./bloodlathe legs NAME`.
 
 Say in a line what you would improve, and ask whether they want more. If one drawing is plainly wrong, [order that one again](docs/drawings.md#when-a-drawing-is-wrong) and build again.
 
