@@ -4,6 +4,8 @@ Newest first.
 
 **31 December 2026**
 
+- **Feet stand or step in a fight** in place of sliding, up to a metre before. The model file now says where the body goes during an attack, and a game has to follow it, or feet can slide more than before. `"fights": "recorded"` in `brief.json` keeps the old attacks. Build yours again. [How](docs/in-your-game.md#bones)
+- **Weapons stay out of the floor.** Whatever a character holds is kept above the ground in every move, by its real shape, and its handle goes round the body in place of through it. Build yours again
 - **A model to test with, in about a minute.** `./bloodlathe fast NAME "who it is"` needs no picture and no answers: one drawing, and somebody who walks, runs and jumps. For trying out a game, not for looking at closely. [More](AGENTS.md#only-to-test-with-fast)
 - **Linux and, as an experiment, Windows.** [What you need and how to set it up](README.md#system-requirements-and-setup), for each system. New, so tell us how it went
 - **See every step.** `./bloodlathe watch NAME`, beside a build, says each time something is finished and which pictures to show, so nobody waits in the dark
