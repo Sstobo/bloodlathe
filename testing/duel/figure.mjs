@@ -21,7 +21,7 @@ export function read(file) {
   const order = [], seen = new Set(), visit = i => { if (seen.has(i)) return; if (up[i] >= 0) visit(up[i]); seen.add(i); order.push(i) }; j.nodes.forEach((_, i) => visit(i));
   const nodes = j.nodes.map(x => ({ name: x.name, turn: x.rotation ?? [0, 0, 0, 1], at: x.translation ?? [0, 0, 0], size: x.scale ?? [1, 1, 1], fixed: x.matrix && new Float32Array(x.matrix) }));
   const skins = (j.skins ?? []).map(s => { const m = list(s.inverseBindMatrices); return { joints: s.joints, undo: s.joints.map((_, i) => m.slice(i * 16, i * 16 + 16)) } });
-  const parts = []; j.nodes.forEach((x, i) => x.mesh != null && j.meshes[x.mesh].primitives.forEach(p => parts.push({ name: x.name ?? '', node: i, skin: x.skin ?? -1, material: j.materials?.[p.material] ?? {}, order: list(p.indices), ...Object.fromEntries(Object.entries(p.attributes).map(([k, a]) => [k, list(a)])), wide: p.attributes.COLOR_0 != null ? SIZE[j.accessors[p.attributes.COLOR_0].type] : 0 })));
+  const parts = []; j.nodes.forEach((x, i) => x.mesh != null && j.meshes[x.mesh].primitives.forEach(p => parts.push({ name: x.name ?? '', on: nodes[up[i]]?.name ?? '', node: i, skin: x.skin ?? -1, material: j.materials?.[p.material] ?? {}, order: list(p.indices), ...Object.fromEntries(Object.entries(p.attributes).map(([k, a]) => [k, list(a)])), wide: p.attributes.COLOR_0 != null ? SIZE[j.accessors[p.attributes.COLOR_0].type] : 0 })));
   const moves = (j.animations ?? []).map(a => { const tracks = a.channels.map(c => ({ node: c.target.node, what: c.target.path, times: list(a.samplers[c.sampler].input), keys: list(a.samplers[c.sampler].output) })); return { name: a.name, extras: a.extras ?? {}, seconds: Math.max(...tracks.map(t => t.times[t.times.length - 1])), tracks } });
   const picture = i => { const t = j.textures?.[i]; if (!t) return null; const im = j.images[t.source], b = j.bufferViews[im.bufferView]; return new Blob([new Uint8Array(buf, base + (b.byteOffset ?? 0), b.byteLength)], { type: im.mimeType }) };
   return { nodes, up, order, skins, parts, moves, picture, bone: name => nodes.findIndex(n => n.name == name) };
@@ -72,7 +72,7 @@ export function along(path, t) { let i = 0; while (i + 1 < path.length && path[i
 const RIG_LEG = 0.82979;
 /// How long its legs are against the mannequin's: a path grows and shrinks with them.
 export function legs(f) { const all = pose(f, null, 0), p = n => all[f.bone(n)].slice(12, 15), far = (a, b) => Math.hypot(...a.map((x, i) => x - b[i])); return (far(p('thigh_l'), p('calf_l')) + far(p('calf_l'), p('foot_l'))) / RIG_LEG }
-export const isTool = p => p.skin < 0 && /^(tool|maul|pole|sword)/.test(p.name);
+export const isTool = p => p.skin < 0 && (/^hand_/.test(p.on) || /^(tool|maul|pole|sword)/.test(p.name));
 
 /// The points of a foot that can touch the ground: whatever lies in its lowest 3 cm at rest.
 function soles(f) {
