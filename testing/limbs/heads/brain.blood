@@ -6,7 +6,7 @@
 ///     m.step(dt, goal, 3.0, prey, spit_at) { x, z => ground(x, z) }
 ///     for n in std.mem.take(mut m.news) { ... }
 ///     m.struck(at, 1.0, true, from)
-///     let how = m.stands(body)                    // for whoever draws it; testing/limbs/hydra does it for our own renderer
+///     let how = m.stands(body)                    // for whoever draws it
 namespace heads
 
 @derive(Copy, Eq)

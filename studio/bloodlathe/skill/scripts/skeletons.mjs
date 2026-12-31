@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every skeleton we have, for whoever has to say which one comes closest to a picture. It is the first question about any creature: a skeleton that fits brings its moves along.
-//   node studio/bloodlathe/skill/scripts/skeletons.mjs                          lists them. library/parts/skeletons.jpg shows them all, tools/moves/skeletons.py drew it
+//   node studio/bloodlathe/skill/scripts/skeletons.mjs                          lists them. library/parts/skeletons.jpg shows them all
 //   … choose PICTURE.png "what it is"      the ChatGPT app looks at both pictures and says the body to build: person, animal, fish, beast, snake, crawler, chain or prop
 //   … kind FOLDER                          the body a brief was written for
 // The list is library/parts/skeletons.json: name, body ("" for a person's), for what, and its moves.
