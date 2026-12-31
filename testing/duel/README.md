@@ -1,12 +1,12 @@
 # The duel
 
-A test stage for movement. The same figure plays the same move twice, side by side: as `main` does it, and as this branch does it. The floor is drawn in, and whatever sinks into it is red.
+A test stage for movement. The same figure plays the same move twice, side by side: as the tools did it before 31 December 2026, and as they do it now. The floor is drawn in, and whatever sinks into it is red.
 
 ```sh
 testing/duel/duel.sh BODIES show
 ```
 
-`BODIES` holds `ostrak.glb` and `armored-warrior.glb` as `main` left them on 31 December 2026. They are checked by [their sums](bodies.sha256) and aren't in this repository. The third body, the mannequin with a pole of 1.9 m, is made here.
+`BODIES` holds `ostrak.glb` and `armored-warrior.glb` as the tools left them on 31 December 2026. They are checked by [their sums](bodies.sha256) and aren't in this repository. The third body, the mannequin with a pole of 1.9 m, is made here.
 
 | File | What it does |
 |---|---|
@@ -21,6 +21,6 @@ testing/duel/duel.sh BODIES show
 |---|---|---|
 | Weapons that know the floor: `off_the_floor` in [`hand.blood`](../../studio/bloodlathe/loose/hand.blood) | No weapon more than 1 cm under, 120 times a second. No joint past its limit. Each blow within 1/30 s of before | Was 24.9 cm, now 0. No joint farther past its limit than in the recording. Blows on time to 1/120 s |
 
-The hand also turns the weapon about the upright, so that the handle goes round the body and not through it. Over `Sword_Heavy_Combo` the part of Ostrak's maul that is inside him is 3.8 %, where `main` has 7.1 %; at the worst moment 12 %, where it was 24 %. It isn't zero: a weapon can still brush the body.
+The hand also turns the weapon about the upright, so that the handle goes round the body and not through it. Over `Sword_Heavy_Combo` the part of Ostrak's maul that is inside him is 3.8 %, where it was 7.1 %; at the worst moment 12 %, where it was 24 %. It isn't zero: a weapon can still brush the body.
 
 A finished figure gets it without a new build: `loose again FIGURE.glb library/parts/humanoid/humanoid.moves OUT.glb`.
