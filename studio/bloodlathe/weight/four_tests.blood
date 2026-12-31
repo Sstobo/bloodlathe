@@ -22,3 +22,42 @@ test "a wolf gets its own joints back, and bites" {
     }
 }
 test "a stag gets its own joints back" { provide { std.sys.Host } { assert farthest_off(model.read(std.sys.Fs.read("library/parts/animals/stag/stag.glb")?)?)? < 0.05 } }
+test "the dinosaurs get their own joints back, on four legs and on two" {
+    provide { std.sys.Host } {
+        for name in ["triceratops", "stegosaurus", "apatosaurus", "trex", "velociraptor", "parasaurolophus"] {
+            let m = model.read(std.sys.Fs.read("library/parts/animals/$name/$name.glb")?)?
+            let two = name == "trex" || name == "velociraptor" || name == "parasaurolophus"
+            let was = joints(m)
+            let chest: f64 = if two { 0.34 } else { 0.0 }
+            let back = skin(m, 0).stands_on(eyes_of(m), chest)?.tall
+            let (new, notes) = stood_four(m.clone(), m, back, Dress {})?
+            let is = joints(new)
+            for joint in ["FrontUpperLeg.L", "FrontLowerLeg.R", "IKFrontLeg.L", "BackUpperLeg.L", "BackLowerLeg.R", "IKBackLeg.R", "Head", "Neck1", "Tail3"] {
+                let i = known(m, joint)?
+                let off = is[i].sub(was[i]).long() / back
+                // a tail is shared out evenly, an arm is found by its finger tips
+                if off > (if joint == "Tail3" { 0.2 } else if two && joint.contains("Front") { 0.08 } else { 0.05 }) { std.sys.Stdio.eprintln("$name $joint ${(off * 1000.0).round() / 10.0} % off"); assert false }
+            }
+            for note in notes { assert !note.contains("tail") && !note.contains("arm") }
+            // those on four legs find their feet on any ground
+            assert (moves.fours(new) is .Some(_)) == !two
+        }
+    }
+}
+test "a fish gets its own joints back" {
+    provide { std.sys.Host } {
+        for name in ["dolphin", "fish-finned", "fish-slim", "fish-striped", "manta", "shark", "whale"] {
+            let m = model.read(std.sys.Fs.read("library/parts/fish/$name/$name.glb")?)?
+            let long = skin(m, 0).swimmer().long()
+            let (new, _notes) = stood_fish(m.clone(), m, long, Dress {})?
+            let (was, is) = (joints(m), joints(new))
+            assert new.moves.len() == 1 && new.bones.len() == m.bones.len()
+            // it may lie elsewhere along itself: all of it by the same
+            let by = is[1].sub(was[1])
+            for i in 1..m.bones.len() {
+                let off = is[i].sub(was[i]).sub(by).long() / long
+                if off > 0.04 { std.sys.Stdio.eprintln("$name ${m.bones[i].name} ${off * 100.0} % off"); assert false }
+            }
+        }
+    }
+}

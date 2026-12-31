@@ -23,6 +23,10 @@ priv fn sized(mut m: model.Model, f: Four, rig: Four, low: f64, back: f64) {
     let aim = (rig.front() + rig.back()) * 0.5 * back / rig.tall
     let shift = sinew.v(-f.mid * k, -low * k, aim - (f.front() + f.back()) * 0.5 * k)
     let all = math.Mat4.from_rotation_translation(math.Quat.IDENTITY, math.Vec3.new(shift.x.to_f32(), shift.y.to_f32(), shift.z.to_f32())).mul(math.Mat4.from_scale(math.Vec3.splat(k.to_f32())))
+    baked(mut m, all)
+}
+/// Every part's points moved for good, and nothing lies elsewhere than it says.
+fn baked(mut m: model.Model, all: math.Mat4) {
     for p in mut m.parts {
         let lies = all.mul(p.lies)
         let turn = p.lies
@@ -45,7 +49,7 @@ priv fn sized(mut m: model.Model, f: Four, rig: Four, low: f64, back: f64) {
 
 priv fn lowest(s: Skin) -> f64 { let low = FAR; for i in 0..s.at.len() { if s.main[i] { low = low.min(s.at[i].y) } }; low }
 /// Where the joints of a model lie, and how they are turned, as it rests.
-priv fn joints(m: model.Model) -> Vec<sinew.V> {
+fn joints(m: model.Model) -> Vec<sinew.V> {
     let at: Vec<math.Mat4> = []
     let bent: Vec<math.Mat4> = []
     m.stand([b.rest for b in m.bones], mut at, mut bent)
@@ -102,15 +106,38 @@ priv fn Skin.ear(s: Skin, f: Four, head: sinew.V, long: f64, side: f64) -> Optio
     .Some((last.mid, s.at[tip]))
 }
 
+/// The tip of an arm: of what hangs out of the chest on this side, the furthest from the shoulder by the way over the skin.
+priv fn Skin.hand(s: Skin, f: Four, shoulder: sinew.V, about: sinew.V, side: f64) -> Option<sinew.V> {
+    let start = 0u64
+    let near = FAR
+    for i in 0..s.at.len() { if s.main[i] { let d = s.at[i].sub(sinew.v(f.mid, f.trunk(f.front()).1, f.front())).long(); if d < near { near = d; start = i } } }
+    let away = s.walk([start.to_u32()])
+    let (best, far) = (0u64, 0.0f64)
+    for i in 0..s.at.len() {
+        let p = s.at[i]
+        if !s.main[i] || away[i] >= FAR || (p.x - f.mid) * side < f.tall * 0.02 || p.y > shoulder.y || p.sub(about).long() > f.tall * 0.4 { continue }
+        // not its thigh or knee
+        let leg = f.legs[if side > 0.0 { 2u64 } else { 3 }].at(p.y)
+        if p.z < leg.z + (f.front() - leg.z) * 0.4 { continue }
+        if away[i] > far { far = away[i]; best = i }
+    }
+    if far <= s.at[best].sub(s.at[start]).long() * 1.02 { return .None }
+    .Some(s.at[best])
+}
+
 /// body: any painted model of an animal that stands square. rig: one of library/parts/animals, with its moves. back: how high its back stands, in metres.
 pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dress) -> (model.Model, Vec<str>) fails { Unknown } {
     let its = skin(rig, 0)
     let was = joints(rig)
-    let from = its.four(eyes_of(rig))?
+    // one whose hands never touch the ground goes on two legs
+    let (hand, hip) = (was[known(rig, "IKFrontLeg.L")?], was[known(rig, "BackLeg.L")?])
+    let two = hand.y > hip.y * 0.3
+    let chest: f64 = if two { let shoulder = was[known(rig, "FrontUpperLeg.L")?].z; let ahead: f64 = -FAR; for i in 0..its.at.len() { if its.main[i] { ahead = ahead.max(its.at[i].z) } }; (shoulder - hip.z) / (ahead - hip.z) } else { 0.0 }
+    let from = its.stands_on(eyes_of(rig), chest)?
     let first = skin(body, 0)
-    sized(mut body, first.four(eyes_of(body))?, from, lowest(first), back)
+    sized(mut body, first.stands_on(eyes_of(body), chest)?, from, lowest(first), back)
     let net = skin(body, 0)
-    let to = net.four(eyes_of(body))?
+    let to = net.stands_on(eyes_of(body), chest)?
     let notes = to.notes.clone()
     let k = to.tall / from.tall
     let count = rig.bones.len()
@@ -128,6 +155,10 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
             rest[i] = sinew.v(to.mid, l1 + (p.y - l0) / (h0 - l0) * (h1 - l1), z)
         } else if name.starts_with("Neck") || name == "Head" {
             rest[i] = neck_spot(p, from, to)
+        } else if two && (name.starts_with("Front") || name.starts_with("IKFront") || name.starts_with("FF.")) {
+            // an arm hangs on the chest as theirs does
+            let ((l0, h0), (l1, h1)) = (from.trunk(f0), to.trunk(f1))
+            rest[i] = sinew.v(to.mid + p.x * k, l1 + (p.y - l0) / (h0 - l0) * (h1 - l1), f1 + (p.z - f0) * k)
         } else if name.starts_with("Front") || name.starts_with("BackLeg") || name.starts_with("BackShoulder") || name.starts_with("BackUpper") || name.starts_with("BackLower") || name.starts_with("IK") || name.starts_with("FF") {
             let hind = name.starts_with("Back") || name.starts_with("IKBack") || name.starts_with("FFB")
             let leg = (if hind { 2u64 } else { 0 }) + (if name.ends_with(".R") { 1u64 } else { 0 })
@@ -137,6 +168,20 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
             rest[i] = sinew.v(b.x + off.x * k, y, b.z + off.z * k)
         }
     }
+    if two { for side in ["L", "R"] {
+        // and reaches to where its own hand is, if there is one
+        let (hand, elbow) = (known(rig, "IKFrontLeg.$side")?, known(rig, "FrontLowerLeg.$side")?)
+        let (shoulder, way) = (known(rig, "FrontUpperLeg.$side")?, if side == "L" { 1.0f64 } else { -1.0 })
+        if net.hand(to, rest[shoulder], rest[hand], way) is .Some(end) {
+            // the wrist lies as far from the finger tips as theirs
+            let tip = if its.hand(from, was[shoulder], was[hand], way) is .Some(theirs) { end.add(was[hand].sub(theirs).scale(k)) } else { end }
+            let by = tip.sub(rest[hand])
+            rest[hand] = tip
+            rest[elbow] = rest[elbow].add(by.scale(0.5))
+            let toe = known(rig, "FF.$side")?
+            rest[toe] = rest[toe].add(by)
+        } else { notes.push("no arm found on its ${if side == "L" { "left" } else { "right" }}") }
+    } }
     let (head, skull) = (rest[known(rig, "Head")?], was[known(rig, "Head")?])
     let long = head.sub(to.neck.at[0]).long()
     let its_long = skull.sub(from.neck.at[0]).long()
@@ -167,7 +212,7 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
         let i = known(rig, name)?
         let from_ = rest[i]
         // a thigh takes the skin of the leg and not half the belly with it: its line begins only a little over where the leg comes out of the trunk
-        if name.starts_with("FrontUpper") || name.starts_with("BackLeg") {
+        if (name.starts_with("FrontUpper") && !two) || name.starts_with("BackLeg") {
             let leg = (if name.starts_with("Back") { 2u64 } else { 0 }) + (if name.ends_with(".R") { 1u64 } else { 0 })
             let foot = rest[known(rig, next)?]
             let high = (to.legs[leg].top().max(to.tall * 0.35) + to.tall * 0.08).max(foot.y + to.tall * 0.04)
@@ -186,6 +231,7 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
     // toes
     for (name, i) in [("FF.L", 0u64), ("FF.R", 1), ("FFB.L", 2), ("FFB.R", 3)] {
         let p = rest[known(rig, name)?]
+        if two && i < 2 { rods.push(Rod { bone: known(rig, name)?, from: p, to: p.add(sinew.v(0.0, -0.02, 0.03).scale(to.tall)) }); continue }
         let sole = to.legs[i].rings[0]
         rods.push(Rod { bone: known(rig, name)?, from: p, to: sinew.v(p.x, p.y * 0.5, sole.mid.z + sole.long / 9.0) })
     }
@@ -212,6 +258,23 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
     }
     if dress.plates { shares.plated(SEAM) }
 
+    let parts = clad(body, net, shares, rig, head_bone, dress)?
+    let bones = boned(rig, rest)
+    // how each is turned, as seen from outside
+    let faces: Vec<sinew.M> = []
+    for i in 0..count { let own = turn_of(rig.bones[i].rest.turn); faces.push(match rig.bones[i].up { .Some(u) => faces[u].mul(own), .None => own }) }
+    let m = model.Model { bones, parts, materials: body.materials.clone(), pictures: body.pictures.clone(), moves: [] }
+    m.moves = taught(m, rig, k, from, to)?
+    // the rig's feet hang on nothing. Here every leg has met its foot, so the foot hangs on the leg: the body is one tree, and can be thrown, lifted or flown as one
+    for (_a, _b, last, foot) in CHAINS {
+        let (l, f) = (known(m, last)?, known(m, foot)?)
+        m.bones[f].up = .Some(l)
+        m.bones[f].rest = model.Stand { turn: quat(undone(faces[l]).mul(faces[f])), at: narrow(undone(faces[l]).of(rest[f].sub(rest[l]))) }
+    }
+    (m, notes)
+}
+/// Its parts, each point on the bones it goes with. The eyes sit in the head.
+fn clad(body: model.Model, net: Skin, shares: Shares, rig: model.Model, head_bone: u64, dress: Dress) -> Vec<model.Part> fails { Unknown } {
     let parts: Vec<model.Part> = []
     let base = 0u64
     for p in body.parts {
@@ -235,9 +298,13 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
         base += p.points.len() / model.POINT
         parts.push(model.Part { name: p.name.clone(), points, order: p.order.clone(), count: p.count, material: p.material, bends: true, on: .None, lies: math.Mat4.IDENTITY, low: p.low, high: p.high })
     }
+    parts
+}
+/// The rig's bones with their joints at `rest`, turned as they were.
+fn boned(rig: model.Model, rest: Vec<sinew.V>) -> Vec<model.Bone> {
     let faces: Vec<sinew.M> = []
     let bones: Vec<model.Bone> = []
-    for i in 0..count {
+    for i in 0..rig.bones.len() {
         let own = turn_of(rig.bones[i].rest.turn)
         faces.push(match rig.bones[i].up { .Some(u) => faces[u].mul(own), .None => own })
         let place = rest[i]
@@ -245,17 +312,9 @@ pub fn stood_four(move body: model.Model, rig: model.Model, back: f64, dress: Dr
         let all = math.Mat4.from_rotation_translation(quat(faces[i]), narrow(place))
         bones.push(model.Bone { name: rig.bones[i].name.clone(), up: rig.bones[i].up, rest: model.Stand { turn: rig.bones[i].rest.turn, at: narrow(at) }, undo: all.try_inverse() ?? math.Mat4.IDENTITY })
     }
-    let m = model.Model { bones, parts, materials: body.materials.clone(), pictures: body.pictures.clone(), moves: [] }
-    m.moves = taught(m, rig, k, from, to)?
-    // the rig's feet hang on nothing. Here every leg has met its foot, so the foot hangs on the leg: the body is one tree, and can be thrown, lifted or flown as one
-    for (_a, _b, last, foot) in CHAINS {
-        let (l, f) = (known(m, last)?, known(m, foot)?)
-        m.bones[f].up = .Some(l)
-        m.bones[f].rest = model.Stand { turn: quat(undone(faces[l]).mul(faces[f])), at: narrow(undone(faces[l]).of(rest[f].sub(rest[l]))) }
-    }
-    (m, notes)
+    bones
 }
-priv fn narrow(p: sinew.V) -> math.Vec3 { math.Vec3.new(p.x.to_f32(), p.y.to_f32(), p.z.to_f32()) }
+fn narrow(p: sinew.V) -> math.Vec3 { math.Vec3.new(p.x.to_f32(), p.y.to_f32(), p.z.to_f32()) }
 
 /// A sparse look at the skin of the trunk, for how near it comes to the ground: legs and feet left out.
 priv fn trunk_skin(m: model.Model) -> Vec<(math.Vec3, [u64; 4], [f32; 4])> {

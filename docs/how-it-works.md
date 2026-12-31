@@ -61,5 +61,7 @@ flowchart TB
 | `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |
 | `studio/bloodlathe/wear/` | Robes and long hair |
 | `studio/bloodlathe/parts/` | The ready-made hands and feet |
-| `library/parts/humanoid/` | The skeleton and the recorded moves |
+| `library/parts/humanoid/` | The skeleton of a person and the recorded moves |
+| `library/parts/animals/`, `library/parts/fish/` | The skeletons and moves of animals, dinosaurs and fish |
+| `library/parts/skeletons.jpg`, `skeletons.json` | Every skeleton there is, to pick from |
 | `engine/`, `studio/motion/` | Models, physics and cloth that the steps share |

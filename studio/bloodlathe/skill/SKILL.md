@@ -1,11 +1,13 @@
 ---
 name: bloodlathe
-description: "Turn one picture of a character into a painted, rigged 3D model (.glb) that walks. Use for people, NPCs, monsters, hydras, long-necked beasts, centipedes and anything of these with wings, for cars, ships, buildings and props, for ordering the drawings such a model is built from, and for finding out why a build looks wrong."
+description: "Turn one picture of a character into a painted, rigged 3D model (.glb) that walks. Use for people, NPCs, monsters, animals, dinosaurs, sharks and fish, snakes, spiders, hydras, long-necked beasts, centipedes and anything of these with wings, for cars, ships, buildings and props, for ordering the drawings such a model is built from, and for finding out why a build looks wrong."
 ---
 
 # Bloodlathe
 
 Follow [AGENTS.md](../../../AGENTS.md) at the root of this repository, from step 1. Run every command from there. `./bloodlathe next NAME` says what a character needs now.
+
+**Begin with the skeleton.** `./bloodlathe skeletons` shows all there are. If one comes close to the user's picture, use it: it brings its moves along.
 
 **Deliver as soon as possible, then iterate.** Show the user every drawing and every build as it comes. The first good build goes to them at once; improvements come after, one at a time.
 
@@ -13,7 +15,7 @@ Follow [AGENTS.md](../../../AGENTS.md) at the root of this repository, from step
 |---|---|
 | You order or judge drawings | [Drawings](../../../docs/drawings.md) |
 | The character has a hat, robe, long hair, tool, claws or unusual eyes | [A character's files](../../../docs/character-files.md) |
-| It has wings, four legs and long necks, or many legs | [Creatures](../../../docs/creatures.md) |
+| It isn't a person: wings, four legs, fins, long necks, many legs or none | [Creatures](../../../docs/creatures.md) |
 | It has no bones: a car, a ship, a building, a chest | [Cars, ships, buildings](../../../docs/props.md) |
 | It should move in its own way | [Movement](../../../docs/movement.md) |
 | Something looks wrong | [Troubleshooting](../../../docs/troubleshooting.md) |
