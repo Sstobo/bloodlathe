@@ -105,7 +105,7 @@ pub fn Bulk.keep_out(mut k: Bulk, m: model.Model, v: model.Move) -> (model.Move,
         else if t.places.len() > 0 { tracks.push(model.Track { bone: t.bone, turns: [], places: t.places.clone(), times: t.times.clone() }) }
     }
     for (bone, keys) in made { tracks.push(model.Track { bone, turns: keys.clone(), places: [], times: [v.seconds * i.to_f32() / n.to_f32() for i in 0..n + 1] }) }
-    let out = model.Move { name: v.name.clone(), seconds: v.seconds, loops: v.loops, hit: v.hit, tracks, path: v.path.clone() }
+    let out = model.Move { name: v.name.clone(), seconds: v.seconds, loops: v.loops, hit: v.hit, tracks, path: v.path.clone(), hits: v.hits.clone() }
     let (deep, _, _) = k.deep(m, out)
     (move out, Aside { was, deep, turned: most })
 }

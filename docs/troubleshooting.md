@@ -35,6 +35,7 @@
 | Hands too small or too large | Set `hand_percent` in `brief.json` |
 | A skirt's hips or knees bend in the wrong place | Give the joints in `joints.json` |
 | Hat too high, too low or tilted | Set `tip` in `gear.json`, in degrees |
+| A blow does damage before the weapon arrives | The weapon is heavy, so the move takes longer. Read its [`hits`](in-your-game.md#bones) from the file, or set `"swings": 0` in `brief.json` |
 | Feet slide in your game | While walking: its speed doesn't fit its legs. In an attack: the game has to follow the [path of the move](in-your-game.md#bones) |
 
 ## Known limits

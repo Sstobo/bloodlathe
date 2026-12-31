@@ -7,8 +7,8 @@ const args = process.argv.slice(2), every = args[0] == '--all'; if (every) args.
 for (const file of args) {
   const f = read(new Uint8Array(readFileSync(file))), size = legs(f); console.log(`${basename(file)}   legs ${size.toFixed(3)} of the mannequin's`);
   for (const mv of f.moves) {
-    if (!every && !/Sword|Chop/.test(mv.name)) continue; const r = book[mv.name], hits = says.find(m => m.name == mv.name)?.beats.filter(b => b.word == 'hits').map(b => b.at) ?? [];
-    const path = r?.path.map(([t, ...p]) => [t, ...p.map(x => x * size)]), end = path?.at(-1), even = path && [path[0], end];
+    if (!every && !/Sword|Chop/.test(mv.name)) continue; const r = book[mv.name], hits = mv.extras.hits ?? says.find(m => m.name == mv.name)?.beats.filter(b => b.word == 'hits').map(b => b.at) ?? [];
+    const path = mv.extras.path ?? r?.path.map(([t, ...p]) => [t, ...p.map(x => x * size)]), end = path?.at(-1), even = path && [path[0], end];
     const a = measured(f, mv.name, path, hits), b = path && path.length > 1 ? measured(f, mv.name, even, []) : a;
     console.log(`  ${mv.name.padEnd(20)} under ${cm(a.under)} cm at ${a.at.toFixed(2)} s   slide, average speed ${cm(b.slide.l)} ${cm(b.slide.r)}   own path ${cm(a.slide.l)} ${cm(a.slide.r)}   blows ${a.fast.map(v => `${v.toFixed(0)} m/s`).join(', ')}`);
   }
