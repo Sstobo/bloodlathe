@@ -26,6 +26,8 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `hand_percent` | Wrist to fingertip in hundredths of the height. 11 for every person |
 | `kind` | `human`, `dwarf`, `goblin-big` and so on. The build then says which proportions are off |
 | `spin` | Words for the first step. `--straight --unturned` if it is missing |
+| `even` | For a machine whose arms or feet came out flat. [How](notes.md#machines) |
+| `triangles` | More of them, for somebody seen up close the whole game: `80000` |
 | `sheets` | The words for the drawings. Explained at the top of [`sheets.mjs`](../studio/bloodlathe/skill/scripts/sheets.mjs) |
 
 `arms` takes more words: `man broad=1.3` for an ogre, `man broad=1.2 skin claws=3.5` to lay the drawn hide over the hand and give every finger a claw 3.5 cm long.

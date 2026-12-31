@@ -99,11 +99,26 @@ pub fn Body.beast(w: Body) -> limbs.Beast {
 /// How every bone stands, each from the one it hangs on, and which are gone: (bone, onto) draws the skin of the first together at the joint of the second. The same words as testing/limbs/heads.
 pub struct Shown { pub now: Vec<model.Stand>, pub folded: Vec<(u64, u64)> }
 /// strike: 0 the claws hang ready, up to 0.5 they open, at 1 they are shut.
-pub fn Body.stands(w: Body, m: model.Model, b: limbs.Beast, seconds: f32, strike: f32) -> Shown {
+pub fn Body.stands(w: Body, m: model.Model, b: limbs.Beast, seconds: f32, strike: f32) -> Shown { w.shown(m, b, 0, [k for k in 0..w.legs.len()], seconds, strike) }
+/// The same for a part of it. first: which segment of the whole its first one is; legs: which leg of the whole each of its own is. All the rest is folded away.
+fn Body.shown(w: Body, m: model.Model, b: limbs.Beast, first: u64, legs: [u64], seconds: f32, strike: f32) -> Shown {
     let (place, face) = (w.spot.clone(), w.turn.clone())
+    let folded: Vec<(u64, u64)> = []
+    let many = b.segments.len()
+    // the nearest of its own segments, for each bone that hangs on none of them
+    let gone: Vec<Option<u64>> = []
     for i in 0..m.bones.len() {
-        if i < w.segments { place[i] = b.segments[i].at; face[i] = b.segments[i].turn.mul(w.turn[i]).normalize_or_identity(); continue }
+        if i < w.segments {
+            let k = std.num.min(std.num.max(i, first), first + many - 1)
+            gone.push(if k == i { .None } else { .Some(k) })
+            place[i] = b.segments[k - first].at
+            face[i] = b.segments[k - first].turn.mul(w.turn[i]).normalize_or_identity()
+            if k != i { folded.push((i, k)) }
+            continue
+        }
         let u = m.bones[i].up ?? 0
+        gone.push(gone[u])
+        if gone[u] is .Some(k) { folded.push((i, k)) }
         place[i] = place[u].add(face[u].mul_vec3(m.bones[i].rest.at))
         face[i] = face[u].mul(m.bones[i].rest.turn).normalize_or_identity()
         // it looks where it wants to go
@@ -118,11 +133,10 @@ pub fn Body.stands(w: Body, m: model.Model, b: limbs.Beast, seconds: f32, strike
             face[i] = face[u].mul(math.Quat.from_rotation_y(side * opens)).mul(m.bones[i].rest.turn).normalize_or_identity()
         } }
     }
-    let folded: Vec<(u64, u64)> = []
-    for k in 0..w.legs.len() {
-        let l: view Limb = w.legs[k]
-        if b.legs[k].cut { for i in 0u64..3 { folded.push((l.first + i, l.first)) }; continue }
-        w.poses(k, b.shape(k), b.segments[l.on].turn, mut place, mut face)
+    for n in 0..legs.len() {
+        let l: view Limb = w.legs[legs[n]]
+        if b.legs[n].cut { for i in 0u64..3 { folded.push((l.first + i, l.first)) }; continue }
+        w.poses(legs[n], b.shape(n), b.segments[l.on - first].turn, mut place, mut face)
     }
     Shown { now: hung(m, place, face), folded: move folded }
 }

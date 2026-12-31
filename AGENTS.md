@@ -107,6 +107,14 @@ Say in a line what you would improve, and ask whether they want more. If one dra
 
 Show the new one beside the first. `./bloodlathe next NAME` lists the pictures to look at. What looks wrong, and how to mend it: [Troubleshooting](docs/troubleshooting.md).
 
+## 7. Ready for a game
+
+```sh
+./bloodlathe far NAME
+```
+
+The last step for anything that goes into a game, once the user is happy with it. It writes a light body for the middle distance and snapshots of its walk from all sides for far away, so that hundreds can be on the screen at once. It takes seconds, and [this is how a game uses them](docs/in-your-game.md#far-away-and-in-crowds). Run it again after the model has changed.
+
 ## Rules
 
 - Never paint eyes on the skin. The drawings have empty magenta sockets, and real eyeballs go in.
@@ -116,4 +124,4 @@ Show the new one beside the first. `./bloodlathe next NAME` lists the pictures t
 
 ## Changing the code
 
-The tools are written in Blood, which is newer than what you were trained on. Run `blood show --docs NAME` before you write any, and `blood check` when you are done. [What lives where](docs/how-it-works.md#where-the-code-is).
+The tools are written in Blood, which is newer than what you were trained on. Run `blood show --docs NAME` before you write any, and `blood check` when you are done. [What lives where](docs/how-it-works.md#where-the-code-is). Read the [working notes](docs/notes.md) first: they say what was tried and what failed.

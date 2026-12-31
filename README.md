@@ -73,6 +73,7 @@ With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your 
 |---|---|
 | [AGENTS.md](AGENTS.md) | From picture to character, step by step |
 | [How it works](docs/how-it-works.md) | What each step does and what it leaves behind |
+| [Working notes](docs/notes.md) | What went wrong on real characters, why, and what cured it |
 | [Drawings](docs/drawings.md) | Which image maker, which drawings, and how to tell a good one |
 | [A character's files](docs/character-files.md) | Hats, robes, hair, tools, hands, eyes |
 | [Creatures](docs/creatures.md) | Animals, hydras, snakes, centipedes, wings and other bodies that aren't a person's |
@@ -97,10 +98,9 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 ## Coming up
 
-In this order, and it may change:
+Next, and it may change:
 
-1. **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
-2. **More of the working notes,** for your agent to read.
+- **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
 
@@ -110,6 +110,9 @@ Newest first.
 
 **31 December 2026**
 
+- **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
+- **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)
+- **Ready for far away.** `./bloodlathe far NAME` makes a light body and snapshots of the walk from 16 sides, so that a game can show crowds. No graphics chip needed. [More](docs/in-your-game.md#far-away-and-in-crowds)
 - **The closest skeleton first.** Your agent now sees every skeleton there is in one picture and asks itself which one comes close to yours, before anything is drawn: `./bloodlathe skeletons`. On a Mac, `make` picks by itself
 - **Sharks, whales, dolphins and fish.** `BODY` is `fish`, and they swim. New, so tell us how it went. [More](docs/creatures.md#fish-whatever-swims)
 - **Dinosaurs.** `animal` takes six of them now, on four legs or on two, with walk, run, attack and death. New, so tell us how it went. [More](docs/creatures.md#dinosaurs)

@@ -162,9 +162,15 @@ An `animal` keeps its recorded moves and fits them to the ground: the body leans
 
 This opens a yard in the browser. Click the ground to send it there, its body to shove it, a leg to take it off.
 
+- **A `chain` tears in two.** The button cuts its longest part somewhere in the middle. Both halves walk on: the one with the head goes where you send it, the others run in circles. Cut legs stay cut.
+- **A `beast` loses its heads.** Click a neck or press the button. The stump grows a new head after a while.
+- **An `animal` with wings flies.** Built wings bring the moves `Hover` and `Fly` for it. Press the button to take off and again to land.
+
+**Heal** puts back what a chain, crawler or beast has lost.
+
 **An animal in your game:** [`engine/play/moves/fours.blood`](../engine/play/moves/fours.blood) changes any pose of its moves to fit any ground, and [`testing/limbs/walker/animal.blood`](../testing/limbs/walker/animal.blood) steers a whole animal: stand, walk, gallop, strike.
 
-**The others in your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
+**The others in your game:** [`testing/limbs/walker`](../testing/limbs/walker) measures a finished `chain` or `crawler` from its own file and says where every bone is while [`testing/limbs`](../testing/limbs) walks it. A `beast` has [its own brain](#it-knows-how-to-fight) for that. Both are written in Blood and draw nothing. [`torn.blood`](../testing/limbs/walker/torn.blood) is the tearing: `whole()`, `tears(k)`, and `part` for how each piece stands. The build lets every `chain` and `crawler` walk over rubble for half a minute, without a picture, takes off two legs on the way, and says NOT GOOD if it can't.
 
 ## Wings
 

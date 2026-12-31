@@ -34,8 +34,10 @@
 
 ## Known limits
 
-- Two legs and the human skeleton. Close-fitting clothes are part of the skin.
+- Close-fitting clothes are part of the skin.
 - Ready-made hands are smooth. An old man's hands get his colour, not his wrinkles.
 - Skin at the lower back can stretch under stiff gear in a deep bend.
 - The brow can show twice at the temple, where the front and side drawings meet.
-- No faces that move, and no version for the far distance.
+- No faces that move.
+
+More of what is weak, and why: [Working notes](notes.md#still-weak).
