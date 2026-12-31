@@ -19,7 +19,7 @@ Give it at least 1774 × 887 for the wide sheets and 1254 × 1254 for the square
 
 | | State |
 |---|---|
-| **ChatGPT Images**, through the ChatGPT app on a Mac | Everything in this repository was drawn with it. `./bloodlathe make` orders by itself. It uses the image allowance of your plan and no API key. A sheet takes about a minute, and they run side by side |
+| **ChatGPT Images**, through the ChatGPT app on a Mac, or `codex` on Linux and in WSL (not tried there with a real drawing yet) | Everything in this repository was drawn with it. `./bloodlathe make` orders by itself. It uses the image allowance of your plan and no API key. A sheet takes about a minute, and they run side by side |
 | **Any other** | Untested. `./bloodlathe orders` prints words that are not tied to one maker. Try `body` first and look at it: if the eight views hold together, the rest usually does |
 
 The quick first model of a person takes four pictures: `body`, `head` and the twin of each. Gloves, scales or fur on the hands add one, a hat, a pack or a tool one each, a robe two. `./bloodlathe better NAME` asks for the rest later: hands, feet and the other twins.
@@ -85,7 +85,7 @@ On the body sheet a person is only about two dots to the centimetre, so a first 
 ./bloodlathe sharpen NAME
 ```
 
-- **On a Mac with the ChatGPT app** it does all of it. That takes six more drawings for a person or machine, and four for a beast.
+- **With the ChatGPT app on a Mac, or a signed-in `codex` on Linux,** it does all of it. That takes six more drawings for a person or machine, and four for a beast.
 - **Everywhere else** it takes the photographs and prints the words for each drawing. Attach the pictures in the order given, the photograph first, save each as `studio/creatures/NAME/close/VIEW.png`, front and back before the others, and run the same command again.
 - **The outline has to stay where it is.** The build measures it: under 2 % off is good. Over 8 %, that drawing is left out and the build says NOT GOOD. Delete it and run the command again.
 - **After a change to the body or its sheets,** delete `studio/creatures/NAME/close/` and sharpen again, or the drawings no longer fit.

@@ -12,6 +12,8 @@
 | `no empty eye sockets` | The eyes were drawn, or the magenta is not `#FF00FF`. The quick model keeps them painted on. `better` needs the sheet drawn again |
 | `its bones did not come` | You have the painted figure, but it can't move. The lines above say why, most often arms that aren't stretched out in `body.png` |
 | `Blood needs Clang 16 or newer` | Install it, or name it in `BLOOD_CC` |
+| `There is no ready-made Blood for MINGW…` | You are in Windows itself. [Do it inside Ubuntu in WSL](../README.md#windows-experimental) |
+| `Install Node 22 or newer first` | The Node of your Linux is too old: [how to get a newer one](../README.md#linux) |
 | `The picture has to be a PNG` | Convert it. On a Mac: `sips -s format png IN --out OUT.png` |
 | `has a brief already` | The name is taken. Use another, or remove `studio/creatures/NAME/` |
 | A line in `seen.txt` with NOT GOOD, WRONG or "falls" | [What is tested](movement.md#what-is-tested) |

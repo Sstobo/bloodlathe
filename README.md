@@ -4,7 +4,7 @@
 
 <p align="center"><b>AI game design in the <a href="https://github.com/anomalyco/blood">Blood</a> language.</b><br>One picture in, a walking 3D character or creature out, ready for your game. Built to be run by your coding agent.</p>
 
-<p align="center"><a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a> · <a href="#coming-up">Coming up</a> · <a href="#changelog">Changelog</a></p>
+<p align="center"><a href="#system-requirements-and-setup">Requirements and setup</a> · <a href="AGENTS.md">For agents</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="docs/in-your-game.md">In your game</a> · <a href="docs/troubleshooting.md">Troubleshooting</a> · <a href="#coming-up">Coming up</a> · <a href="#changelog">Changelog</a></p>
 
 > [!IMPORTANT]
 > **This is an early trial and it changes fast.** Things will break, probably because I broke them. Fork it, split off your own branch and do whatever you want with it. If you need it to stay still, stay on a commit that works for you.
@@ -17,7 +17,7 @@ You say what should be in your game, and your agent makes it. Bloodlathe is the 
 
 ## Get started
 
-**We suggest [Codex](https://openai.com/codex/).** With the ChatGPT app on a Mac it also makes the drawings, on your ChatGPT plan. **Claude Code or another agent?** Just ask it to set Bloodlathe up for you.
+**We suggest [Codex](https://openai.com/codex/).** It also makes [the drawings](#the-drawings), on your ChatGPT plan. **Claude Code or another agent?** Just ask it to set Bloodlathe up for you.
 
 Either way, give it a picture of your character and paste this:
 
@@ -25,12 +25,7 @@ Either way, give it a picture of your character and paste this:
 Set up Bloodlathe from https://github.com/Sstobo/bloodlathe, read its AGENTS.md, and turn this picture into a 3D character.
 ```
 
-Or set it up yourself:
-
-```sh
-git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
-./bloodlathe setup
-```
+Or set it up yourself, on a [Mac](#mac), on [Linux](#linux) or, as an experiment, on [Windows](#windows-experimental).
 
 Then [AGENTS.md](AGENTS.md) takes you from picture to character: people, monsters, [animals, dinosaurs, sharks, hydras, snakes and centipedes](docs/creatures.md), and [cars, ships and buildings](docs/props.md). When it is done, it stands in the stage, a page in your browser: turn it, play its moves, hit it with a meteor. Beasts also come out [knowing how to attack](docs/creatures.md#it-knows-how-to-fight). The file itself is a `.glb`, which any glTF viewer opens.
 
@@ -56,16 +51,83 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 
 [Every step](docs/how-it-works.md)
 
-## What you need
+## System requirements and setup
 
 | | |
 |---|---|
+| **Mac** | Apple silicon, M1 or newer, with macOS 15 or newer |
+| **Linux** | Ubuntu 24.04 or newer, or Debian 13, on ARM, or on Intel or AMD: Core from 2013 on (4th generation), or any Ryzen |
+| **Windows** | **Experimental.** Windows 11, or Windows 10 version 2004 or newer, with Ubuntu inside it through WSL 2. It doesn't run in Windows itself |
+| **Memory** | 8 GB for the quick first model, 16 GB for the finer passes. On Windows, WSL gets half of what the PC has unless you change that |
+| **Disk** | About 5 GB free |
+| **Graphics card** | None needed to build. The page that shows the model wants a current Chrome, Edge or Safari |
+| **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. The steps below install them |
 | **A coding agent** | Codex is our suggestion. Claude Code or any other that can run commands and look at pictures works too. It answers questions about your picture and judges the results |
 | **An image maker** | One that takes your picture as a reference and follows long instructions. 4 or 5 pictures for a quick character. The finer passes take about 6 more each. [What it must be able to do](docs/drawings.md#which-image-maker) |
-| **A computer** | Linux, or a Mac with Apple silicon |
-| **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. `setup` installs the rest |
 
-With the ChatGPT app on a Mac, Bloodlathe orders the drawings by itself on your ChatGPT plan. It needs no API key. With any other image maker, your agent gets the exact words for each one.
+### Let your agent do it
+
+On any of the three, paste this into your agent. If something in the steps doesn't fit your computer, it can usually work it out:
+
+```text
+Set up https://github.com/Sstobo/bloodlathe on this computer. Follow "System requirements and setup" in its README for my system. On Windows, do everything inside Ubuntu in WSL. Tell me when I have to do something myself, and fix what goes wrong. Then read AGENTS.md and ask me for a picture.
+```
+
+### Mac
+
+Install [Node](https://nodejs.org), and Apple's compiler with `xcode-select --install`. Then:
+
+```sh
+git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
+./bloodlathe setup
+```
+
+### Linux
+
+On Ubuntu 26.04:
+
+```sh
+sudo apt update && sudo apt install -y git curl clang lld nodejs
+git clone https://github.com/Sstobo/bloodlathe && cd bloodlathe
+./bloodlathe setup
+```
+
+The Node that comes with Ubuntu 24.04 and Debian 13 is too old. There, run this after the first line:
+
+```sh
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt install -y nodejs
+```
+
+Other distributions should work with the same programs from their own package manager. Nobody has tried them yet.
+
+### Windows (experimental)
+
+These are the suggested steps:
+
+1. Open PowerShell as administrator, run `wsl --install`, and restart the PC.
+2. Open **Ubuntu** from the Start menu and choose a name and a password.
+3. In that Ubuntu window, follow the [Linux](#linux) steps. Stay in the Linux home folder, where the window opens, not under `/mnt/c`: a copy made by Git for Windows can break the scripts.
+4. Run your coding agent inside Ubuntu too.
+5. When a model is done, open the address it prints, `http://localhost:4170`, in Chrome or Edge on Windows, and leave the Ubuntu window open. To get at the files, run `explorer.exe out` in the `bloodlathe` folder.
+
+### The drawings
+
+Bloodlathe can order the drawings by itself on your ChatGPT plan, without an API key:
+
+- **Mac:** install the ChatGPT app and sign in.
+- **Linux and WSL (not tried with a real drawing yet):** install [Codex](https://learn.chatgpt.com/docs/codex/cli) with `curl -fsSL https://chatgpt.com/codex/install.sh | sh`, run `codex` and sign in with ChatGPT. On Windows this has to happen inside Ubuntu, because the ChatGPT app for Windows isn't found from there.
+
+With any other image maker, your agent gets the exact words for each drawing.
+
+### What has been tried
+
+| | Setup and a build | Drawings ordered by itself |
+|---|---|---|
+| Mac | Yes, with real characters | Yes |
+| Linux | Yes, from nothing on Ubuntu 26.04 and 24.04 and Debian 13, with a simple test drawing. On Ubuntu 24.04 also with a real character | Not yet |
+| Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing. Not yet on somebody's own Windows 10 or 11 PC | Not yet |
+
+Something doesn't work? [Tell us in an issue](https://github.com/Sstobo/bloodlathe/issues), with your system and the last lines it printed.
 
 ## Docs
 
@@ -110,6 +172,7 @@ Newest first.
 
 **31 December 2026**
 
+- **Linux and, as an experiment, Windows.** [What you need and how to set it up](#system-requirements-and-setup), for each system. New, so tell us how it went
 - **See every step.** `./bloodlathe watch NAME`, beside a build, says each time something is finished and which pictures to show, so nobody waits in the dark
 - **Animals bite.** A wolf, a T. rex or a shark is now drawn with its mouth open. The build gives it a jaw and teeth, shuts its mouth, and lets it snap when it attacks. [More](docs/creatures.md#animal-four-legs-one-head)
 - **Better dinosaurs, sharks and other animals.** The first ones from freshly made drawings showed what was wrong: a second pair of eyes, one arm in the middle in place of two, and belly colour on the back. All three are mended. Build yours again
@@ -119,7 +182,7 @@ Newest first.
 - **Tear it, behead it, let it fly.** On the page where creatures walk by themselves, a centipede tears in two and both halves walk on, a hydra loses heads and grows them again, and a winged animal takes off and lands: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 - **The working notes are here:** what went wrong on real characters, why, and what cured it. [Read them](docs/notes.md)
 - **Ready for far away.** `./bloodlathe far NAME` makes a light body and snapshots of the walk from 16 sides, so that a game can show crowds. No graphics chip needed. [More](docs/in-your-game.md#far-away-and-in-crowds)
-- **The closest skeleton first.** Your agent now sees every skeleton there is in one picture and asks itself which one comes close to yours, before anything is drawn: `./bloodlathe skeletons`. On a Mac, `make` picks by itself
+- **The closest skeleton first.** Your agent now sees every skeleton there is in one picture and asks itself which one comes close to yours, before anything is drawn: `./bloodlathe skeletons`. With ChatGPT, `make` picks by itself
 - **Sharks, whales, dolphins and fish.** `BODY` is `fish`, and they swim. New, so tell us how it went. [More](docs/creatures.md#fish-whatever-swims)
 - **Dinosaurs.** `animal` takes six of them now, on four legs or on two, with walk, run, attack and death. New, so tell us how it went. [More](docs/creatures.md#dinosaurs)
 - **Snakes.** One picture in, and it slithers, lies in a coil, strikes and hisses: `BODY` is `snake`. It also crawls over rocks by itself: `./bloodlathe legs NAME`. New, so tell us how it went. [More](docs/creatures.md#snake-a-long-body-without-legs)

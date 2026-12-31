@@ -39,6 +39,8 @@ It waits until the next step is done, prints what happened and which pictures to
 ./bloodlathe setup
 ```
 
+It needs git, curl, Node 22 and Clang 16 or newer: [what to install on a Mac, on Linux and on Windows](README.md#system-requirements-and-setup). **On Windows everything runs inside Ubuntu in WSL,** in the Linux home folder, never in PowerShell or under `/mnt/c`.
+
 Then you need a picture. If the user hasn't given you one, ask for it now.
 
 ## 2. Begin a character
@@ -70,7 +72,7 @@ The skeleton says which `BODY` it is:
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
-**On a Mac with the ChatGPT app,** one command does steps 2 to 5. Run it in the background, and [show every step](#show-every-step) as it comes:
+**On a Mac with the ChatGPT app, or on Linux with the `codex` program installed and signed in,** one command does steps 2 to 5. Run it in the background, and [show every step](#show-every-step) as it comes:
 
 ```sh
 ./bloodlathe make NAME PICTURE.png "who it is, in one line" BODY    # in the background
@@ -127,7 +129,7 @@ Say in a line what you would improve, and ask whether they want more. If one dra
 
 All of them in the background, with `./bloodlathe watch NAME` beside them.
 
-`better` adds hands, feet and the twins the quick pass left out, shapes everything more finely, tests its falls and also writes `NAME-full.glb` with about four times the detail. `sharpen` photographs the painted body and has it drawn again, [for cloth, hide and metal that stay sharp](docs/drawings.md#sharp-cloth-hide-and-metal). `closer` does it [once more from twice as near](docs/drawings.md#closer-still), for a hero or somebody in armour. On a Mac with the ChatGPT app all three do all of it by themselves. Everywhere else they print the words for the drawings that are missing: make them, then run the same command again.
+`better` adds hands, feet and the twins the quick pass left out, shapes everything more finely, tests its falls and also writes `NAME-full.glb` with about four times the detail. `sharpen` photographs the painted body and has it drawn again, [for cloth, hide and metal that stay sharp](docs/drawings.md#sharp-cloth-hide-and-metal). `closer` does it [once more from twice as near](docs/drawings.md#closer-still), for a hero or somebody in armour. With the ChatGPT app or a signed-in `codex` all three do all of it by themselves. Everywhere else they print the words for the drawings that are missing: make them, then run the same command again.
 
 Show the new one beside the first. `./bloodlathe next NAME` lists the pictures to look at. What looks wrong, and how to mend it: [Troubleshooting](docs/troubleshooting.md).
 
