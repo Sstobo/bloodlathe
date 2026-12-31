@@ -1,4 +1,5 @@
 // Puts everything the page shows into one folder: node testing/duel/pack.mjs OUT NAME=LABEL ... -- KEY=LABEL=FOLDER ...
+//   ONLY=WORDS in the environment leaves out all moves whose names don't have them. AFTER={"NAME": SECONDS} counts sliding feet only from there on.
 //   FOLDER/NAME.glb is a body as this version of the tools leaves it. The skin is taken from the first version; of the others only the moves are kept. measured.json says what measure.mjs would, for every move.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { read, recorded, measured, legs, later } from './figure.mjs';
 const [out, ...rest] = process.argv.slice(2), cut = rest.indexOf('--'), names = rest.slice(0, cut).map(s => s.split('=')), versions = rest.slice(cut + 1).map(s => s.split('=')), root = new URL('../../', import.meta.url);
@@ -17,7 +18,8 @@ for (const [name, label] of names) {
   for (const [key, , folder] of versions) {
     const file = readFileSync(`${folder}/${name}.glb`), f = read(new Uint8Array(file)), size = legs(f); writeFileSync(`${out}/${name}-${key}.glb`, bare(file));
     for (const mv of f.moves) {
-      const hits = mv.extras.hits ?? says.find(m => m.name == mv.name)?.beats.filter(b => b.word == 'hits').map(b => b.at) ?? [], path = mv.extras.path ?? book[mv.name]?.path.map(([t, ...p]) => [t, ...p.map(x => r(x * size))]), a = measured(f, mv.name, path, hits), flat = path?.length > 1 ? measured(f, mv.name, [path[0], path.at(-1)]) : a;
+      if (process.env.ONLY && !new RegExp(process.env.ONLY).test(mv.name)) continue;
+      const hits = mv.extras.hits ?? says.find(m => m.name == mv.name)?.beats.filter(b => b.word == 'hits').map(b => b.at) ?? [], path = mv.extras.path ?? book[mv.name]?.path.map(([t, ...p]) => [t, ...p.map(x => r(x * size))]), after = JSON.parse(process.env.AFTER ?? '{}')[mv.name] ?? 0, a = measured(f, mv.name, path, hits, 120, after), flat = path?.length > 1 ? measured(f, mv.name, [path[0], path.at(-1)], [], 120, after) : a;
       let m = one.moves.find(m => m.name == mv.name); if (!m) one.moves.push(m = { name: mv.name, loops: !!mv.extras.loop, hits, path, by: {} });
       m.by[key] = { ...(mv.extras.hits && { path, hits }), seconds: r(mv.seconds), under: r(a.under), at: r(a.at), low: a.low.filter((_, i) => i % 2 == 0).map(x => r(x, 1e3)), slide: [flat.slide.l, flat.slide.r].map(x => r(x)), kept: [a.slide.l, a.slide.r].map(x => r(x)), fast: a.fast.map(v => r(v, 10)), late: mv.extras.hits ? hits.map((h, i) => r(h - m.hits[i])) : later(first[name + mv.name] ??= a, a, hits).map(x => r(x)) };
     }
