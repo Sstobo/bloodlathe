@@ -51,7 +51,7 @@ pub struct Frame {
     pub leg: f32
 }
 
-/// A body on the shared human rig (library/parts/humanoid/RIG.md) is known by its bones, whatever names were asked for by default.
+/// A body on the shared human rig (library/parts/humanoid/rig.json) is known by its bones, whatever names were asked for by default.
 pub fn Frame.of(m: model.Model, n: Names) -> Frame fails { Bad } {
     if m.bone(n.hips) is .None && m.bone("pelvis") is .Some(_) { return Frame.with(m, Names.rig())? }
     Frame.with(m, n)?
