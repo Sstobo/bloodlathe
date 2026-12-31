@@ -111,6 +111,7 @@ Newest first.
 
 - **People, animals and wings build on older Macs again.** Two tools stopped with an error where Apple's compiler is older than version 18. If yours did, pull and build again
 - **A move the library doesn't have no longer costs a character its bones.** It is left out with a remark
+- **Bare arms have no gap at the elbow.** With a vest or a T-shirt the forearm could hang below the upper arm. Now it always joins, and it no longer sticks out beside a cuff or a wrapping
 - **Animals find their own footing.** A wolf, a stag or a griffin walks and gallops over hills, steps and stones: the body leans with the slope and every foot comes down on what lies there: `./bloodlathe legs NAME`. [More](docs/creatures.md#it-finds-its-own-footing)
 
 **30 December 2026**

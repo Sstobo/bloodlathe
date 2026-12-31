@@ -185,3 +185,35 @@ test "both arms end their sleeves alike" {
     assert one == .Some(0.7)
     assert alike(.None, .None) == (.None, "")
 }
+
+/// An arm of rings along x, a red sleeve over a thinner green arm.
+priv fn sleeved_to(end: f32) -> Skin {
+    let s = Skin { x: [], y: [], z: [], c: [] }
+    for i in 0u64..400 {
+        let x = i.to_f32() * 0.0025 - 0.5
+        let r = if x < end { 0.06f32 } else { 0.045 }
+        for k in 0u64..8 {
+            let turn = k.to_f32() * std.f32.PI / 4.0
+            s.x.push(x)
+            s.y.push(r * std.f32.cos(turn))
+            s.z.push(r * std.f32.sin(turn))
+            s.c.push(if x < end { math.Vec3.new(0.5, 0.1, 0.1) } else { math.Vec3.new(0.2, 0.4, 0.1) })
+        }
+    }
+    s
+}
+
+test "a sleeve that ends above the elbow, higher than the ready-made arm reaches, is none" {
+    // the elbow at 0, the wrist at 0.25: 0.1 above the elbow is 0.4 forearms
+    let (_, sure) = sleeved_to(0.0 - 0.1).cuff(0.0, 0.25, 1.8)
+    assert sure == 0.0
+    let (at, found) = sleeved_to(0.12).cuff(0.0, 0.25, 1.8)
+    assert found > 0.25 && std.f32.abs(at - 0.12) < 0.01
+}
+
+test "an arm moves only as far as it takes to lie inside its sleeve" {
+    assert into_place(-1.0, 1.0, -2.0, 2.0) == 0.0
+    assert into_place(-3.0, -1.0, -2.0, 2.0) == 1.0
+    assert into_place(1.0, 3.0, -2.0, 2.0) == -1.0
+    assert into_place(-3.0, 3.0, 0.0, 2.0) == 1.0
+}
