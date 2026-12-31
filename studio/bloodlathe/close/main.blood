@@ -1,10 +1,12 @@
 /// close photo BODY.glb FOLDER [whole | beast]
 /// close lay BODY.glb FOLDER OUT.glb [whole | beast] [press=0..1] [fine=1..2]
+/// close even BODY.glb OUT.glb [mid=0] [arms=METRES] [legs=METRES] [feet=METRES]
 ///
 /// photo: writes NAME-photo.png of the painted body that spin made: front, back, left, right, arm-left, arm-right. skill/scripts/close.mjs has them drawn again as NAME.png.
 /// lay: lays on whatever NAME.png is there and says how well each fits. One that doesn't fit is left out, and then it ends with 2. The skin gets twice as fine where it is laid, and folds and seams are pressed into it.
 /// whole: for a body whose head, hands and feet have no sheets of their own, such as a machine: front, back, left, right, above and arms, each with all of it. fine=2 splits the skin twice, for drawings with more than 4 dots to the centimetre.
 /// beast: for the trunk of a body on four legs: front, back, left and right. Its back gets the paint of its flanks later (kit dress).
+/// even: a machine's flat arms as deep as they are high, and both legs as deep as the profile says (even.blood).
 /// Eyes and other pieces go through as they are.
 namespace close
 
@@ -30,6 +32,26 @@ priv fn piece(m: model.Model, p: model.Part) -> shapes.Extra {
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let a = std.os.args()
+        if a.len() >= 3 && a[0] == "even" {
+            let e = Even {}
+            for w in a[3..] {
+                let of = w.split("=")
+                let x = std.num.parse_f64(of[1])?.to_f32()
+                if of[0] == "mid" { e.mid = x } else if of[0] == "arms" { e.arms = x } else if of[0] == "legs" { e.legs = x } else if of[0] == "feet" { e.feet = x }
+            }
+            let m = model.read(std.sys.Fs.read(a[1])?)?
+            let all: Vec<shapes.Extra> = []
+            for p in m.parts {
+                let one = piece(m, p)
+                if p.name == "body" {
+                    one.at = evened(one.at, e)
+                    one.face = shapes.Mesh { at: one.at.clone(), tri: one.tri.clone() }.ups()
+                }
+                all.push(move one)
+            }
+            std.sys.Fs.write(a[2], shapes.glb_with([], all)?)?
+            return 0
+        }
         let photo = a.len() >= 3 && a[0] == "photo"
         if !photo && !(a.len() >= 4 && a[0] == "lay") {
             std.sys.Stdio.eprintln("close photo BODY.glb FOLDER [whole | beast]   or   close lay BODY.glb FOLDER OUT.glb [whole | beast] [press=0..1] [fine=1..2]")

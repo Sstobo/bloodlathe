@@ -159,7 +159,7 @@ priv fn plain(c: [u8; 3]) -> Vec<u8> fails { image.Error } {
     image.png_encode(image.Image { w: 4, h: 4, pixels: move all })?
 }
 
-priv fn stuff(name: str, rough: f32, picture: u64) -> model.Material {
+fn stuff(name: str, rough: f32, picture: u64) -> model.Material {
     model.Material { name: name.clone(), colour: [1.0, 1.0, 1.0, 1.0], rough: rough, metal: 0.0, picture: .Some(picture), painted: [], normal: .None, bumps: 1.0, surface: .None, shuts: false, glow: [0.0, 0.0, 0.0], glow_picture: .None, skin: 0.0, thin: 0.0, thin_colour: [1.0, 1.0, 1.0], cut: 0.0 }
 }
 
@@ -287,7 +287,12 @@ pub fn joined(p: Plan, r: Rig, trunk: model.Model, head: model.Model, mouth: Mou
         for i in 0..p.stems.len() { if p.stems[i].neck == is_neck { tube(mut s, p.stems[i], strip, r.stem[i], if is_neck { 28 } else { 24 }, 16) } }
         m.parts.push(Skin.part(move s, name, m.materials.len() - 1))
     }
-    // the heads
+    headed(mut m, p, r, head, mouth, neck, fin)?
+    m
+}
+
+/// The heads on the ends of their necks, with teeth and fins.
+fn headed(mut m: model.Model, p: Plan, r: Rig, head: model.Model, mouth: Mouth, neck: Strip, fin: Option<image.Image>) fails { image.Error, model.Bad } {
     let start = borrowed(mut m, head)
     for q in head.parts {
         let s = Skin.new()
@@ -367,7 +372,6 @@ pub fn joined(p: Plan, r: Rig, trunk: model.Model, head: model.Model, mouth: Mou
         }
         m.parts.push(Skin.part(move fins, "Fins", m.materials.len() - 1))
     }
-    m
 }
 
 /// The drawing of a fin without its backdrop, and how high it is for its length. The colours run on over the edge, so no blue shows there.

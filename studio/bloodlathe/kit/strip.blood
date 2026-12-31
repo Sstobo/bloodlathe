@@ -103,7 +103,7 @@ pub fn Strip.hue(s: Strip, t: f32, angle: f32) -> math.Vec3 {
 }
 
 /// Which way the skin leans there beside a smooth tube: along, round (with the angle) and out.
-priv fn Strip.lean(s: Strip, p: image.Image, t: f32, angle: f32) -> math.Vec3 {
+fn Strip.lean(s: Strip, p: image.Image, t: f32, angle: f32) -> math.Vec3 {
     let (sn, cs) = std.f32.sin_cos(angle)
     let x = s.from.to_f32() + t * s.wide.to_f32()
     let c = x.to_u64()
@@ -142,6 +142,10 @@ pub fn Strip.sheets(s: Strip, long: u64 = 2048, round_: u64 = 512) -> Vec<Vec<u8
             for x in 0..out.len() { out[x] = math.Vec3.new(out[x].x - mean.x, out[x].y - mean.y, out[x].z.max(0.3)).normalize_or_zero() }
         })
     }
+    pictured(hue, tilt, long, round_)?
+}
+/// Colours and slants as three pictures: colour, bumps, and how rough and how shaded.
+fn pictured(hue: Vec<math.Vec3>, tilt: Vec<math.Vec3>, long: u64, round_: u64) -> Vec<Vec<u8>> fails { image.Error } {
     let (a, b, c): (Vec<u8>, Vec<u8>, Vec<u8>) = ([], [], [])
     for i in 0..hue.len() {
         let (h, n) = (hue[i], tilt[i])

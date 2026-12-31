@@ -65,6 +65,23 @@ A part without `from` goes for all heads. The build says NOT GOOD if a bone or a
 
 The brain is [`testing/limbs/heads`](../testing/limbs/heads), written in Blood. It draws nothing, so any game can use it: give it the prey, step it, and read where every bone is and who was bitten. So far it uses necks with heads. The format has room for tails, tentacles and claws. A model without `attack` loads and fights with guessed weights.
 
+## `snake`: a long body without legs
+
+A snake, a worm or an eel, from thin as a whip to fat as a viper.
+
+```sh
+./bloodlathe make NAME PICTURE.png "a black river python with orange rings" snake
+```
+
+- **Drawings:** `head` from eight sides, mouth open and without teeth, as for a `beast`. `middle`, a straight length of its body, and `tail`, its last third, each as three rows: from above, from the side, from below.
+- **`middle` is used again and again** until the body is long enough, each length running over into the next. So it has to be equally thick from end to end, with its tail end on the LEFT.
+- **Moves:** Walk and Charge slither, Idle lies in a coil and looks about, Strike and Roar rise out of the coil. The slithering is worked out from how its belly grips the ground, so it doesn't skate.
+- **It bites, or spits,** as [every beast does](#it-knows-how-to-fight). The same brain reads it, but no fight has been tried with one yet.
+
+Its size is one line of `brief.json`: `"snake": "long=5 slim=25"`, metres from snout to tail and how many times as long as thick, 10 to 60. After a change `./bloodlathe build NAME join check` takes seconds.
+
+`./bloodlathe legs NAME` lets it slither over rocks by itself. For your game that is [`testing/limbs/slither`](../testing/limbs/slither): give it a finished snake's file and a way to go, step it, and read where every bone is.
+
 ## `chain`: a long body of segments
 
 A centipede of shell or steel, with 4 to 20 segments.
@@ -106,7 +123,7 @@ Sizes are in one line of `brief.json`, in heights of the body: `"chain": "round=
 
 ## It finds its own footing
 
-A `beast`, a `chain` and a `crawler` can also walk without any recorded move. Every foot looks for a place to stand, over rocks, steps and logs, and when a leg comes off the others spread into the gap.
+A `beast`, a `chain`, a `crawler` and a `snake` can also go without any recorded move. Every foot looks for a place to stand, over rocks, steps and logs, and when a leg comes off the others spread into the gap.
 
 ```sh
 ./bloodlathe legs NAME
@@ -122,7 +139,7 @@ This opens a yard in the browser. Click the ground to send it there, its body to
 
 ## Wings
 
-For a person, a monster on two legs, an `animal` or a `beast`. Not for a `chain` or a `crawler` yet.
+For a person, a monster on two legs, an `animal` or a `beast`. Not for a `snake`, a `chain` or a `crawler` yet.
 
 ```sh
 ./bloodlathe wings NAME bat

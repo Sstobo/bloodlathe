@@ -1,17 +1,17 @@
 /// What it does. Every neck is worked out by the same live physics a game could run (engine/play/moves/necks.blood); here it is only written down, thirty times a second.
 namespace kit
 
-priv const RATE: u64 = 120
-priv const KEYS: u64 = 30
+const RATE: u64 = 120
+const KEYS: u64 = 30
 
 /// How the body stands at a moment: moved, tipped (nose up positive), rolled, turned, and where each foot is from its place at rest.
 priv struct Pose { shift: math.Vec3, tip: f32, roll: f32, turn: f32, feet: [math.Vec3; 4], heads: Vec<moves.Aim>, jaws: Vec<f32>, tail: moves.Aim }
 
-priv fn wave(t: f32) -> f32 { std.f32.sin(2.0 * std.f32.PI * t) }
+fn wave(t: f32) -> f32 { std.f32.sin(2.0 * std.f32.PI * t) }
 /// 0 before a, 1 after b.
-priv fn on(a: f32, b: f32, t: f32) -> f32 { shapes.ramp(a, b, t) }
+fn on(a: f32, b: f32, t: f32) -> f32 { shapes.ramp(a, b, t) }
 /// Up between a and b, down again between c and d.
-priv fn hill(a: f32, b: f32, c: f32, d: f32, t: f32) -> f32 { on(a, b, t) * (1.0 - on(c, d, t)) }
+fn hill(a: f32, b: f32, c: f32, d: f32, t: f32) -> f32 { on(a, b, t) * (1.0 - on(c, d, t)) }
 
 pub struct Act { pub name: str, pub seconds: f32, pub loops: bool, pub hit: f32 }
 pub fn acts() -> Vec<Act> {

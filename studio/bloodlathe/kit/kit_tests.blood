@@ -102,3 +102,19 @@ test "a plate over the knee goes to the shin whole, a plain leg has none" {
     let worn = Plate { hip: math.Vec3.new(0.0, 0.95, 0.0), knee: math.Vec3.new(0.0, 0.3, 0.0), thin: 0.1, out: 0.125, wide: 0.1, top: 0.6 }
     assert(worn.holds(math.Vec3.new(0.0, 0.5, 0.2)) > 0.0 && worn.holds(math.Vec3.new(0.0, 0.7, 0.2)) < 0.0 && worn.holds(math.Vec3.new(0.0, 0.5, 0.05)) < 0.0)
 }
+
+test "the hide of a snake runs from the head to the tip without a gap: its drawn length again and again, then the tail" {
+    let (middle, tail) = (Strip.of(drawn(), .None)?, Strip.of(drawn(), .None)?)
+    let h = Slough.of(4.0, 0.08, 1.0, middle, tail)
+    assert(h.many >= 2 && (h.step * h.many.to_f32() + h.tail - 4.0).abs() < 0.001)
+    let before = h.spots(0.0)
+    for i in 0u64..=400 {
+        let now = h.spots(i.to_f32() * 0.01)
+        assert((now[0].2 + now[1].2 - 1.0).abs() < 0.001)
+        // what counts most where one length runs into the next was there a step before
+        for q in now { if q.2 > 0.6 { assert(before[0].2 > 0.0 && before[0].0 == q.0 && (before[0].1 - q.1).abs() < 0.1 || before[1].2 > 0.0 && before[1].0 == q.0 && (before[1].1 - q.1).abs() < 0.1) } }
+        before = now
+    }
+    assert(now_tip(h))
+}
+priv fn now_tip(h: Slough) -> bool { let q = h.spots(4.0)[0]; q.0 && q.1 > 0.99 }

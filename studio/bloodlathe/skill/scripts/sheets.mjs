@@ -4,7 +4,7 @@
 //   NAME: body head hand hand-right foot foot-right hat, and NAME-normal, the twin that gives the depth.
 //   A cloth's -back is ordered by its name, once its -front is there.
 //   all    = every sheet the brief tells of and every twin, all ordered at once: each waits only for the pictures it is drawn from. The head and foot then follow the master alone.
-//   quick  = only what a quick first model needs (figure.sh, beast.sh or pieces.sh NAME quick): twins for body and head alone, no feet, and a hand only if the ready-made one takes its paint from it: gloves, scales, fur.
+//   quick  = only what a quick first model needs (figure.sh, beast.sh, snake.sh or pieces.sh NAME quick): twins for body and head alone, no feet, and a hand only if the ready-made one takes its paint from it: gloves, scales, fur.
 //   --push BRANCH: each picture goes to that branch on GitHub as it comes, so that building can begin somewhere else.
 //   bodies = body.   rest = head hand foot and what else the brief tells of.   twins = the -normal of every sheet that is there.
 // FOLDER holds brief.json and source/. A sheet that is there is not ordered again: move a bad one to source/old/ with its words, and run the line again.
@@ -22,6 +22,7 @@
 //   backdrop "orange #d06a10" for one that is violet or blue itself, or its own colour is taken for the backdrop. Then nothing on it may be orange or bright red
 //   beast    { trunk, head, neck, tail, fin } for a body on four legs with one or many long necks (beast.sh): each part is drawn ONCE, straight and by itself, and used as often as the body has it.
 //            Nothing hides anything that way, and nothing has to be uncoiled. trunk and head on eight sides; neck and tail as three rows, from above, from the side, from below; fin flat from the side
+//            A snake ("snake" in the brief, snake.sh) has { head, middle, tail }: middle is a straight length of its body, evenly thick, used again and again
 //   prop     { front, parts, materials } for a thing without bones (prop.sh): two sheets, prop with its four views and surface with its four materials
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { join } from 'node:path'
 const stop = t => { console.error(t); process.exit(1) }, words_in = process.argv.slice(2), dry = words_in.includes('--dry'), where = words_in.indexOf('--push'), branch = where < 0 ? null : words_in[where + 1], [folder, ...asked] = words_in.filter((a, i) => a != '--dry' && (where < 0 || i != where && i != where + 1)), all = asked.includes('all')
@@ -43,13 +44,15 @@ const toes = 'It is the same LEFT foot in all eight views, never mirrored. The B
 const square = 'It stands calm and square on all four legs, each leg straight down under its shoulder or hip, all four feet flat on one level. Seen from the front there is clear backdrop between its left and its right legs, and in exact profile clear backdrop between the front legs and the hind legs, the far legs exactly hidden behind the near ones. The neck is carried as such an animal carries it when it looks ahead, the head level, looking straight forward along the body, mouth closed. The tail is held straight out behind, level with the back like a pole and in line with the spine, never hanging and never to one side: in the front view the body hides it completely, and in the profiles it reaches out far behind the hind legs with clear backdrop under it. The same fixed pose in all eight views, its left and right half exactly alike.'
 const given = s.feet == 'bare' && brief.feet != 'own' && brief.arms != 'own'
 const near = all ? [master] : [master, file('body')]
-const beast = s.beast, stub = 'cut off there by one straight clean cut, the cut face plain and flat'
+const beast = s.beast, snake = !!brief.snake, stub = 'cut off there by one straight clean cut, the cut face plain and flat'
 const rows = 'Three horizontal rows, one above the other, showing the SAME straight thing three times at exactly the same size, its left ends exactly below each other and its right ends exactly below each other: top row seen from straight ABOVE (its back), middle row its exact SIDE, bottom row seen from straight BELOW (its belly). It is stretched out perfectly straight and level like a pole, a round thick tube without any bend, wave or curl. It fills nearly the whole width, 4% margin left and right, wide empty blue between the rows.'
 const beasts = {
   trunk: () => ['2:1', `${eight} The figure is ONLY THE TRUNK AND THE FOUR LEGS of ${s.who} of the attached picture. ${beast.trunk} ALL ITS NECKS AND HEADS ARE TAKEN AWAY: in front, where they grew, there is one broad, smooth, rounded shoulder hump, closed all over with the same hide, no holes, no stumps, no wounds. THE TAIL IS TAKEN AWAY too: a short thick stub, ${stub}. It stands on all four legs like a heavy lizard on straight pillars: every leg straight down, all four feet flat on the same ground, wide clear blue between the legs, left and right half exactly alike. The same fixed pose in all eight views. ${even}`, [master]],
-  head: () => ['2:1', `${eight} The figure is ONLY ONE HEAD of ${s.who} of the attached picture, a whole and unhurt one, with a short piece of its neck. ${same} ${beast.head} The head is level, its snout pointing straight forward; the piece of neck goes straight back from it, level, as long as half the head, ${stub}. THE MOUTH IS OPEN by about 35 degrees, the same in all eight views, with clear blue between the jaws in exact profile. ALL TEETH ARE TAKEN OUT: smooth bare gums, no tooth and no fang anywhere. The tongue lies flat in the lower jaw. ${sockets} ${even}`, [master]],
+  head: () => ['2:1', `${eight} The figure is ONLY ONE HEAD of ${s.who} of the attached picture, ${snake ? '' : 'a whole and unhurt one, '}with a short piece of its neck. ${same} ${beast.head} The head is level, its snout pointing straight forward; the piece of neck goes straight back from it, level, as long as half the head, ${stub}. THE MOUTH IS OPEN by about 35 degrees, the same in all eight views, with clear blue between the jaws in exact profile. ALL TEETH ARE TAKEN OUT: smooth bare gums, no tooth and no fang anywhere. The tongue lies flat in the lower jaw. ${sockets} ${even}`, [master]],
   neck: () => ['2:1', `${rows} It is ONLY ONE NECK of ${s.who} of the attached picture, without its head and without its body. ${same} ${beast.neck} The LEFT end, where it leaves the body, is the thickest; it gets evenly thinner to the RIGHT end, where the head was. Both ends ${stub}. ${even}`, [master]],
-  tail: () => ['2:1', `${rows} It is ONLY THE TAIL of ${s.who} of the attached picture, without its body. ${beast.tail} The LEFT end, where it leaves the body, is the thickest, ${stub}; it gets evenly thinner to a point at the RIGHT end. ${even}`, [master]],
+  // a snake is this length again and again, so both ends have to be alike
+  middle: () => ['2:1', `${rows} It is ONLY ONE STRAIGHT LENGTH from the MIDDLE OF THE BODY of ${s.who} of the attached picture, without its head and without its tail, about eight times as long as it is thick. ${same} ${beast.middle} It is EVENLY THICK from one end to the other, like a piece of pipe, and its pattern comes again evenly all along. The scales lie as they do when its head is to the RIGHT and its tail to the LEFT. Both ends ${stub}. ${even}`, [master]],
+  tail: () => ['2:1', `${rows} It is ONLY THE TAIL of ${s.who} of the attached picture, ${snake ? 'the last third of its long body, stretched out straight, without the rest' : 'without its body'}. ${beast.tail} The LEFT end, where it leaves the body, is the thickest, ${stub}; it gets evenly thinner to a point at the RIGHT end. ${even}`, [master]],
   fin: () => ['2:1', `ONE SINGLE thing, flat like a fan pressed in a book, seen exactly from its side: ONLY THE FIN that stands on the back of the neck of ${s.who} of the attached picture, taken off. ${same} ${beast.fin} Its lower edge, where it grew on the neck, is one straight level line along the bottom. The front, towards the head, is at the RIGHT, the back at the LEFT, and the tips of the spines sweep to the LEFT. It fills the picture with 5% margin on every side, nothing cut off. ${even}`, [master]] }
 // the words that drew the car, the airship, the brig and the temple gate
 const things = s.prop && {
@@ -70,7 +73,7 @@ const words = n => {
   stop(`The brief tells nothing of "${n}"`)
 }
 const sheets = beast ? Object.keys(beasts).filter(n => beast[n]) : ['body', 'head', 'hand', 'foot', 'hand-right', 'foot-right'].filter(n => n == 'body' && !brief.chain || s[n] && !(given && n.startsWith('foot'))).concat(Object.keys(pieces))
-const first = beast ? [...sheets, 'trunk-normal', 'head-normal'] : brief.chain ? sheets : [...sheets.filter(n => !/^(hand|foot)/.test(n) || n == 'hand' && / skin/.test(brief.arms)), ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...['body', 'head'].filter(n => sheets.includes(n)).map(n => n + '-normal')]
+const first = beast ? [...sheets, ...['trunk-normal', 'head-normal'].filter(n => sheets.includes(n.slice(0, -7)))] : brief.chain ? sheets : [...sheets.filter(n => !/^(hand|foot)/.test(n) || n == 'hand' && / skin/.test(brief.arms)), ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...['body', 'head'].filter(n => sheets.includes(n)).map(n => n + '-normal')]
 const wanted = asked.flatMap(a => a == 'quick' && !s.prop ? first : (a == 'all' || a == 'quick') && s.prop ? ['prop', 'surface'] : a == 'all' ? [...sheets, ...Object.keys(flats).flatMap(n => [n + '-front', n + '-back']), ...sheets.filter(n => n != 'fin' && !(brief.chain && /^(tank|pod)$/.test(n))).map(n => n + '-normal')] : a == 'bodies' ? ['body'] : a == 'rest' ? sheets.slice(1, sheets.length - Object.keys(pieces).length).concat(Object.keys(pieces), Object.keys(flats).map(n => n + '-front')) : a == 'twins' ? ['body', 'head', 'hand', 'foot', 'hand-right', 'foot-right', ...Object.keys(pieces)].filter(n => existsSync(file(n))).map(n => n + '-normal') : [a])
 // one push at a time; somebody else may have pushed in between
 let line = Promise.resolve()
@@ -82,7 +85,9 @@ const push = n => line = line.then(() => { if (!branch) return
 const under_way = {}
 const one = n => under_way[n] ??= (async () => {
   if (existsSync(file(n))) return 0
-  const [aspect, text, refs] = n.endsWith('-normal') ? [/^hand/.test(n) ? '1:1' : '2:1', slants, [file(n.slice(0, -7))]] : words(n)
+  const [aspect, told, refs] = n.endsWith('-normal') ? [/^hand/.test(n) ? '1:1' : '2:1', slants, [file(n.slice(0, -7))]] : words(n)
+  // the backdrop isn't always blue
+  const text = /^orange/.test(s.backdrop) ? told.replaceAll('clear blue', 'clear orange').replaceAll('wide empty blue', 'wide empty orange') : told;
   if (dry) { console.log(`== ${n} ${aspect}  ${refs.join(' ')}\n${text}\n`); return 0 }
   // what it is drawn from may be on its way in this same run
   for (const m of wanted) if (m != n && refs.includes(file(m))) await one(m)
