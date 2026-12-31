@@ -163,7 +163,7 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 Next, and it may change:
 
-- **Fights that fit the fighter.** Recorded swings were made for a plain mannequin with a short sword. The first part is in: whatever a character holds now stays above the floor, and its handle goes round the body. Next come feet that don't slide, swings as heavy as the weapon, and smooth changes from one move to another.
+- **Fights that fit the fighter.** Recorded swings were made for a plain mannequin with a short sword. The first part is in: whatever a character holds now stays above the floor, its handle goes round the body, and in a fight a foot stands or steps in place of sliding. Next come swings as heavy as the weapon, and smooth changes from one move to another.
 
 <p align="center"><a href="fight-preview.mp4"><img src="fight-preview.webp" width="560" alt="The same hammer blow twice, side by side. Left, as it was: the hammer sinks into the floor. Right, as it is now: it stays above the floor"></a></p>
 

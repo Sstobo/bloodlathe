@@ -23,6 +23,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `arms` | Whose ready-made hands. Required: `man`, `woman`, or `own` for hooves and paws |
 | `feet` | `man`, `woman` or `own`. Bare feet follow `arms` by themselves |
 | `wings` | `bat` or `feathers`, with `size=` and `colours=` behind it if you like. [More](creatures.md#wings) |
+| `fights` | `"recorded"` leaves attacks as they were recorded, for a game that doesn't follow their [path](in-your-game.md#bones). Left out: feet stand and step |
 | `hand_percent` | Wrist to fingertip in hundredths of the height. 11 for every person |
 | `kind` | `human`, `dwarf`, `goblin-big` and so on. The build then says which proportions are off |
 | `spin` | Words for the first step. `--straight --unturned` if it is missing |

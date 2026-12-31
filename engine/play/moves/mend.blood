@@ -322,7 +322,7 @@ pub fn mend(m: model.Model, which: u64, w: Weight, feet: Vec<Sole>, how: Leave, 
     let out = Mended { tracks: move tracks, short, moved, turned }
     // heard once more as it will be played; what isn't better is not given out
     let old = m.moves[which]
-    let same = model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: [model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() } for k in old.tracks] }
+    let same = model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: [model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() } for k in old.tracks], path: old.path.clone() }
     let new = out.into(old)
     let bare = model.Model { bones: [model.Bone { name: b.name.clone(), up: b.up, rest: b.rest, undo: b.undo } for b in m.bones], parts: [], materials: [], pictures: [], moves: [move same, move new] }
     if hear(bare, 1, w, feet, 60.0).fault(how) >= hear(bare, 0, w, feet, 60.0).fault(how) { return Mended { tracks: [], short: 0.0, moved: 0.0, turned: 0.0 } }
@@ -348,5 +348,5 @@ pub fn Mended.into(t: Mended, old: model.Move) -> model.Move {
         if !gone && (k.turns.len() > 0 || k.places.len() > 0) { out.push(model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() }) }
     }
     for k in t.tracks { out.push(model.Track { bone: k.bone, turns: k.turns.clone(), places: k.places.clone(), times: k.times.clone() }) }
-    model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: move out }
+    model.Move { name: old.name.clone(), seconds: old.seconds, loops: old.loops, hit: old.hit, tracks: move out, path: old.path.clone() }
 }

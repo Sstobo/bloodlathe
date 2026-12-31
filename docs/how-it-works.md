@@ -57,7 +57,7 @@ flowchart TB
 | `studio/bloodlathe/figure.sh` | The build, step by step |
 | `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done |
 | `studio/bloodlathe/spin/` | Drawings to body, paint and eyes |
-| `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools |
+| `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools, and feet that stand still in a fight |
 | `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |
 | `studio/bloodlathe/wear/` | Robes and long hair |
 | `studio/bloodlathe/parts/` | The ready-made hands and feet |

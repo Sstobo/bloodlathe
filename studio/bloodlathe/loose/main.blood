@@ -6,6 +6,7 @@
 /// loose things FIT.json                     the things it tells of, a line each: name, metres, made of, triangles, dots
 /// loose seen FIGURE.glb OUT.png              looks at all it carries, on the finished figure from eight sides: hidden, flat, or two on one spot (seen.blood). OUT.png shows it, the gear in colours. Ends with 2 if something isn't good
 /// loose give THING.glb FIGURE.glb OUT.glb hand|arms [MOVE ...]   puts it into the hand or the arms of any finished figure on the human skeleton; with moves, only those stay
+/// loose steps FIGURE.glb humanoid.moves OUT.glb MOVE ...   feet stand still or step, along the recorded path, which goes into the file: steps.blood. Do it before `again`
 /// loose again FIGURE.glb humanoid.moves OUT.glb   holds what a finished figure has in its hand off the floor anew, by the way it is done now
 ///
 /// tie: BEFORE is the light model, STOOD the same on its skeleton. Tubes with `bones` get a chain, `stiff` skin its two bones. All the words of the file: told.blood.
@@ -89,7 +90,7 @@ priv fn lay(g: Gear, beside: str, at: [math.Vec3], ups: [math.Vec3], tint: [math
 priv fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Wrong, model.Bad, moves.Bad, image.Error, std.sys.IoError, std.json.Bad, std.Malformed } {
     let a = std.os.args()
     let what = if a.is_empty() { "" } else { a[0].clone() }
-    if !(what == "on" && a.len() == 4 || what == "words" && a.len() == 3 || what == "tie" && a.len() == 6 || what == "again" && a.len() == 4 || what == "make" && a.len() == 3 || what == "give" && a.len() >= 5 || what == "fit" && a.len() == 5 || what == "things" && a.len() == 2 || what == "seen" && a.len() == 3) { fail Wrong { why: "loose on GEAR.json BODY.glb OUT.glb | loose words GEAR.json full|game|stand | loose tie GEAR.json BEFORE.glb STOOD.glb LINES.json OUT.glb | loose make GEAR.json OUT.glb | loose give THING.glb FIGURE.glb OUT.glb hand|arms [MOVE ...] | loose again FIGURE.glb humanoid.moves OUT.glb | loose seen FIGURE.glb OUT.png" } }
+    if !(what == "on" && a.len() == 4 || what == "words" && a.len() == 3 || what == "tie" && a.len() == 6 || what == "again" && a.len() == 4 || what == "steps" && a.len() >= 4 || what == "make" && a.len() == 3 || what == "give" && a.len() >= 5 || what == "fit" && a.len() == 5 || what == "things" && a.len() == 2 || what == "seen" && a.len() == 3) { fail Wrong { why: "loose on GEAR.json BODY.glb OUT.glb | loose words GEAR.json full|game|stand | loose tie GEAR.json BEFORE.glb STOOD.glb LINES.json OUT.glb | loose make GEAR.json OUT.glb | loose give THING.glb FIGURE.glb OUT.glb hand|arms [MOVE ...] | loose again FIGURE.glb humanoid.moves OUT.glb | loose seen FIGURE.glb OUT.png" } }
     if what == "seen" {
         let (said, good, picture) = looked_at(model.read(std.sys.Fs.read(a[1])?)?)
         std.sys.Stdio.write_out(said)?
@@ -113,6 +114,14 @@ priv fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Wro
         let book = moves.library(std.sys.Fs.read(a[2])?, m)?
         let many = again(mut m, book)?
         std.sys.Stdio.eprintln("$many spots of what it holds are kept off the floor")
+        std.sys.Fs.write(a[3], m.write()?)?
+        return 0
+    }
+    if what == "steps" {
+        let m = model.read(std.sys.Fs.read(a[1])?)?
+        let book = moves.library(std.sys.Fs.read(a[2])?, m)?
+        std.sys.Stdio.eprintln("${firm(mut m)?} points of the soles taken off the shins")
+        for (name, many, down) in stepped(mut m, book, a[4..])? { std.sys.Stdio.eprintln("$name: $many steps, the hips up to ${(down * 1000.0).round()} mm lower") }
         std.sys.Fs.write(a[3], m.write()?)?
         return 0
     }
