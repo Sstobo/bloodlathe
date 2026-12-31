@@ -36,9 +36,11 @@ eyes_full="eye-left:eye=eye-left:3000:512 eye-right:eye=eye-right:3000:512" eyes
 case $options in *--no-eyes*) eyes_full= eyes_game= eyes_on= ;; esac
 plates=; gear=; [ ! -f "$me/gear.json" ] || gear=$me/gear.json
 # the moves in which somebody strikes, throws or blocks
-fights=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).filter(m => !m.loops && m.beats.some(b => /^(hits|blocks|lets go)$/.test(b.word))).map(m => m.name).join(" ")' $rig/moves.json)
+strikes=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).filter(m => !m.loops && m.beats.some(b => /^(hits|blocks|lets go)$/.test(b.word))).map(m => m.name).join(" ")' $rig/moves.json)
+# how heavily it swings what it holds: "swings" in brief.json, 0 to 1, else by the size and the reach of the thing (loose/heavy.blood)
+fights=$strikes; swings=$(sed -n 's/^ *"swings": *\([0-9.]*\).*/\1/p' "$me/brief.json" | head -1); swings=${swings:-own}
 # "fights": "recorded" in brief.json leaves them as they were recorded, for a game that was made for that
-! grep -q '^ *"fights": *"recorded"' "$me/brief.json" || fights=
+! grep -q '^ *"fights": *"recorded"' "$me/brief.json" || { fights=; swings=0; }
 good=0
 [ -z "$quick" ] || { options="$options --quick"; for n in "$name" "$name-full"; do rm -f "$o/$n.glb" "$o/$n-bare.glb" "$o/$n-unfit.glb" "$o/$n-wingless.glb"; done; rm -f "$o/game.glb"
   # whatever goes wrong with the bones, the painted body is there to be seen
@@ -169,6 +171,9 @@ move)
     # in a fight a foot stands or steps, and never drags. Where the whole body goes meanwhile stands in the file: docs/in-your-game.md
     # shellcheck disable=SC2086
     out/loose steps "$to" $rig/humanoid.moves "$to" $fights >> "$o/seen.txt" 2>&1 || { good=2; echo "its feet drag in its attacks, as they were recorded" >> "$o/seen.txt"; }
+    # when each blow lands goes into the file. Nothing is in its hand yet, so nothing gets slower here
+    # shellcheck disable=SC2086
+    out/loose heavy "$to" $rig/moves.json "$to" 0 $strikes 2>/dev/null || good=2
   done
   [ -n "$quick" ] || out/perform-tool sure "$sheet" "$o/$name.glb" >> "$o/seen.txt" || good=2
   [ -n "$quick" ] || out/weigh falls "$o/$name.glb" >> "$o/seen.txt" 2>&1 || good=2
@@ -201,6 +206,9 @@ fit)
     [ -f "$o/$n-unfit.glb" ] || cp "$o/$n.glb" "$o/$n-unfit.glb"
     c=0; out/loose fit "$me/source/fit.json" "$o/$n-unfit.glb" "$o/$n.glb" "$o" || c=$?
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
+    # a heavy thing is swung heavily: the blows land later then, and the file says when
+    # shellcheck disable=SC2086
+    out/loose heavy "$o/$n.glb" $rig/moves.json "$o/$n.glb" "$swings" $strikes || good=2
   done
   # with a globe, a pack and a tool he may weigh a little more than alone
   if [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=11000 graphics=135; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;

@@ -150,6 +150,7 @@ pub fn Model.write(m: Model) -> Vec<u8> fails { Bad } {
             runs.push("{\"input\":$times,\"output\":$values}")
         }
         let path = if v.path.is_empty() { "" } else { ",\"path\":[${commas([ "[$t,${p.x},${p.y},${p.z}]" for (t, p) in v.path ])}]" }
+        if !v.hits.is_empty() { path.push(",\"hits\":[${commas([ "$h" for h in v.hits ])}]") }
         moves.push("{\"name\":\"${v.name}\",\"extras\":{\"loop\":${v.loops},\"hit\":${v.hit}$path},\"channels\":[${commas(ways)}],\"samplers\":[${commas(runs)}]}")
     }
     let dance = if moves.is_empty() { "" } else { ",\"animations\":[${commas(moves)}]" }

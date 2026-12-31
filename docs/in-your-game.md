@@ -30,7 +30,7 @@ Moves run on the spot. Move the character yourself.
 **Attacks bring their own path.** A swing doesn't go forward evenly: a foot is set down, the body follows, and it stops. So a move that isn't a loop says where the body is at each moment, in the `extras` of its glTF animation:
 
 ```json
-{ "name": "Sword_Attack", "extras": { "loop": false, "path": [[0, 0, 0, 0], [0.033, 0, 0, 0.012], [1.533, 0, 0, 1.42]] } }
+{ "name": "Sword_Attack", "extras": { "loop": false, "hits": [0.43], "path": [[0, 0, 0, 0], [0.033, 0, 0, 0.012], [1.533, 0, 0, 1.42]] } }
 ```
 
 Each entry is `[seconds, x, y, z]`, in metres from where the move began, for this body and with it facing +Z. While the move plays, set the character to where it began plus this, turned the way it faces, and go in a straight line between two entries:
@@ -40,6 +40,8 @@ const at = (path, t) => { let i = 1; while (i < path.length - 1 && path[i][0] < 
 ```
 
 Then a foot that stands stays on its spot, within 2 cm at the very most, in every blow, throw and block. Not every move has a path: loops don't, and models built before paths came have none. For those take the average.
+
+**When a blow lands** stands there too, as `hits`, in seconds: `"hits": [0.43, 1.07, 1.83, 2.57]`. Deal damage at these times. Read them from the file, not from `moves.json`: somebody with a heavy weapon winds up longer and strikes later, so the same move takes 5.9 seconds with a stone maul where a sword takes 4.3. How heavy a thing is follows from its size and its reach. `"swings": 0` in `brief.json` gives everybody the timing of the sword, 0.5 half the weight.
 
 A game that moves an attack by its average speed, or not at all, still works. But its feet can slide more than they did before, because they no longer creep along with it. Follow the path, or put `"fights": "recorded"` into `brief.json` and build again: then attacks stay as they were recorded.
 
