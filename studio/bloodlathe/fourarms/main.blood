@@ -49,7 +49,7 @@ fn finished(mut m: model.Model, enamel: math.Vec3, trim: math.Vec3) -> (Vec<str>
     let made = grown(mut m, fist, 0.215 * size, 0.062 * size, 0.012 * size)?
     let rest = stands(m, resting(m))
     let arms = [arm_of(m, rest, 1.0, false, .Sword)?, arm_of(m, rest, -1.0, false, .Sword)?, arm_of(m, rest, 1.0, true, .Shield)?, arm_of(m, rest, -1.0, true, .Mace)?]
-    let s = stuff(mut m, enamel, trim)
+    let s = stuff(mut m, enamel, trim) catch { _ => fail model.Bad { why: "the weapons could not be painted" } }
     for a in arms { armed(mut m, a, s) }
     said.push("$made triangles of new arm, ${(arms[0].thick[0] * 1000.0).round()} and ${(arms[0].thick[1] * 1000.0).round()} mm thick")
     let top = there(m, "spine_03")?
@@ -177,7 +177,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
             return if bad.is_empty() { 0 } else { 2 }
         }
         if a.len() >= 3 && a[0] == "on" {
-            let (enamel, trim) = (v(0.72, 0.68, 0.58), v(0.72, 0.32, 0.16))
+            let (enamel, trim) = (v(0.68, 0.655, 0.61), v(0.72, 0.32, 0.16))
             for w in a[3..] {
                 if w.starts_with("enamel=") { enamel = hex(w[7..]) ?? fail model.Bad { why: "a colour is written enamel=#rrggbb" }; continue }
                 if w.starts_with("trim=") { trim = hex(w[5..]) ?? fail model.Bad { why: "a colour is written trim=#rrggbb" }; continue }

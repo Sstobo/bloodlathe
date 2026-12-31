@@ -5,6 +5,7 @@ Package {
     entry: "fourarms.main"
     deps: [
         Dep { name: "math", source: .Blood },
+        Dep { name: "image", source: .Blood },
         Dep { name: "model", caps: [.Fs] },
         Dep { name: "moves", caps: [.Fs] },
     ]
