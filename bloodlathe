@@ -110,17 +110,27 @@ better) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop has no
 sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   [ "$(body "$1")" != fish ] || stop "Not for a fish yet"
   [ -z "$(missing "$1" all)" ] || stop "It is still the quick one. First: ./bloodlathe better $1"
-  me=studio/creatures/$1
+  me=studio/creatures/$1 go=
   case $(body "$1") in chain|snake|prop) stop "Each piece of such a body has a sheet of its own already. Nothing to do" ;; beast) steps="close dress light join check" ;; animal) steps="close light stand" ;; *) steps="close light stand arms move wear fit" ;; esac
   told "$1"
   if [ "$do" = closer ]; then
     [ "$(body "$1")" = figure ] && [ "$(node $scripts/close.mjs "$me" --kind)" = person ] || stop "Only a person with a drawing of the head has close-ups. For this one ./bloodlathe sharpen $1 is the finest there is"
     for n in front back left right arm-left arm-right; do [ ! -f "$me/close/$n-photo.png" ] || [ -f "$me/close/$n.png" ] || stop "The drawings from further away come first: ./bloodlathe sharpen $1"; done
     [ -f "$me/close/front.png" ] || stop "First: ./bloodlathe sharpen $1"
-    studio/bloodlathe/sharp.sh "$1" closer
+    # one that was left out stays blurred beside the sharp close-ups. Said before six more drawings are spent, not after
+    go=${2:-}; [ -z "$go" ] || [ "$go" = anyway ] || stop "./bloodlathe closer NAME, or closer NAME anyway"
+    drawn=yes; for n in chest upper-back belt seat knees shoulders; do [ -f "$me/close/$n.png" ] || drawn=; done; [ -z "$drawn" ] || go=anyway
+    code=0; studio/bloodlathe/sharp.sh "$1" closer $go || code=$?
+    if [ $code = 2 ]; then
+      bad=$(sed -n 's/^\([a-z-]*\): .*NOT GOOD.*/\1/p' "$(place "$1")/closer.txt" | sort -u)
+      echo "No close-ups yet, and nothing was ordered. These drawings don't fit and were left out, so those places stay blurred:" $bad
+      echo "Have them drawn again first: delete$(for n in $bad; do printf ' %s' "$me/close/$n.png"; done), then ./bloodlathe sharpen $1"
+      echo "Or go on without them: ./bloodlathe closer $1 anyway"; exit 0
+    fi
+    [ $code = 0 ] || exit $code
   else studio/bloodlathe/sharp.sh "$1" photo; fi; left=$(fine "$1")
   if [ -n "$left" ] && painter; then node $scripts/close.mjs "$me" || true; left=$(fine "$1"); fi
-  if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, in this order, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe $do $1"; exit 0; fi
+  if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, in this order, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe $do $1${go:+ $go}"; exit 0; fi
   keep "$1"; code=0
   # shellcheck disable=SC2086
   studio/bloodlathe/"$(tool "$1")" "$1" $steps || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
