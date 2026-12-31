@@ -75,7 +75,7 @@ export function legs(f) { const all = pose(f, null, 0), p = n => all[f.bone(n)].
 export const isTool = p => p.skin < 0 && /^(tool|maul|pole|sword)/.test(p.name);
 
 /// The points of a foot that can touch the ground: whatever lies in its lowest 3 cm at rest.
-function soles(f) {
+export function soles(f) {
   const out = { l: [], r: [] }, rest = pose(f, null, 0);
   for (const p of f.parts) { if (p.skin < 0) continue; const at = spots(f, rest, p); for (const s of ['l', 'r']) {
     const mine = new Set(f.skins[p.skin].joints.map((n, i) => [f.nodes[n].name, i]).filter(([n]) => n == 'foot_' + s || n == 'ball_' + s || n == 'ball_leaf_' + s).map(([, i]) => i)), pick = [];
@@ -86,8 +86,8 @@ function soles(f) {
 }
 
 /// What a move does: under: how deep the weapon goes into the floor and when. low: its height through the move. slide: how far each foot slides while it bears on the ground, at worst in one step.
-/// speed: how fast the far end of the weapon is. fast: the fastest near each of `hits`. path: how the game moves it, metres of this body.
-export function measured(f, name, path, hits = [], rate = 120) {
+/// speed: how fast the far end of the weapon is. fast: the fastest near each of `hits`. path: how the game moves it, metres of this body. after: feet count from this second on.
+export function measured(f, name, path, hits = [], rate = 120, after = 0) {
   const mv = f.moves.find(m => m.name == name), tool = f.parts.filter(isTool), feet = soles(f), n = Math.round(mv.seconds * rate), NEAR = 0.012;
   const o = { name, seconds: mv.seconds, under: 0, at: 0, low: [], slide: { l: 0, r: 0 }, slid: [], fast: [], tip: [] };
   const run = { l: 0, r: 0 }, was = { l: null, r: null }; let far = null;
@@ -101,7 +101,7 @@ export function measured(f, name, path, hits = [], rate = 120) {
     for (const s of ['l', 'r']) {
       const at = feet[s].flatMap(([p, w]) => [...spots(f, all, p, w)]), now = []; for (let k = 0; k < at.length; k += 3) now.push([at[k] + go[0], at[k + 1], at[k + 2] + go[2]]);
       const w = was[s]; let sum = 0, many = 0; if (w) for (let k = 0; k < now.length; k++) if (now[k][1] < NEAR && w[k][1] < NEAR) { sum += Math.hypot(now[k][0] - w[k][0], now[k][2] - w[k][2]); many++ }
-      if (many > 2) { run[s] += sum / many; o.slide[s] = Math.max(o.slide[s], run[s]); o.slid.push([s, t, sum / many * rate]) } else run[s] = 0;
+      if (many > 2 && t >= after) { run[s] += sum / many; o.slide[s] = Math.max(o.slide[s], run[s]); o.slid.push([s, t, sum / many * rate]) } else run[s] = 0;
       was[s] = now;
     }
   }
