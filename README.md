@@ -56,7 +56,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 | | |
 |---|---|
 | **Mac** | Apple silicon, M1 or newer, with macOS 15 or newer |
-| **Linux** | Ubuntu 24.04 or newer, or Debian 13, on an Intel or AMD processor from about 2015 on, or on ARM |
+| **Linux** | Ubuntu 24.04 or newer, or Debian 13, on ARM, or on Intel or AMD: Core from 2013 on (4th generation), or any Ryzen |
 | **Windows** | **Experimental.** Windows 11, or Windows 10 version 2004 or newer, with Ubuntu inside it through WSL 2. It doesn't run in Windows itself |
 | **Memory** | 8 GB for the quick first model, 16 GB for the finer passes. On Windows, WSL gets half of what the PC has unless you change that |
 | **Disk** | About 5 GB free |
@@ -124,8 +124,8 @@ With any other image maker, your agent gets the exact words for each drawing.
 | | Setup and a build | Drawings ordered by itself |
 |---|---|---|
 | Mac | Yes, with real characters | Yes |
-| Linux | Yes, @LINUX@ | Not yet |
-| Windows, in WSL | @WSL@ | Not yet |
+| Linux | Yes, from nothing on Ubuntu 26.04 and 24.04 and Debian 13, with a simple test drawing. On Ubuntu 24.04 also with a real character | Not yet |
+| Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing. Not yet on somebody's own Windows 10 or 11 PC | Not yet |
 
 Something doesn't work? [Tell us in an issue](https://github.com/Sstobo/bloodlathe/issues), with your system and the last lines it printed.
 
