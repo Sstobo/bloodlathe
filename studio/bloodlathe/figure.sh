@@ -6,6 +6,7 @@
 #   source/wear.json: a robe of real cloth and long hair, both live in the game (wear/main.blood says what stands in it). `wear` sews them on, tries them in every move (worn.txt) and keeps the figure without them as NAME-bare.glb.
 #   source/fit.json: what goes on last, hard and heavy: a glass globe with water in it round the head, things drawn by themselves on the back or in the hand (loose/fit.blood). `fit` shapes each from source/THING.png and its twin and keeps the figure without them as NAME-unfit.glb.
 #   "wings" in brief.json, "bat" or "feathers": it gets a pair of wings of its own size and the moves to fly with, after everything else (wings.sh).
+#   "four_arms" in brief.json, "on": a second pair of arms, two swords, a shield and a mace, in every move it has (fourarms.sh).
 #   character.json: who it is and how it moves (docs/movement.md). `move` writes a plain one if there is none, somebody at ease who stands and walks; make it his own from there.
 #   close/: the painted body drawn again in fine detail, from the photographs `sharp.sh NAME photo` takes. `close` lays it on, and the finished model gets a sheet of 4096 for it. Without them it is skipped, and cloth and metal stay blurred.
 # Writes into out/figure/NAME/: body.glb and report.txt, heavy.glb with the gear on, NAME.glb and NAME-full.glb, and seen.txt with what the check of its moves and falls saw. It ends with 2 if something there isn't good. Each step says how long it took: times.txt.
@@ -44,8 +45,8 @@ good=0
 [ -z "$quick" ] || { options="$options --quick"; for n in "$name" "$name-full"; do rm -f "$o/$n.glb" "$o/$n-bare.glb" "$o/$n-unfit.glb" "$o/$n-wingless.glb"; done; rm -f "$o/game.glb"
   # whatever goes wrong with the bones, the painted body is there to be seen
   trap 'c=$?; [ $c != 1 ] || [ -f "$o/$name.glb" ] || [ ! -f "$o/game.glb" ] || { cp "$o/game.glb" "$o/$name.glb"; echo "It stands there painted, but its bones did not come: the lines above say why"; exit 2; }' EXIT; }
-# wings come last: every step before them works on the body without
-unwing() { for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv "$o/$n-wingless.glb" "$o/$n.glb"; done; }
+# wings and a second pair of arms come last: every step before them works on the body without
+unwing() { for n in "$name" "$name-full"; do for w in wingless twoarmed; do [ ! -f "$o/$n-$w.glb" ] || mv "$o/$n-$w.glb" "$o/$n.glb"; done; done; }
 [ "${1:-}" = look ] || unwing
 # drawn again in fine detail? Then the sheet has to be large enough to hold it
 side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=10000 graphics=130'; }
@@ -216,5 +217,6 @@ esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studi
 # what it carries, looked at on the finished figure: gear-seen.png
 if [ -f "$o/$name.glb" ] && { [ -n "$gear" ] || [ -f "$me/source/fit.json" ]; }; then out/loose seen "$o/$name.glb" "$o/gear-seen.png" || good=2; fi
 if [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi
+if [ -f "$o/$name.glb" ] && grep -q '^ *"four_arms": *"' "$me/brief.json"; then studio/bloodlathe/fourarms.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi
 ls -la "$o/$name.glb" "$o/$name-full.glb" 2>/dev/null || true
 exit $good
