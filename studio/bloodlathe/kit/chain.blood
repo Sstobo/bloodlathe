@@ -137,9 +137,9 @@ pub fn Chain.built(c: Chain, read: (str) -> Option<model.Model>) -> model.Model 
     // under a plate the shin needs no end of its own that would stand up behind it
     let shin = if plate.top > knee { -a * 0.3 } else { a }
     let hard = [
-        leg.cut { q => (q.y - knee + a).min(-plate.holds(q)) }.slim()
-        leg.cut { q => (knee + shin - q.y).max(plate.holds(q)).min(q.y - ankle + b) }.slim()
-        leg.cut { q => ankle + b - q.y }.slim()
+        leg.cut((knee + ankle) * 0.5) { q => (q.y - knee + a).min(-plate.holds(q)) }.slim()
+        leg.cut((knee + ankle) * 0.5) { q => (knee + shin - q.y).max(plate.holds(q)).min(q.y - ankle + b) }.slim()
+        leg.cut((knee + ankle) * 0.5) { q => ankle + b - q.y }.slim()
     ]
     for i in 0..legs.len() { for k in 0u64..3 { skin.lies(hard[k], rig, legs[i] + k, from[k], c.leg * c.fat(i / 2) / leg.tall(), i % 2 == 1) } }
     m.parts.push(skin.part("legs", leg.material))
@@ -251,8 +251,8 @@ fn Piece.thin(p: Piece, y: f32) -> f32 {
     for i in 0..p.part.points.len() / model.POINT { let q = at_of(p.part, i, 0); if (q.y - y).abs() < p.tall() * 0.025 { lo = lo.min(q); hi = hi.max(q) } }
     if lo.x > hi.x { p.tall() * 0.04 } else { (hi.x - lo.x).min(hi.z - lo.z) * 0.5 }
 }
-/// What of it lies where `wanted` is above zero, cut off clean and closed with a lid.
-fn Piece.cut(p: Piece, wanted: (math.Vec3) -> f32) -> Piece {
+/// What of it lies where `wanted` is above zero, cut off clean and closed with a lid. ball: only lids above this height are round, a joint that hardly bends keeps flat ones inside.
+fn Piece.cut(p: Piece, ball: f32, wanted: (math.Vec3) -> f32) -> Piece {
     let out = Piece { part: p.part.clone(), low: p.low, high: p.high, material: p.material }
     out.part.order.clear()
     let much: Vec<f32> = [wanted(at_of(p.part, i, 0)) for i in 0..p.part.points.len() / model.POINT]
@@ -271,7 +271,7 @@ fn Piece.cut(p: Piece, wanted: (math.Vec3) -> f32) -> Piece {
         // round the triangle, the skin is left at the one and entered again at the other
         if new.len() == 2 { rim.push(if much[three[0].to_u64()] > 0.0 { (new[0], new[1]) } else { (new[1], new[0]) }) }
     }
-    out.lid(rim)
+    out.lid(rim, ball)
     out.part.count = out.part.order.len() / 4
     out
 }
@@ -286,8 +286,8 @@ fn Piece.between(mut p: Piece, a: u32, b: u32, t: f32) -> u32 {
     for k in 32..model.POINT { p.part.points.push(p.part.points[from + k]) }
     new
 }
-/// Closes each hole with a fan round its middle. rim: the edges of the holes, as the skin beside them runs.
-fn Piece.lid(mut p: Piece, rim: Vec<(u32, u32)>) {
+/// Closes each hole with a low dome. rim: the edges of the holes, as the skin beside them runs.
+fn Piece.lid(mut p: Piece, rim: Vec<(u32, u32)>, ball: f32) {
     let hole: Vec<u64> = [i for i in 0..rim.len()]
     let ends = [(at_of(p.part, a.to_u64(), 0), at_of(p.part, b.to_u64(), 0)) for (a, b) in rim]
     let near = p.tall() * 0.00001
@@ -296,22 +296,35 @@ fn Piece.lid(mut p: Piece, rim: Vec<(u32, u32)>) {
         let (from, to) = (hole[i], hole[j])
         for h in mut hole { if h == from { h = to } }
     } }
-    let (sum, many) = (Vec.filled(rim.len(), math.Vec3.ZERO), Vec.filled(rim.len(), 0.0f32))
+    let (sum, many, way) = (Vec.filled(rim.len(), math.Vec3.ZERO), Vec.filled(rim.len(), 0.0f32), Vec.filled(rim.len(), math.Vec3.ZERO))
     for i in 0..rim.len() { sum[hole[i]] = sum[hole[i]].add(ends[i].0).add(ends[i].1); many[hole[i]] += 2.0 }
     // a lid is one plain colour, that of its rim at the back, where a limb is in its own shade: no drawing shows what is inside
     let back: Vec<u64> = [i for i in 0..rim.len()]
-    for i in 0..rim.len() { if ends[i].0.z < ends[back[hole[i]]].0.z { back[hole[i]] = i } }
+    let far: Vec<f32> = Vec.filled(rim.len(), 1.0e9)
     for i in 0..rim.len() {
-        let like = rim[back[hole[i]]].0.to_u64()
-        let mid = sum[hole[i]].scale(1.0 / many[hole[i]])
+        let h = hole[i]
         let (a, b) = ends[i]
-        let up = a.sub(b).cross(mid.sub(b)).normalize_or_zero()
-        let first = (p.part.points.len() / model.POINT).to_u32()
-        for q in [b, a, mid] {
-            for v in [q.x, q.y, q.z, up.x, up.y, up.z] { p.part.points.push_u32_le(v.to_bits()) }
+        let mid = sum[h].scale(1.0 / many[h])
+        way[h] = way[h].add(a.sub(b).cross(mid.sub(b)))
+        far[h] = far[h].min(a.distance(mid))
+        if a.z < ends[back[h]].0.z { back[h] = i }
+    }
+    for i in 0..rim.len() {
+        let h = hole[i]
+        let like = rim[back[h]].0.to_u64()
+        let up = way[h].normalize_or_zero()
+        let mid = sum[h].scale(1.0 / many[h])
+        // round like the ball of a joint, two steps from the rim to its top
+        let rise = up.scale(if mid.y > ball { far[h] * 0.8 } else { 0.0 })
+        let (a, b) = ends[i]
+        let (c, d, top) = (a.lerp(mid, 0.3).add(rise.scale(0.71)), b.lerp(mid, 0.3).add(rise.scale(0.71)), mid.add(rise))
+        for q in [b, a, c, b, c, d, d, c, top] {
+            let face = q.sub(mid).add(up.scale(far[h] * 0.2)).normalize_or_zero()
+            for v in [q.x, q.y, q.z, face.x, face.y, face.z] { p.part.points.push_u32_le(v.to_bits()) }
             for k in 24..model.POINT { p.part.points.push(p.part.points[like * model.POINT + k]) }
         }
-        for k in 0u32..3 { p.part.order.push_u32_le(first + k) }
+        let first = (p.part.points.len() / model.POINT).to_u32() - 9
+        for k in 0u32..9 { p.part.order.push_u32_le(first + k) }
     }
 }
 /// Without the points no triangle uses.
