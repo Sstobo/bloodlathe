@@ -13,7 +13,7 @@
 
 <p align="center"><a href="film.mp4">▶ Watch the film</a> (1 minute, with sound)</p>
 
-You say what should be in your game, and your agent makes it. Bloodlathe is the part that makes its characters, creatures and props: shaped, painted, on bones and moving. All of it is written in Blood, so your agent can read every tool, change it and build new ones beside it.
+You say what should be in your game, and your agent makes it. Bloodlathe is the part that makes its characters, creatures and props: shaped, painted, on bones and moving. The tools are written in Blood, so your agent can read them, change them and build new ones beside them. Only the stage, the page that shows a finished model, comes ready-built, without its full source.
 
 ## Get started
 
@@ -184,6 +184,6 @@ The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
 ## Issues and licence
 
-Bugs and ideas are welcome as issues. This repository is generated from a larger one, so an accepted pull request is carried over by hand.
+Bugs and ideas are welcome as issues, and changes as pull requests. Bloodlathe is made here, in this repository.
 
 [MIT](LICENSE). What comes from others keeps its own licence: [THIRD-PARTY.md](THIRD-PARTY.md).
