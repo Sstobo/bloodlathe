@@ -35,6 +35,20 @@ test "arms, neck and trunk are found, and every arm gets its four sides" {
     assert half * 0.75 >= f.wide
     // the left arm lies in the pictures of the left arm
     assert all[4].windows[0].mid.x > 0.3 && all[5].windows[0].mid.x < -0.3
+    // nearer: chest, belt and knees leave no gap between neck and shins, and are twice as near
+    let near = closer_pages(f)
+    assert near.len() == 6
+    let (chest, belt, knees) = (near[0].windows[0], near[2].windows[0], near[4].windows[0])
+    assert chest.mid.y + chest.tall * 0.5 >= f.neck
+    assert chest.mid.y - chest.tall * 0.5 < belt.mid.y + belt.tall * 0.5 && belt.mid.y - belt.tall * 0.5 < knees.mid.y + knees.tall * 0.5
+    assert knees.mid.y - knees.tall * 0.5 < f.tall * 0.2 && knees.tall * 0.75 > f.wide
+    assert chest.tall < all[0].windows[0].tall * 0.62
+    // from above: both shoulders, but not what lies deeper
+    let above = near[5].windows[0]
+    assert above.tall * 0.75 >= f.armpit && above.low.y > 1.0 && above.high.y <= f.neck
+    // the front of the chest is seen, its side and the head are not
+    let seen = in_sight([v(0.0, 1.2, 0.12), v(0.2, 1.2, 0.0), v(0.0, 1.75, 0.1)], [v(0.0, 0.0, 1.0), v(1.0, 0.0, 0.0), v(0.0, 0.0, 1.0)], near)
+    assert seen[0] && !seen[1] && !seen[2]
     // a machine: everything on each of six pictures
     let whole = whole_pages(f)
     assert whole.len() == 6
@@ -50,6 +64,7 @@ test "a body without arms gets no pictures of arms" {
     let f = frame(at)
     assert f.armpit == 0.0 && f.wrist == 0.0
     assert pages(f).len() == 4
+    assert closer_pages(f).len() == 5
 }
 
 test "a long trunk on four legs lies whole in all four pictures" {
