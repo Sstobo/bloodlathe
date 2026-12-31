@@ -5,6 +5,7 @@ Workspace {
         "engine/physics/cloth",
         "engine/physics/air",
         "studio/motion/sinew",
+        "testing/duel/dress",
         "testing/limbs",
         "testing/limbs/heads",
         "testing/limbs/heads/try",
