@@ -80,7 +80,9 @@ close)
 light)
   # drawn without sockets, so no eyes of its own
   [ -z "$quick" ] || grep -q '^[1-9][0-9]* eyes; ' "$o/report.txt" || { eyes_full=; eyes_game=; eyes_on=; }
-  if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else cp "$o/body.glb" "$o/heavy.glb"; fi
+  if [ -n "$gear" ]; then out/loose on "$gear" "$o/body.glb" "$o/heavy.glb"; else
+    # half a gigabyte once it is drawn from nearer: on a Mac a clone takes no room
+    rm -f "$o/heavy.glb"; cp -c "$o/body.glb" "$o/heavy.glb" 2>/dev/null || cp "$o/body.glb" "$o/heavy.glb"; fi
   # the joints and the proportions are read from the body as it was before it got finer: the same shape, and minutes faster
   shape=$o/body.glb; [ ! -f "$o/body-drawn.glb" ] || shape=$o/body-drawn.glb
   out/weigh find "$shape" > "$o/joints.txt"
@@ -99,8 +101,8 @@ light)
   large=120000:4096; [ -z "$quick" ] || large=60000:512
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:$large $eyes_full $f & a=$!
-  # drawn from nearer it takes about 5 GB: one after the other
-  [ -z "$near" ] || { wait $a; a=; }
+  # drawn again in fine detail each takes about 5 GB: one after the other
+  [ $side != 4096 ] || { wait $a; a=; }
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/game.glb" $care body:cloth=body:$slim:$side $eyes_game $g & b=$!
   [ -z "$a" ] || wait $a; wait $b ;;

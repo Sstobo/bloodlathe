@@ -103,7 +103,7 @@ For a person who is seen from close by, such as the hero of a game, or somebody 
 
 It lays on what `sharpen` had drawn, photographs the chest, the upper back, the belt, the seat, the knees and the shoulders once more from twice as near, and has these six drawn again. Each drawing goes by its finished neighbours, so the seams meet. The shoulders are seen from above, where no other drawing looks. In the build, these places get twice as much of the texture as the rest.
 
-- Six more drawings, and two or three more minutes for the build. The file may grow to 12 MB.
+- Six more drawings, then a longer build: about 12 minutes on an M3 with 16 GB. Have 5 GB of disk free. The file may grow to 12 MB.
 - Everything said above about the outline and about making the drawings yourself holds here too.
 - Not for machines, animals or beasts yet.
 
