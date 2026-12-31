@@ -1,11 +1,11 @@
 /// close photo BODY.glb FOLDER [whole | beast]
-/// close closer BODY.glb FOLDER
+/// close closer BODY.glb FOLDER [anyway]
 /// close lay BODY.glb FOLDER OUT.glb [whole | beast] [press=0..1] [fine=1..2]
 /// close even BODY.glb OUT.glb [mid=0] [arms=METRES] [legs=METRES] [feet=METRES]
 ///
 /// photo: writes NAME-photo.png of the painted body that spin made: front, back, left, right, arm-left, arm-right. skill/scripts/close.mjs has them drawn again as NAME.png.
 /// lay: lays on whatever NAME.png is there and says how well each fits. One that doesn't fit is left out, and then it ends with 2. The skin gets twice as fine where it is laid, and folds and seams are pressed into it.
-/// closer: for a person, once those are there: lays them on and photographs the result from twice as near, as chest-photo.png and so on: chest, upper-back, belt, seat, knees, shoulders. `lay` lays those on last.
+/// closer: for a person, once those are there: lays them on and photographs the result from twice as near, as chest-photo.png and so on: chest, upper-back, belt, seat, knees, shoulders. `lay` lays those on last. If one of the first six doesn't fit it takes no photographs and ends with 2, unless told anyway: the close-ups would go by a blurred neighbour.
 /// whole: for a body whose head, hands and feet have no sheets of their own, such as a machine: front, back, left, right, above and arms, each with all of it. fine=2 splits the skin twice, for drawings with more than 4 dots to the centimetre.
 /// beast: for the trunk of a body on four legs: front, back, left and right. Its back gets the paint of its flanks later (kit dress).
 /// even: a machine's flat arms as deep as they are high, and both legs as deep as the profile says (even.blood).
@@ -67,18 +67,20 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
         let nearer = a.len() >= 3 && a[0] == "closer"
         let photo = a.len() >= 3 && a[0] == "photo"
         if !photo && !nearer && !(a.len() >= 4 && a[0] == "lay") {
-            std.sys.Stdio.eprintln("close photo BODY.glb FOLDER [whole | beast]   or   close closer BODY.glb FOLDER   or   close lay BODY.glb FOLDER OUT.glb [whole | beast] [press=0..1] [fine=1..2]")
+            std.sys.Stdio.eprintln("close photo BODY.glb FOLDER [whole | beast]   or   close closer BODY.glb FOLDER [anyway]   or   close lay BODY.glb FOLDER OUT.glb [whole | beast] [press=0..1] [fine=1..2]")
             return 1
         }
         let press: f32 = 1.0
         let whole = false
         let beast = false
+        let anyway = false
         let times: u64 = 1
         let words: u64 = if photo || nearer { 3 } else { 4 }
         for w in a[words..] {
             if w.starts_with("press=") { press = std.num.parse_f64(w.split("=")[1])?.to_f32() }
             if w == "whole" { whole = true }
             if w == "beast" { beast = true }
+            if w == "anyway" { anyway = true }
             if w == "fine=2" { times = 2 }
         }
         let m = model.read(std.sys.Fs.read(a[1])?)?
@@ -126,6 +128,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.
         // a person from nearer still. The skin once more as fine, but only where these look
         let near: Vec<spin.Page> = if beast || whole { [] } else { closer_pages(f) }
         if nearer {
+            if bad && !anyway { return 2 }
             for page in near { std.sys.Fs.write("${a[2]}/${page.name}-photo.png", image.png_encode(spin.photograph(skin, tint, page))?)? }
             return 0
         }
