@@ -49,6 +49,7 @@ fine() { node $scripts/close.mjs "studio/creatures/$1" --dry | sed -n 's/^== \([
 shown() {
   [ "$1" -eq 0 ] || { [ "$1" -eq 2 ] && [ "$3" -nt out/began ]; } || exit "$1"
   [ -f "$3" ] || exit "$1"; echo "Built: $3"; [ "$1" -eq 0 ] || echo "The checks made remarks, above. Show the user the model all the same"
+  [ "$(body "$2")" = prop ] || grep -aq '"skins"' "$3" || echo "It came out WITHOUT BONES, so it can't move: the lines above say why. Tell the user"
   node stage/show.mjs "$2" || true; exit 0
 }
 # an earlier build stays, to compare with and to go back to

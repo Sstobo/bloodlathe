@@ -12,7 +12,7 @@ pub struct Told { pub text: str }
 /// One stretch of an arm, seen from its end: the middle colour, and how thick it is.
 priv struct Ring { many: u64, warm: f32, cool: f32, thick: f32 }
 
-priv struct Skin { x: Vec<f32>, y: Vec<f32>, z: Vec<f32>, c: Vec<math.Vec3> }
+struct Skin { x: Vec<f32>, y: Vec<f32>, z: Vec<f32>, c: Vec<math.Vec3> }
 priv fn Skin.ring(s: Skin, from: f32, to: f32) -> Ring {
     let (warm, cool) = (Vec<f32>.new(), Vec<f32>.new())
     let (lo, hi) = (math.Vec2.new(1.0e9, 1.0e9), math.Vec2.new(-1.0e9, -1.0e9))
@@ -27,13 +27,18 @@ priv fn Skin.ring(s: Skin, from: f32, to: f32) -> Ring {
     Ring { many, warm: middle_of(move warm), cool: middle_of(move cool), thick: if many == 0 { 0.0 } else { (hi.x - lo.x + hi.y - lo.y) * 0.25 } }
 }
 
+/// How far up past the elbow the ready-made skin reaches all round, in forearms: the woman's to 0.156, the man's to 0.27.
+priv const REACH: f32 = 0.14
+
 /// Where a sleeve ends: the colour changes and the arm gets thinner at once. How sure that is, too.
-priv fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
+/// Only as far up as the ready-made arm reaches: a sleeve that ends higher leaves the elbow bare, and the arm would hang below it with a gap between.
+fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
     let long = wrist - elbow
     let wide = tall * 0.014
     let (best, much) = (0.0f32, 0.0f32)
     for i in 0u64..160 {
         let x = elbow - 0.5 * long + 1.4 * long * i.to_f32() / 160.0
+        if x < elbow - REACH * long { continue }
         let a = s.ring(x - wide, x - wide * 0.15)
         let b = s.ring(x + wide * 0.15, x + wide)
         if a.many < 6 || b.many < 6 { continue }
@@ -43,6 +48,12 @@ priv fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
         if step + thin > much { much = step + thin; best = x }
     }
     (best, much)
+}
+
+/// How far a stretch from a to b has to move to lie inside the one from low to high; one that is wider goes to the middle.
+fn into_place(a: f32, b: f32, low: f32, high: f32) -> f32 {
+    if b - a >= high - low { return (low + high - a - b) * 0.5 }
+    if a < low { low - a } else if b > high { high - b } else { 0.0 }
 }
 
 struct Owner { bones: [u64; 4], much: [f32; 4] }
@@ -177,6 +188,36 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
         let mid = their_low.x * sign + at * their_fore
         let their_thick = ready.ring(mid - 0.02, mid + 0.02).thick
         let girth = if their_thick > 0.0 && there_now > 0.0 { (there_now / their_thick * 1.03).max(size * 0.35).min(size * 2.0) } else { size }
+        // a drawn forearm sags or bends off the straight line: the ready-made one moves just as far as it takes to lie inside its end
+        let (own_lo, own_hi, new_lo, new_hi) = (math.Vec2.splat(1.0e9), math.Vec2.splat(-1.0e9), math.Vec2.splat(1.0e9), math.Vec2.splat(-1.0e9))
+        for i in 0..skin.x.len() {
+            if skin.x[i] < cut - 0.02 * tall || skin.x[i] > cut { continue }
+            let line = elbow.add(way.scale((skin.x[i] - e) / their_fore))
+            let d = math.Vec2.new(skin.y[i] - line.y, skin.z[i] - line.z)
+            own_lo = own_lo.min(d)
+            own_hi = own_hi.max(d)
+        }
+        for i in 0..n {
+            if std.f32.abs(ready.x[i] - mid) > 0.02 { continue }
+            let line = their_low.add(way.scale((ready.x[i] - their_low.x * sign) / their_fore))
+            let d = math.Vec2.new(ready.y[i] - line.y, ready.z[i] - line.z).scale(girth)
+            new_lo = new_lo.min(d)
+            new_hi = new_hi.max(d)
+        }
+        let aside = math.Vec3.ZERO
+        if own_lo.x < own_hi.x && new_lo.x < new_hi.x {
+            if sleeved {
+                // no thicker than the sleeve it comes out of
+                let room = ((own_hi.x - own_lo.x) / (new_hi.x - new_lo.x)).min((own_hi.y - own_lo.y) / (new_hi.y - new_lo.y).max(1.0e-6)) * 0.94
+                let less = room.max(0.6).min(1.0)
+                girth = girth * less
+                new_lo = new_lo.scale(less)
+                new_hi = new_hi.scale(less)
+            }
+            let most = 0.02 * tall
+            aside = math.Vec3.new(0.0, into_place(new_lo.x, new_hi.x, own_lo.x, own_hi.x).max(0.0 - most).min(most), into_place(new_lo.y, new_hi.y, own_lo.y, own_hi.y).max(0.0 - most).min(most))
+        }
+        wrist = wrist.add(aside)
         // a thick hand on a starved arm looks like a glove
         let broad = w.broad ?? (if sleeved { 1.0 } else { (girth / size).max(0.7).min(1.0) })
         for i in 0..arms.len() { if skin.x[i] > cut + 0.012 * tall { bare.push(skin.c[i]) } }
@@ -194,7 +235,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
                 for v in body.points[i * model.POINT..(i + 1) * model.POINT] { hem.push(v) }
                 if !over { continue }
                 let p = spot(body, i)
-                let mid = elbow.add(way.scale((cut - e) / their_fore))
+                let mid = elbow.add(way.scale((cut - e) / their_fore)).add(aside)
                 put(mut hem, base, cut * sign)
                 put(mut hem, base + 4, mid.y + (p.y - mid.y) * 0.85)
                 put(mut hem, base + 8, mid.z + (p.z - mid.z) * 0.85)
@@ -232,8 +273,8 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
             let axis = if t >= 1.0 { math.Vec3.new(q.x, 0.0, 0.0).scale(size) } else { way.scale((t - 1.0) * fore / their_fore) }
             let line = if t >= 1.0 { math.Vec3.new(q.x, 0.0, 0.0) } else { way.scale(t - 1.0) }
             let x = (wrist.x + axis.x) * sign
-            // what goes up the sleeve gets a little thinner there
-            if sleeved && x < cut { g = g * (1.0 - 0.12 * ((cut - x) / hidden).min(1.0)) }
+            // what goes up the sleeve gets thinner there: a sleeve bends where the arm goes straight
+            if sleeved && x < cut { g = g * (1.0 - 0.35 * ((cut - x) / hidden).min(1.0)) }
             let off = q.sub(line)
             let to = wrist.add(axis).add(math.Vec3.new(off.x * size, off.y * g, off.z * g))
             if to.x * sign < cut - hidden { kept.push(.None); continue }
@@ -267,7 +308,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
                 piece.count += 3
             }
         }
-        text.push("arm$side: hand ${tenth(long / tall * 100.0)} % of the height, forearm ${tenth(fore / tall * 100.0)} %, ${tenth(girth / size)} times a usual girth; begins ${if sleeved { "in the sleeve" } else { "on bare skin" }} ${tenth((cut - e) * 100.0)} cm past the elbow\n")
+        text.push("arm$side: hand ${tenth(long / tall * 100.0)} % of the height, forearm ${tenth(fore / tall * 100.0)} %, ${tenth(girth / size)} times a usual girth; begins ${if sleeved { "in the sleeve" } else { "on bare skin" }} ${tenth((cut - e) * 100.0)} cm past the elbow${if aside.length() > 0.001 { ", moved by ${tenth(aside.length() * 100.0)} cm to lie inside it" } else { "" }}\n")
     }
     faced(mut piece)
     measured(mut piece)

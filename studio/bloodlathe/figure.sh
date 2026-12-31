@@ -89,7 +89,12 @@ light)
 stand)
   # the free moves have a Walk_Loop only
   walk=Walk_Fwd_Loop; grep -q "\"$walk\"" $rig/moves.json || walk=Walk_Loop
-  moves="Idle_Loop Idle_Talking_Loop $walk"; [ ! -f "$me/moves.txt" ] || moves=$(cat "$me/moves.txt")
+  moves="Idle_Loop Idle_Talking_Loop $walk"
+  if [ -f "$me/moves.txt" ]; then
+    # a move that isn't in the library is left out: it must not cost the bones
+    wanted=; for m in $(cat "$me/moves.txt"); do if grep -q "\"$m\"" $rig/moves.json; then wanted="$wanted $m"; else echo "note: no move $m in $rig/moves.json, left out"; fi; done
+    case $wanted in "") ;; *Walk*) moves=$wanted ;; *) moves="$wanted $walk" ;; esac
+  fi
   # the slim model stands on the joints of the full one: its own hands are too coarse to find them by
   joints=used=$o/stood.json; [ ! -f "$me/joints.json" ] || joints="$joints joints=$me/joints.json"
   # a machine bends at its joints and nowhere else
