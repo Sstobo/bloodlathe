@@ -47,6 +47,20 @@ A game that moves an attack by its average speed, or not at all, still works. Bu
 
 How fast each recorded one goes stands in [`moves.json`](../library/parts/humanoid/moves.json) under `goes`, for the mannequin of 1.83 m. A smaller body has to go slower, by the length of its legs, or its feet slide.
 
+## From one move to another
+
+Fade plainly from a walk into a swing and the feet skate, by up to a metre. [`change.blood`](../studio/bloodlathe/loose/change.blood) does it better: the body keeps the speed it had and loses it softly, a foot that stands stays, and one that stands wrong for the new move steps over, one at a time. It works at any moment, also when a blow comes in the middle of a swing, and keeps the weapon off the floor.
+
+This can't be in the `.glb`, because nobody knows beforehand when a change comes. The game has to run it:
+
+```
+let c = Change.of(m)?                            // once for each figure
+c.to(m, Going { act: walk, path: way }, 0.0)     // begins a move, this many seconds into it
+c.step(m, seconds)                               // for each picture: then c.now is the pose and c.at where the body is
+```
+
+`act` is a move of the figure and `path` its [path](#bones); a walk gets one from [`moves.json`](../library/parts/humanoid/moves.json), from nothing to its `metres`. It is written in Blood, for the human skeleton, and takes about 0.06 ms for each 1/120 s on one processor core. No game has used it yet, only the tests and the films. A game in another language would have to compile it to WebAssembly, which nobody has tried, or fade as before.
+
 ## Robes and long hair
 
 These are saved as parts named `cloth-`, `lining-` and `hair-`, and are meant to be simulated while the game runs. The solver is in [`engine/physics/cloth`](../engine/physics/cloth), written in Blood, and compiles to WebAssembly. Other engines need their own cloth on these parts. `NAME-bare.glb` is the character without them.

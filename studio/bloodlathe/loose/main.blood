@@ -91,7 +91,7 @@ priv fn lay(g: Gear, beside: str, at: [math.Vec3], ups: [math.Vec3], tint: [math
 priv fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Wrong, model.Bad, moves.Bad, image.Error, std.sys.IoError, std.json.Bad, std.Malformed } {
     let a = std.os.args()
     let what = if a.is_empty() { "" } else { a[0].clone() }
-    if !(what == "on" && a.len() == 4 || what == "words" && a.len() == 3 || what == "tie" && a.len() == 6 || what == "again" && a.len() == 4 || what == "steps" && a.len() >= 4 || what == "heavy" && a.len() >= 5 || what == "make" && a.len() == 3 || what == "give" && a.len() >= 5 || what == "fit" && a.len() == 5 || what == "things" && a.len() == 2 || what == "seen" && a.len() == 3) { fail Wrong { why: "loose on GEAR.json BODY.glb OUT.glb | loose words GEAR.json full|game|stand | loose tie GEAR.json BEFORE.glb STOOD.glb LINES.json OUT.glb | loose make GEAR.json OUT.glb | loose give THING.glb FIGURE.glb OUT.glb hand|arms [MOVE ...] | loose again FIGURE.glb humanoid.moves OUT.glb | loose seen FIGURE.glb OUT.png" } }
+    if !(what == "on" && a.len() == 4 || what == "words" && a.len() == 3 || what == "tie" && a.len() == 6 || what == "again" && a.len() == 4 || what == "steps" && a.len() >= 4 || what == "heavy" && a.len() >= 5 || what == "change" && a.len() >= 6 || what == "make" && a.len() == 3 || what == "give" && a.len() >= 5 || what == "fit" && a.len() == 5 || what == "things" && a.len() == 2 || what == "seen" && a.len() == 3) { fail Wrong { why: "loose on GEAR.json BODY.glb OUT.glb | loose words GEAR.json full|game|stand | loose tie GEAR.json BEFORE.glb STOOD.glb LINES.json OUT.glb | loose make GEAR.json OUT.glb | loose give THING.glb FIGURE.glb OUT.glb hand|arms [MOVE ...] | loose again FIGURE.glb humanoid.moves OUT.glb | loose seen FIGURE.glb OUT.png" } }
     if what == "seen" {
         let (said, good, picture) = looked_at(model.read(std.sys.Fs.read(a[1])?)?)
         std.sys.Stdio.write_out(said)?
@@ -134,6 +134,14 @@ priv fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Wro
         let now = laden(mut m, much, a[5..], [beats(told, name) for name in a[5..]])?
         std.sys.Stdio.eprintln("what it holds weighs ${(own * 100.0).round()} of 100, swung as ${(much * 100.0).round()}")
         for i in 0..now.len() { if m.move_named(a[5 + i]) is .None { continue }; std.sys.Stdio.eprintln("${a[5 + i]}: blows at ${now[i]}") }
+        std.sys.Fs.write(a[3], m.write()?)?
+        return 0
+    }
+    if what == "change" {
+        let m = model.read(std.sys.Fs.read(a[1])?)?
+        let book = moves.library(std.sys.Fs.read(a[2])?, m)?
+        let old: Option<f32> = if a[4] == "steps" { .None } else { .Some(std.num.parse_f32(a[4])?) }
+        for scene in a[5..] { std.sys.Stdio.eprintln("$scene: ${bake(mut m, book, scene, old)?}") }
         std.sys.Fs.write(a[3], m.write()?)?
         return 0
     }

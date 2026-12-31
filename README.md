@@ -163,12 +163,7 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 Next, and it may change:
 
-- **Fights that fit the fighter.** Recorded swings were made for a plain mannequin with a short sword. The first part is in: whatever a character holds now stays above the floor, its handle goes round the body, and in a fight a foot stands or steps in place of sliding, and a heavy weapon is swung heavily. Next come smooth changes from one move to another.
-
-<p align="center"><a href="fight-preview.mp4"><img src="fight-preview.webp" width="560" alt="The same hammer blow twice, side by side. Left, as it was: the hammer sinks into the floor. Right, as it is now: it stays above the floor"></a></p>
-
-<p align="center"><sub>Left: before. Right: now. <a href="fight-preview.mp4">▶ Watch it</a> (8 seconds, no sound). Recorded move by <a href="https://quaternius.com">Quaternius</a>, CC0.</sub></p>
-
+- **Fights seen live.** The stage in your browser plays every move on the spot. It should follow the path of an attack and go smoothly from one move to the next, as a game can now.
 - **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
@@ -177,6 +172,9 @@ Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshl
 
 The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
+- **Fights that fit the fighter.** What a character holds stays above the floor and goes round the body, feet stand or step in place of sliding, and a heavy weapon is swung heavily. A game can go from one move to the next without skating. Build yours again. [What a game has to do](docs/in-your-game.md#bones)
+
+  <a href="fight-preview.mp4"><img src="fight-preview.webp" width="480" alt="The same hammer blow twice, side by side. Left, as it was: the hammer sinks into the floor. Right, as it is now: it stays above the floor"></a><br><sub>Left: before. Right: now. <a href="fight-preview.mp4">▶ Watch it</a> (8 seconds, no sound). Recorded move by <a href="https://quaternius.com">Quaternius</a>, CC0.</sub>
 - **A model to test with, in about a minute.** `./bloodlathe fast NAME "who it is"` needs no picture, only your words and one drawing. [More](AGENTS.md#only-to-test-with-fast)
 - **Linux and, as an experiment, Windows.** [What you need and how to set it up](#system-requirements-and-setup)
 - **Dinosaurs, sharks, fish and snakes,** each with moves of its own. [More](docs/creatures.md)
