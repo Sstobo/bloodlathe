@@ -62,7 +62,7 @@ pub fn given(mut m: model.Model, thing: model.Model, how: str, only: [str]) -> V
     } else { fail Wrong { why: "hold it how? hand or arms, not $how" } }
     lies = lies.mul(math.Mat4.from_scale(math.Vec3.splat(size)))
     if !only.is_empty() { m.moves.retain { v => only.any({ n => n == v.name }) } }
-    if how == "hand" { off_the_floor(mut m, outermost([(lies.mul(p.lies), p) for p in thing.parts]), on)? }
+    if how == "hand" { off_the_floor(mut m, outermost([(lies.mul(p.lies), p) for p in thing.parts]), sprinkled([(lies.mul(p.lies), p) for p in thing.parts]), on)? }
     carried(mut m, thing, on, lies)?
     let out: Vec<(str, f32, f32)> = []
     for v in 0..m.moves.len() {
@@ -115,6 +115,76 @@ fn outermost(thing: [(math.Mat4, view model.Part)]) -> Vec<math.Vec3> {
     [all[k] for k in picked]
 }
 
+/// Every so many spots of a thing, in the space of the hand: enough to tell how much of it is inside the body.
+fn sprinkled(thing: [(math.Mat4, view model.Part)]) -> Vec<math.Vec3> {
+    let all: Vec<math.Vec3> = []
+    for (way, p) in thing { for k in 0..p.points.len() / model.POINT { all.push(way.transform_point3(spot(p, k))) } }
+    let step = all.len() / 150 + 1
+    [all[i] for i in 0..all.len() if i % step == 0]
+}
+
+/// Sideways the wrist turns it out of the body, about the upright axis, so nothing gets higher or lower by it: WAYS steps to either side, each this many radians.
+const WAYS: u64 = 18
+const STEP: f32 = 0.05
+/// What it costs to have a metre of it in the body on average, and to change one's mind quickly. A radian of turn costs 1.
+const INSIDE: f32 = 60.0
+const HASTY: f32 = 150.0
+
+/// For each moment how far to turn it about the upright axis: the cheapest way through the whole move.
+priv fn sideways(m: model.Model, mut body: moves.Bulk, frame: moves.Frame, poses: Vec<Vec<model.Stand>>, some: [math.Vec3], on: u64, loops: bool) -> Vec<math.Vec3> {
+    let wide = 2 * WAYS + 1
+    let costs: Vec<f32> = []
+    let (at, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    let bad = false
+    for p in poses {
+        m.stand(p, mut at, mut skin)
+        body.stands(p)
+        let hand = at[on]
+        let wrist = hand.transform_point3(math.Vec3.ZERO)
+        let arms: Vec<math.Vec3> = [hand.transform_point3(q).sub(wrist) for q in some]
+        let sinks = 0.0f32
+        for r in arms { sinks += body.sinks(wrist.add(r)) }
+        if sinks / arms.len().to_f32() > 0.002 { bad = true }
+        let (own, now) = (faces(m, p, on), p.clone())
+        for k in 0..wide {
+            let a = (k.to_f32() - WAYS.to_f32()) * STEP
+            let q = math.Quat.from_axis_angle(math.Vec3.Y, a)
+            let sum = 0.0f32
+            // what isn't inside anywhere needn't be looked at in every direction, but only the moves know that
+            for r in arms { sum += body.sinks(wrist.add(q.mul_vec3(r))) }
+            face(m, mut now, on, q.mul(own))
+            let far = 0.0f32
+            for b in frame.beyond(now) { if b.name.contains("wrist") { far = far.max(b.degrees) } }
+            costs.push(sum / arms.len().to_f32() * INSIDE + a * a + far * 0.2)
+        }
+    }
+    let still: Vec<math.Vec3> = [math.Vec3.ZERO for _ in poses]
+    if !bad { return still }
+    let from: Vec<u64> = []
+    let sum: Vec<f32> = [costs[k] for k in 0..wide]
+    for i in 1..poses.len() {
+        let next: Vec<f32> = []
+        for k in 0..wide {
+            let (best, who) = (1.0e18f32, 0u64)
+            for j in 0..wide { let d = (k.to_f32() - j.to_f32()) * STEP; let c = sum[j] + d * d * HASTY; if c < best { best = c; who = j } }
+            next.push(best + costs[i * wide + k])
+            from.push(who)
+        }
+        sum = next
+    }
+    let k = 0u64
+    for j in 1..wide { if sum[j] < sum[k] { k = j } }
+    let ways = still.clone()
+    for back in 0..poses.len() {
+        let i = poses.len() - 1 - back
+        ways[i] = math.Vec3.new((k.to_f32() - WAYS.to_f32()) * STEP, 0.0, 0.0)
+        if i > 0 { k = from[(i - 1) * wide + k] }
+    }
+    // the steps of the search made smooth, and a loop closed
+    if loops { ways[poses.len() - 1] = ways[0] }
+    mean(mean(ways, 8, loops), 8, loops)
+}
+
 /// How a bone is turned, seen from outside.
 priv fn faces(m: model.Model, now: Vec<model.Stand>, bone: u64) -> math.Quat {
     let q = now[bone].turn
@@ -147,7 +217,8 @@ priv fn lifted(m: model.Model, arm: [u64; 3], at: Vec<math.Mat4>, mut now: Vec<m
 }
 
 /// shape: the spots of what it holds that can touch the floor, in the space of the hand `on`.
-fn off_the_floor(mut m: model.Model, shape: [math.Vec3], on: u64) fails { Wrong, moves.Bad } {
+/// some: spots all over it, to keep it out of the body as well.
+fn off_the_floor(mut m: model.Model, shape: [math.Vec3], some: [math.Vec3], on: u64) fails { Wrong, moves.Bad } {
     if shape.is_empty() { return }
     let side = if m.bones[on].name.ends_with("_l") { "l" } else { "r" }
     let arm = [there(m, "upperarm_$side")?, there(m, "lowerarm_$side")?, on]
@@ -156,6 +227,7 @@ fn off_the_floor(mut m: model.Model, shape: [math.Vec3], on: u64) fails { Wrong,
     let now = at_rest(m)
     let at: Vec<math.Mat4> = []
     let skin: Vec<math.Mat4> = []
+    let solid: Vec<moves.Bulk> = try { [moves.Bulk.of(m)?] } catch { moves.Bad { .. } => [] }
     for v in 0..m.moves.len() {
         let many = (m.moves[v].seconds * LOOKS).ceil().to_u64() + 1
         let loops = m.moves[v].loops
@@ -170,69 +242,83 @@ fn off_the_floor(mut m: model.Model, shape: [math.Vec3], on: u64) fails { Wrong,
             times.push(t)
             was.push(now.clone())
         }
-        if !dips { continue }
         let all = was.clone()
-        // how far the wrist has tilted already, all rounds together
-        let spent: Vec<f32> = Vec.filled(many, 0.0)
-        // what is still missing after a round is added in the next, ever closer to its moment
-        for near in [16i64, 12, 9, 6, 4, 3] {
-            let (tilts, lifts, leans): (Vec<math.Vec3>, Vec<math.Vec3>, Vec<math.Vec3>) = ([], [], [])
-            for i in 0..many {
-                m.stand(all[i], mut at, mut skin)
-                let hand = at[on]
-                let low = lowest(shape, hand)
-                let lack = CLEAR - low.y
-                let (tilt, lift, lean) = (math.Vec3.ZERO, 0.0f32, math.Vec3.ZERO)
-                if lack > 0.0 {
-                    let r = low.sub(hand.transform_point3(math.Vec3.ZERO))
-                    let g = low.sub(at[bones[0]].transform_point3(math.Vec3.ZERO))
-                    let (wrist, back) = (std.f32.hypot(r.x, r.z), std.f32.hypot(g.x, g.z))
-                    let (a, b, c) = (EASY.0 * EASY.0, EASY.1 * EASY.1, EASY.2 * EASY.2)
-                    let much = (lack * wrist * a / (a * wrist * wrist + b + c * back * back)).min((TILTS - spent[i]).max(0.0))
-                    let left = lack - much * wrist
-                    lift = left * b / (b + c * back * back)
-                    tilt = back_from(hand).transform_vector3(r.cross(math.Vec3.Y)).normalize_or_zero().scale(much)
-                    lean = g.cross(math.Vec3.Y).normalize_or_zero().scale(left * c * back / (b + c * back * back))
+        if dips {
+            // how far the wrist has tilted already, all rounds together
+            let spent: Vec<f32> = Vec.filled(many, 0.0)
+            // what is still missing after a round is added in the next, ever closer to its moment
+            for near in [16i64, 12, 9, 6, 4, 3] {
+                let (tilts, lifts, leans): (Vec<math.Vec3>, Vec<math.Vec3>, Vec<math.Vec3>) = ([], [], [])
+                for i in 0..many {
+                    m.stand(all[i], mut at, mut skin)
+                    let hand = at[on]
+                    let low = lowest(shape, hand)
+                    let lack = CLEAR - low.y
+                    let (tilt, lift, lean) = (math.Vec3.ZERO, 0.0f32, math.Vec3.ZERO)
+                    if lack > 0.0 {
+                        let r = low.sub(hand.transform_point3(math.Vec3.ZERO))
+                        let g = low.sub(at[bones[0]].transform_point3(math.Vec3.ZERO))
+                        let (wrist, back) = (std.f32.hypot(r.x, r.z), std.f32.hypot(g.x, g.z))
+                        let (a, b, c) = (EASY.0 * EASY.0, EASY.1 * EASY.1, EASY.2 * EASY.2)
+                        let much = (lack * wrist * a / (a * wrist * wrist + b + c * back * back)).min((TILTS - spent[i]).max(0.0))
+                        let left = lack - much * wrist
+                        lift = left * b / (b + c * back * back)
+                        tilt = back_from(hand).transform_vector3(r.cross(math.Vec3.Y)).normalize_or_zero().scale(much)
+                        lean = g.cross(math.Vec3.Y).normalize_or_zero().scale(left * c * back / (b + c * back * back))
+                    }
+                    tilts.push(tilt)
+                    lifts.push(math.Vec3.new(lift, 0.0, 0.0))
+                    leans.push(lean)
                 }
-                tilts.push(tilt)
-                lifts.push(math.Vec3.new(lift, 0.0, 0.0))
-                leans.push(lean)
-            }
-            if !(tilts.any { x => x.length() > 0.0005 }) && !(lifts.any { x => x.x > 0.0005 }) { break }
-            // it begins a little before it has to and ends a little after, without a jerk. A back is slower than a hand
-            let (tilt, lift, lean) = (eased(tilts, near, loops), eased(lifts, near, loops), eased(leans, near * 2, loops))
-            for i in 0..many {
-                now = all[i].clone()
-                for k in 0u64..3 { face(m, mut now, bones[k], math.Quat.from_axis_angle(lean[i].normalize_or_zero(), lean[i].length() * (k + 1).to_f32() / 3.0).mul(faces(m, all[i], bones[k]))) }
-                m.stand(now, mut at, mut skin)
-                if lift[i].x > 0.0 { lifted(m, arm, at, mut now, lift[i].x); frame.ease(mut now) }
-                let much = tilt[i].length().min((TILTS - spent[i]).max(0.0))
-                spent[i] += much
-                now[on].turn = now[on].turn.mul(math.Quat.from_axis_angle(tilt[i].normalize_or_zero(), much)).normalize_or_identity()
-                all[i] = now.clone()
-            }
-        }
-        // the rounds together did too much, and a blow that should land on the floor hung over it: of all that only as much as each moment needs
-        let share: Vec<math.Vec3> = []
-        for i in 0..many {
-            let (no, yes) = (0.0f32, 1.0f32)
-            m.stand(was[i], mut at, mut skin)
-            if lowest(shape, at[on]).y >= CLEAR { yes = 0.0 } else {
-                for _ in 0u64..7 {
-                    let mid = (no + yes) * 0.5
-                    now = was[i].clone()
-                    for b in bones { now[b].turn = was[i][b].turn.slerp(all[i][b].turn, mid) }
+                if !(tilts.any { x => x.length() > 0.0005 }) && !(lifts.any { x => x.x > 0.0005 }) { break }
+                // it begins a little before it has to and ends a little after, without a jerk. A back is slower than a hand
+                let (tilt, lift, lean) = (eased(tilts, near, loops), eased(lifts, near, loops), eased(leans, near * 2, loops))
+                for i in 0..many {
+                    now = all[i].clone()
+                    for k in 0u64..3 { face(m, mut now, bones[k], math.Quat.from_axis_angle(lean[i].normalize_or_zero(), lean[i].length() * (k + 1).to_f32() / 3.0).mul(faces(m, all[i], bones[k]))) }
                     m.stand(now, mut at, mut skin)
-                    if lowest(shape, at[on]).y >= CLEAR { yes = mid } else { no = mid }
+                    if lift[i].x > 0.0 { lifted(m, arm, at, mut now, lift[i].x); frame.ease(mut now) }
+                    let much = tilt[i].length().min((TILTS - spent[i]).max(0.0))
+                    spent[i] += much
+                    now[on].turn = now[on].turn.mul(math.Quat.from_axis_angle(tilt[i].normalize_or_zero(), much)).normalize_or_identity()
+                    all[i] = now.clone()
                 }
             }
-            share.push(math.Vec3.new(yes, 0.0, 0.0))
+            // the rounds together did too much, and a blow that should land on the floor hung over it: of all that only as much as each moment needs
+            let share: Vec<math.Vec3> = []
+            for i in 0..many {
+                let (no, yes) = (0.0f32, 1.0f32)
+                m.stand(was[i], mut at, mut skin)
+                if lowest(shape, at[on]).y >= CLEAR { yes = 0.0 } else {
+                    for _ in 0u64..7 {
+                        let mid = (no + yes) * 0.5
+                        now = was[i].clone()
+                        for b in bones { now[b].turn = was[i][b].turn.slerp(all[i][b].turn, mid) }
+                        m.stand(now, mut at, mut skin)
+                        if lowest(shape, at[on]).y >= CLEAR { yes = mid } else { no = mid }
+                    }
+                }
+                share.push(math.Vec3.new(yes, 0.0, 0.0))
+            }
+            let much = eased(share, WAITS, loops)
+            for i in 0..many { for b in bones { all[i][b].turn = was[i][b].turn.slerp(all[i][b].turn, much[i].x) } }
         }
-        let much = eased(share, WAITS, loops)
+        let turned = false
+        for body in mut solid {
+            let ways = sideways(m, mut body, frame, all, some, on, loops)
+            for i in 0..many {
+                if ways[i].x.abs() < 0.0001 { continue }
+                turned = true
+                let q = math.Quat.from_axis_angle(math.Vec3.Y, ways[i].x).mul(faces(m, all[i], on))
+                face(m, mut all[i], on, q)
+            }
+        }
+        if !dips && !turned { continue }
         for b in bones {
+            if !dips && b != on { continue }
             for t in mut m.moves[v].tracks { if t.bone == b { t.turns = [] } }
             m.moves[v].tracks.retain { t => t.bone != b || !t.places.is_empty() }
-            m.moves[v].tracks.push(model.Track { bone: b, turns: [was[i][b].turn.slerp(all[i][b].turn, much[i].x) for i in 0..many], places: [], times: times.clone() })
+            m.moves[v].tracks.push(model.Track { bone: b, turns: [all[i][b].turn for i in 0..many], places: [], times: times.clone() })
         }
     }
 }
@@ -245,10 +331,13 @@ priv fn lowest(shape: [math.Vec3], hand: math.Mat4) -> math.Vec3 {
 /// The largest that is needed near each moment, and that made smooth.
 priv fn eased(needs: [math.Vec3], near: i64, loops: bool) -> Vec<math.Vec3> {
     let wide: Vec<math.Vec3> = [reach(needs, i.to_i64(), near, loops) for i in 0..needs.len()]
+    mean(wide, near, loops)
+}
+priv fn mean(of: [math.Vec3], near: i64, loops: bool) -> Vec<math.Vec3> {
     let out: Vec<math.Vec3> = []
-    for i in 0..needs.len() {
+    for i in 0..of.len() {
         let sum = math.Vec3.ZERO
-        for d in -near..near + 1 { sum = sum.add(wide[beside(i.to_i64() + d, needs.len(), loops)]) }
+        for d in -near..near + 1 { sum = sum.add(of[beside(i.to_i64() + d, of.len(), loops)]) }
         out.push(sum.scale(1.0 / (2 * near + 1).to_f32()))
     }
     out
@@ -266,7 +355,7 @@ pub fn again(mut m: model.Model, book: moves.Library) -> u64 fails { Wrong, move
             m.moves[v].tracks.push(t.clone())
         }
     }
-    off_the_floor(mut m, shape, on)?
+    off_the_floor(mut m, shape, sprinkled([(p.lies, p) for p in m.parts if !p.bends && p.on == .Some(on)]), on)?
     shape.len()
 }
 /// The moment beside this one: a loop goes on at its other end, anything else stops there.

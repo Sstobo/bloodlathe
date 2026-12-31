@@ -110,6 +110,11 @@ pub fn Bulk.keep_out(mut k: Bulk, m: model.Model, v: model.Move) -> (model.Move,
     (move out, Aside { was, deep, turned: most })
 }
 
+/// Puts what is solid where a pose has it. Then ask `sinks`.
+pub fn Bulk.stands(mut k: Bulk, now: Vec<model.Stand>) { k.b.lay(k.f, now, mut k.skin) }
+/// How deep a spot lies in trunk, head or thighs, in metres; 0 outside.
+pub fn Bulk.sinks(k: Bulk, at: math.Vec3) -> f32 { k.b.sinks(at) }
+
 priv fn looks(v: model.Move) -> u64 { (v.seconds * LOOKS).round().max(1.0).to_u64() }
 priv fn swung(v: math.Vec3) -> math.Quat {
     let a = v.length()

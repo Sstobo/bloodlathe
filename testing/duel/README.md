@@ -21,6 +21,6 @@ testing/duel/duel.sh BODIES show
 |---|---|---|
 | Weapons that know the floor: `off_the_floor` in [`hand.blood`](../../studio/bloodlathe/loose/hand.blood) | No weapon more than 1 cm under, 120 times a second. No joint past its limit. Each blow within 1/30 s of before | Was 24.9 cm, now 0. No joint farther past its limit than in the recording. Blows on time to 1/120 s |
 
-Still open: in the last pose of `Sword_Heavy_Combo` the end of Ostrak's handle now goes through his belly, where on `main` it went into his knee. Over the whole move as much of the maul is inside him as before, 6.5 % against 6.7 %. Nothing keeps a weapon out of the body yet.
+The hand also turns the weapon about the upright, so that the handle goes round the body and not through it. Over `Sword_Heavy_Combo` the part of Ostrak's maul that is inside him is 3.8 %, where `main` has 7.1 %; at the worst moment 12 %, where it was 24 %. It isn't zero: a weapon can still brush the body.
 
 A finished figure gets it without a new build: `loose again FIGURE.glb library/parts/humanoid/humanoid.moves OUT.glb`.
