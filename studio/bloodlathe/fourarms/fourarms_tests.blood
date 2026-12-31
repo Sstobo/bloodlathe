@@ -31,7 +31,7 @@ test "every point of the new arms hangs on them alone, and their shoulders are c
         let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
         let seen = 0u64
         for p in m.parts {
-            if !p.name.contains("_low_") || !p.bends { continue }
+            if !p.name.contains("_low_") || p.name.starts_with("socket") || !p.bends { continue }
             seen += 1
             for i in 0..p.points.len() / model.POINT {
                 let (sum, k) = (0u64, i * model.POINT)
@@ -40,6 +40,30 @@ test "every point of the new arms hangs on them alone, and their shoulders are c
             }
         }
         assert(seen >= 2)
+    }
+}
+test "a plate on the ribs covers each joint, and hangs on the spine alone" {
+    provide { std.sys.Host } {
+        let m = man("Walk_Loop", true)?
+        let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
+        let at = stands(m, resting(m))
+        for s in ["l", "r"] {
+            let joint = at[there(m, "upperarm_low_$s")?].at
+            let part = m.parts.find_index({ p => p.name == "socket_low_${s}_plate" }) ?? fail model.Bad { why: "no plate" }
+            let p: view model.Part = m.parts[part]
+            let least = 9.0f32
+            for i in 0..p.points.len() / model.POINT {
+                least = least.min(load3(p, i, 0).distance(joint))
+                let (sum, k) = (0u64, i * model.POINT)
+                for h in 0u64..4 {
+                    sum += p.points[k + 36 + h].to_u64()
+                    if p.points[k + 36 + h] > 0 { assert(m.bones[p.points[k + 32 + h].to_u64()].name.starts_with("spine")) }
+                }
+                assert(sum == 255)
+            }
+            // no thinner than the arm that turns in it
+            assert(least > thick(m, at, there(m, "upperarm_$s")?, there(m, "lowerarm_$s")?) * 0.99)
+        }
     }
 }
 test "a shoulder is round behind its joint and pulls a torn edge shut" {

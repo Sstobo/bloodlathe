@@ -62,7 +62,7 @@ fn dab(kind: Kind, colour: math.Vec3, x: f32, y: f32) -> Dab {
             let worn = cloud(x, y, 9, 13)
             let (chip, rim) = (soft(0.735, 0.75, worn), soft(0.70, 0.735, worn) * (1.0 - soft(0.735, 0.75, worn)))
             let c = colour.scale(0.88 + 0.16 * blotch + 0.05 * (grain - 0.5)).lerp(v(0.10, 0.075, 0.05), 0.75 * fine).lerp(v(0.20, 0.13, 0.08), 0.5 * rim)
-            Dab { c: c.lerp(v(0.32, 0.33, 0.35), chip), high: 1.0 - 1.1 * fine - 1.6 * chip, rough: 0.27 + 0.14 * blotch + 0.35 * fine + 0.18 * chip, metal: chip }
+            Dab { c: c.lerp(v(0.32, 0.33, 0.35), chip), high: 1.0 - 1.1 * fine - 1.6 * chip, rough: 0.40 + 0.16 * blotch + 0.25 * fine + 0.18 * chip, metal: chip }
         },
         .Copper => {
             let dent = cloud(x, y, 13, 21)

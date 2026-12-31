@@ -186,6 +186,7 @@ For a person or a monster on two legs, finished and with empty hands. A `fast` o
 It takes seconds and no drawing. The word goes into `brief.json` as `"four_arms": "on"`, so every later build keeps them. The body with two arms stays beside it as `NAME-twoarmed.glb`.
 
 - **Draw the figure with two arms.** The second pair is the first once more, sleeves and hands and all, lower on the ribs. Nobody draws it.
+- **A plate joins each lower arm to the ribs.** It is made to the shape of the body, swells into a dome over the joint and bends with the spine, so the arm's inner end never shows. `enamel=` and `trim=` colour it too.
 - **All four hands are armed:** a sword in each upper one, a round shield lower left, a mace lower right. `enamel=` colours the shield, `trim=` the metal on it and on the hilts.
 - **To fight, build it with `moves=sword`.** `Sword_Idle`, `Sword_Attack`, `Sword_Block` and `Sword_Heavy_Combo` keep their names, lengths and footwork. The recorded sword arm leads, and the other three strike when the turning body carries them forward. In every other move it carries its weapons.
 - **Weapons stay out of everything.** They and the arms give way to the body, to each other and to the floor, spread over the moments before and after. On a slim knight nothing met anything in any move. A bulky body has less room, and then a shield may graze a belt or a weapon a leg: `fourarms.txt` says where and how deep.
