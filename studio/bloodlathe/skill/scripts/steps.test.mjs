@@ -16,3 +16,5 @@ test('an end without a model, and one nobody told', async t => {
   const [, s] = at(t); s.begin(process.pid); s.end(1); assert.match(s.news(), /without a model, with code 1/)
   s.begin(spawnSync('true').pid); assert.match(await s.watch(5, 0), /stopped without a word/) })
 test('run alone, a script writes no list', async t => { const [, s] = at(t); s.say('x'); s.end(0); assert.match(await s.watch(1, 0), /Nothing is being made/) })
+test('a step that only begins is no news', t => { const [, s] = at(t); s.begin(process.pid); s.at('light'); assert.equal(s.news(), null); s.say('light: done'); assert.match(s.news(), /^light: done/) })
+test('whoever watches hears why there is no model', t => { const [, s] = at(t); s.begin(process.pid); s.end(1, '', 'RESULT: no model. It stopped at dress'); assert.match(s.news(), /without a model, with code 1.*\nRESULT: no model/) })

@@ -19,7 +19,7 @@ good=0
 # wings come last: every step before them works on the body without
 [ "${1:-}" = look ] || [ ! -f "$o/$name-wingless.glb" ] || mv "$o/$name-wingless.glb" "$o/$name.glb"
 side=2048 press= heavy='kilobytes=8000 graphics=75'; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=14000 graphics=170'; }
-for step in ${*:-spin close dress light join check}; do from=$(date +%s); case $step in
+for step in ${*:-spin close dress light join check}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for n in trunk head; do for f in body body-paint; do cp "$me/source/$n.png" "$o/$n/$f.png"; done; rm -f "$o/$n/body-normal.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/$n/body-normal.png"; done
   [ ! -f "$me/source/eyes.json" ] || cp "$me/source/eyes.json" "$o/head/"

@@ -52,6 +52,7 @@ flowchart TB
 - **Hands and bare feet come ready-made.** They are the hardest part to draw the same way twice. They take on the character's own size and skin colour, and scales or claws if it has any.
 - **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth.
 - **Checks make remarks.** They say what doesn't fit and go on, for a model with a fault is worth more than none. Only the pieces have to pass: without them the model is still there, but the build says it isn't finished and ends with 3.
+- **The code says whether there is a model, the result says whether it is a good one.** A build with a fault still ends with 0. What its checks found is gathered in `result.json` beside the model, and `./bloodlathe result NAME` ends with 0 only if that is nothing. Every step prints `STEP ...` when it begins, and that is how a fault finds its step.
 - **The pieces are cut, not drawn.** They come from the finished model and its skeleton, so they fit every body and need no list for each kind.
 
 ## Where the code is
@@ -59,7 +60,7 @@ flowchart TB
 | Folder | What it is |
 |---|---|
 | `studio/bloodlathe/figure.sh` | The build, step by step |
-| `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done |
+| `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done, and `result.mjs`, which says what came of it |
 | `studio/bloodlathe/spin/` | Drawings to body, paint and eyes |
 | `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools, and feet that stand still in a fight |
 | `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |
