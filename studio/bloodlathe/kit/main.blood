@@ -136,16 +136,17 @@ priv fn walked(m: model.Model, k: u64) -> (f32, f32) {
         for i in 0..feet.len() { seen[i].push(at[feet[i]].transform_point3(math.Vec3.ZERO)) }
     }
     // each by its own height: the ankles of a long body stand higher in front than behind
-    let lows = [s.fold(9.0f32) { low, p => low.min(p.y) } for s in seen]
+    let lows = [s.fold(std.f32.INFINITY) { low, p => low.min(p.y) } for s in seen]
     let (sum, many) = (0.0f32, 0.0f32)
     for i in 0..seen.len() { let s: view Vec<math.Vec3> = seen[i]; for f in 1..s.len() { if s[f].y.max(s[f - 1].y) < lows[i] + 0.012 { sum += (s[f - 1].z - s[f].z) / step; many += 1.0 } } }
     let goes = sum / many.max(1.0)
     let worst = 0.0f32
     for i in 0..seen.len() {
         let s: view Vec<math.Vec3> = seen[i]
-        let (lo, hi) = (9.0f32, -9.0f32)
+        // a long body has feet twenty metres behind its head: no number is far enough off to begin with
+        let (lo, hi) = (std.f32.INFINITY, -std.f32.INFINITY)
         for f in 0..s.len() {
-            if s[f].y > lows[i] + 0.012 { lo = 9.0; hi = -9.0; continue }
+            if s[f].y > lows[i] + 0.012 { lo = std.f32.INFINITY; hi = -std.f32.INFINITY; continue }
             let z = s[f].z + goes * step * f.to_f32()
             lo = lo.min(z)
             hi = hi.max(z)
@@ -170,7 +171,7 @@ priv fn check(file: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std
     for f in faults { good = false; std.sys.Stdio.write_out("$f   NOT GOOD\n")? }
     for k in 0..m.moves.len() {
         let (now, at, skin): (Vec<model.Stand>, Vec<math.Mat4>, Vec<math.Mat4>) = ([], [], [])
-        let low = 9.0f32
+        let low = std.f32.INFINITY
         let gap = 0.0f32
         let first: Vec<math.Vec3> = []
         let (goes, slides) = walked(m, k)
@@ -184,12 +185,12 @@ priv fn check(file: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std
             m.stand(now, mut at, mut skin)
             let n = 0u64
             for p in m.parts {
-                for i in 0..p.points.len() / model.POINT / 3 {
-                    let v = at_of(p, i * 3, 0)
+                for i in 0..p.points.len() / model.POINT {
+                    let v = at_of(p, i, 0)
                     let sum = math.Vec3.ZERO
                     for j in 0u64..4 {
-                        let w = p.points[i * 3 * model.POINT + 36 + j].to_f32() / 255.0
-                        if w > 0.0 { sum = sum.add(skin[p.points[i * 3 * model.POINT + 32 + j].to_u64()].transform_point3(v).scale(w)) }
+                        let w = p.points[i * model.POINT + 36 + j].to_f32() / 255.0
+                        if w > 0.0 { sum = sum.add(skin[p.points[i * model.POINT + 32 + j].to_u64()].transform_point3(v).scale(w)) }
                     }
                     low = low.min(sum.y)
                     if f == 0 { first.push(sum) } else if f == frames { gap = gap.max(sum.distance(first[n])) }
@@ -200,7 +201,7 @@ priv fn check(file: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std
         let stays = slides < 0.02
         let closed = !m.moves[k].loops || gap < 0.01
         if low < -0.03 || !closed || !stays { good = false }
-        std.sys.Stdio.write_out("${m.moves[k].name}: lowest skin ${mm(low)} mm${if m.moves[k].loops { ", loop closes within ${mm(gap)} mm" } else { "" }}${if goes > 0.05 { ", covers ${mm(goes)} mm a second, feet slide ${mm(slides)} mm" } else { "" }}${if low < -0.03 || !closed || !stays { "   NOT GOOD" } else { "" }}\n")?
+        std.sys.Stdio.write_out("${m.moves[k].name}: lowest skin ${mm(low)} mm${if m.moves[k].loops { ", loop closes within ${mm(gap)} mm" } else { "" }}${if goes > 0.05 { ", covers ${mm(goes)} mm a second, feet slide ${mm(slides)} mm" } else if !stays { ", feet slide ${mm(slides)} mm" } else { "" }}${if low < -0.03 || !closed || !stays { "   NOT GOOD" } else { "" }}\n")?
     }
     good
 }

@@ -6,6 +6,8 @@ Newest first.
 
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
 - **Blue and violet hydras and snakes build.** The questions ask for an orange backdrop for them, but necks, tails, fins and mouths were only read on blue, so the build stopped. Orange and green work now as blue does. Your drawings are fine: build again
+- **Stings and claws stay out of the floor.** A crab or scorpion that reared up to strike pushed its tail into the ground, and its pincers when it lunged. Both are held clear now. Build yours again, no new drawing needed
+- **Long centipedes no longer fail a check they pass.** With more than about 12 segments, the check said the feet slide by metres. They slide by about a centimetre: the check was wrong, not the walk
 
 **31 December 2026**
 
