@@ -24,7 +24,7 @@ clang_ok() {
 }
 if [ "$(uname -s)" = Linux ] && ! clang_ok; then
   as_root=""; [ "$(id -u)" = 0 ] || as_root=sudo
-  if command -v apt-get >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1 && { [ -z "$as_root" ] || command -v sudo >/dev/null 2>&1; }; then
     { $as_root apt-get update -qq && $as_root apt-get install -y -qq clang lld; } >/dev/null || true
   fi
   clang_ok || echo "Blood needs Clang 16 or newer and this machine has none. Install it, or name it in BLOOD_CC." >&2

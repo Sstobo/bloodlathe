@@ -97,9 +97,9 @@ keep() {
 do=${1:-help}; [ $# -eq 0 ] || shift
 case $do in
 setup)
-  command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || stop "Install Node 22 or newer first: https://nodejs.org"
-  command -v perl >/dev/null 2>&1 || stop "Install perl first"
-  sh tools/blood/setup.sh; blood pkg fetch
+  sh tools/blood/needs.sh || exit 1
+  # setup.sh may have installed Clang by itself. If not, nothing after this would work
+  sh tools/blood/setup.sh; sh tools/blood/needs.sh after || exit 1; blood pkg fetch
   # the first tool every character needs: if it builds, the rest will
   tools/turn blood build studio/bloodlathe/spin -o out/spin
   echo "Ready. Now it needs a picture of a character: ask the user for one" ;;

@@ -22,6 +22,8 @@ die "leave out --merge and --small for an exclusive timing\n" if $alone && ($mer
 $minutes ||= $small ? 10 : 30;
 my $dir = $ENV{BLOOD_TURN_DIR} || (-d '/private/tmp' ? '/private/tmp/blood-turn' : '/tmp/blood-turn');
 mkdir $dir unless -d $dir;
+# another user of this computer made it: then one of one's own
+if (!$ENV{BLOOD_TURN_DIR} && !-w $dir) { $dir .= "-$<"; mkdir $dir unless -d $dir }
 opendir(my $jobs, $dir) or die "$dir: $!\n";
 my $active = 0;
 for my $file (sort grep { /^job-/ } readdir $jobs) {
