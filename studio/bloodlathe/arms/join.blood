@@ -1,0 +1,369 @@
+/// Joins a ready-made hand to the drawn arm at the wrist, so that both are one limb. The drawn arm stays as far as its own wrist. There the hand takes on the outline of the arm, moves with it, and has its colour, and becomes itself towards the knuckles.
+namespace arms
+
+/// In so many directions the outline of an arm is looked at.
+const WAYS: u64 = 96
+
+/// Where an arm is cut across: how far out, seen from its middle, its skin lies in each direction. x: how far from the middle of the body. mid: y and z.
+struct Cut { x: f32, mid: math.Vec2, r: Vec<f32> }
+
+priv fn flat(p: math.Vec3) -> math.Vec2 { math.Vec2.new(p.y, p.z) }
+
+/// Every line in which these triangles cross the plane at x.
+fn crossed(p: model.Part, tris: Vec<u64>, sign: f32, x: f32) -> Vec<(math.Vec2, math.Vec2)> {
+    let out: Vec<(math.Vec2, math.Vec2)> = []
+    for t in tris {
+        let at = [spot(p, corner(p, t * 3 + k)) for k in 0u64..3]
+        let over = [q.x * sign > x for q in at]
+        if over[0] == over[1] && over[1] == over[2] { continue }
+        let ends: Vec<math.Vec2> = []
+        for (i, j) in [(0u64, 1u64), (1, 2), (2, 0)] { if over[i] != over[j] { ends.push(flat(at[i].lerp(at[j], (x - at[i].x * sign) / ((at[j].x - at[i].x) * sign)))) } }
+        if ends.len() == 2 { out.push((ends[0], ends[1])) }
+    }
+    out
+}
+
+/// none: nothing closed is there. mid: none takes the middle of the outline.
+fn Cut.of(lines: Vec<(math.Vec2, math.Vec2)>, x: f32, mid: Option<math.Vec2>) -> Option<Cut> {
+    if lines.len() < 5 { return .None }
+    let (lo, hi) = (math.Vec2.splat(1.0e9), math.Vec2.splat(-1.0e9))
+    for (a, b) in lines { lo = lo.min(a).min(b); hi = hi.max(a).max(b) }
+    let c = mid ?? lo.add(hi).scale(0.5)
+    let r: Vec<f32> = Vec.filled(WAYS, 0.0f32)
+    for (a, b) in lines {
+        let (p, q) = (a.sub(c), b.sub(c))
+        let d = q.sub(p)
+        for k in 0..WAYS {
+            let (sn, cs) = std.f32.sin_cos(k.to_f32() / WAYS.to_f32() * std.f32.TAU)
+            // p + d u = w v, with w along this direction
+            let under = d.x * sn - d.y * cs
+            if under.abs() < 1.0e-9 { continue }
+            let u = (p.y * cs - p.x * sn) / under
+            if u < -0.001 || u > 1.001 { continue }
+            r[k] = r[k].max((p.x + d.x * u) * cs + (p.y + d.y * u) * sn)
+        }
+    }
+    let there = 0u64
+    for v in r { if v > 0.0 { there += 1 } }
+    if there * 4 < WAYS * 3 { return .None }
+    // a hole takes what lies beside it
+    for _ in 0..WAYS { for k in 0..WAYS { if r[k] <= 0.0 { r[k] = r[(k + 1) % WAYS].max(r[(k + WAYS - 1) % WAYS]) } } }
+    .Some(Cut { x, mid: c, r: move r })
+}
+/// How far out the skin lies in the direction of d.
+fn Cut.out(c: Cut, d: math.Vec2) -> f32 {
+    let at = std.f32.rem_euclid(std.f32.atan2(d.y, d.x) / std.f32.TAU * WAYS.to_f32(), WAYS.to_f32())
+    let k = at.to_u64() % WAYS
+    let t = at - at.floor()
+    c.r[k] * (1.0 - t) + c.r[(k + 1) % WAYS] * t
+}
+/// Without ridges: each direction from what lies to both sides of it. A body made of a front and a back has one along each side.
+fn Cut.rounded(c: Cut) -> Cut {
+    let wide = WAYS / 13
+    let out = Cut { x: c.x, mid: c.mid, r: c.r.clone() }
+    for _ in 0u64..2 {
+        let was = out.r.clone()
+        for k in 0..WAYS { let sum = 0.0f32; for d in 0..wide * 2 + 1 { sum += was[(k + WAYS + d - wide) % WAYS] }; out.r[k] = sum / (wide * 2 + 1).to_f32() }
+    }
+    out
+}
+/// The end of the drawn arm goes from the outline it has to the one the hand gets. which: these points of it.
+fn slimmed(mut b: Vec<u8>, which: Vec<u64>, was: Cut, now: Cut, sign: f32, tall: f32) {
+    for i in which {
+        let at = i * model.POINT
+        let t = eased_in(1.0 - (was.x - number(b, at) * sign) / (0.05 * tall))
+        if t <= 0.0 { continue }
+        let d = math.Vec2.new(number(b, at + 4), number(b, at + 8)).sub(was.mid)
+        let q = was.mid.add(d.scale(1.0 + ((now.out(d) / was.out(d).max(1.0e-5)).max(0.6).min(1.5) - 1.0) * t))
+        put(mut b, at + 4, q.x)
+        put(mut b, at + 8, q.y)
+    }
+}
+fn Cut.area(c: Cut) -> f32 { let sum = 0.0f32; for v in c.r { sum += v * v }; sum / WAYS.to_f32() }
+
+/// Where the drawn wrist is: the thinnest spot round where it should be. from and to: between which places. Nearer the elbow counts a little more, because past the wrist come thumb and fingers, thin ones too.
+fn wrist_of(p: model.Part, tris: Vec<u64>, sign: f32, from: f32, to: f32) -> Option<Cut> {
+    let best: Option<Cut> = .None
+    let least = 1.0e9f32
+    for i in 0u64..17 {
+        let t = i.to_f32() / 16.0
+        let x = from + (to - from) * t
+        if Cut.of(crossed(p, tris, sign, x), x, .None) is .Some(c) {
+            let much = c.area() * (1.0 + 0.5 * t)
+            if much < least { least = much; best = .Some(move c) }
+        }
+    }
+    best
+}
+
+fn eased_in(t: f32) -> f32 { let u = t.max(0.0).min(1.0); u * u * (3.0 - 2.0 * u) }
+
+/// What is needed once the hand is painted. from and to: its points among the ready-made ones. low and high: between which places it changes.
+struct Seam { cut: Cut, sign: f32, from: u64, to: u64, long: f32, colours: Vec<(f32, math.Vec3)> }
+
+/// Cuts the ready-made skin off at x, and divides its triangles finely as far as it has to follow the outline of the arm. from: its first point; it is the last of the piece.
+fn trimmed(mut piece: model.Part, from: u64, x: f32, sign: f32, fine: f32, long: f32) {
+    let first = ([t for t in 0..piece.count / 3 if corner(piece, t * 3) < from]).len()
+    for round in 0u64..3 {
+        // last of all the cut, so that it is as finely divided as the rest
+        let cutting = round == 2
+        let new: Map<(u64, u64), u32> = Map.new()
+        let order: Vec<u32> = []
+        for t in first..piece.count / 3 {
+            let q = [corner(piece, t * 3 + k) for k in 0u64..3]
+            let past = [spot(piece, i).x * sign - x for i in q]
+            if cutting && past[0] < 0.0 && past[1] < 0.0 && past[2] < 0.0 { continue }
+            let mid: Vec<Option<u32>> = []
+            for (a, b) in [(0u64, 1u64), (1, 2), (2, 0)] {
+                let split = if cutting { (past[a] < 0.0) != (past[b] < 0.0) } else { (past[a] + past[b]) * 0.5 < long && spot(piece, q[a]).distance(spot(piece, q[b])) > fine }
+                if !split { mid.push(.None); continue }
+                // the same way round for both triangles at this edge
+                let (i, j, pi, pj) = if q[a] < q[b] { (q[a], q[b], past[a], past[b]) } else { (q[b], q[a], past[b], past[a]) }
+                if new.lookup((i, j)) is .Some(k) { mid.push(.Some(k)); continue }
+                let k = (piece.points.len() / model.POINT).to_u32()
+                for v in between_points(piece, i, j, if cutting { pi / (pi - pj) } else { 0.5 }) { piece.points.push(v) }
+                new.insert((i, j), k)
+                mid.push(.Some(k))
+            }
+            // round its edge, with the new points where they belong
+            let ring: Vec<u32> = []
+            if cutting {
+                for k in 0u64..3 { if past[k] >= 0.0 { ring.push(q[k].to_u32()) }; if mid[k] is .Some(m) { ring.push(m) } }
+                for k in 1..ring.len().saturating_sub(1) { for v in [ring[0], ring[k], ring[k + 1]] { order.push(v) } }
+                continue
+            }
+            let c = [i.to_u32() for i in q]
+            let many = ([1u64 for m in mid if m is .Some(_)]).len()
+            if many == 0 { for v in c { order.push(v) }; continue }
+            if many == 3 {
+                let m = [v ?? 0u32 for v in mid]
+                for v in [c[0], m[0], m[2], m[0], c[1], m[1], m[2], m[1], c[2], m[0], m[1], m[2]] { order.push(v) }
+                continue
+            }
+            // from a new point, so that no triangle is flat
+            for k in 0u64..3 { ring.push(c[k]); if mid[k] is .Some(m) { ring.push(m) } }
+            let start = ring.find_index { v => !c.contains(v) } ?? 0
+            let n = ring.len()
+            for k in 1..n - 1 { for v in [ring[start], ring[(start + k) % n], ring[(start + k + 1) % n]] { order.push(v) } }
+        }
+        piece.order.truncate(first * 12)
+        for v in order { piece.order.push_u32_le(v) }
+        piece.count = first * 3 + order.len()
+    }
+}
+
+/// The ready-made skin, already in its place, takes on the outline of the arm where that ends. What lies further in hides under it. long: over what length the hand becomes itself again.
+fn moulded(mut piece: model.Part, from: u64, to: u64, cut: Cut, sign: f32, long: f32, tall: f32) {
+    let tris = [t for t in 0..piece.count / 3 if corner(piece, t * 3) >= from && corner(piece, t * 3) < to]
+    let .Some(own) = Cut.of(crossed(piece, tris, sign, cut.x), cut.x, .Some(cut.mid)) else { return }
+    for i in from..to {
+        let p = spot(piece, i)
+        let past = p.x * sign - cut.x
+        if past >= long { continue }
+        let d = flat(p).sub(cut.mid)
+        let by = cut.out(d) / own.out(d).max(1.0e-5)
+        let f = 1.0 + (by.max(0.4).min(2.5) - 1.0) * (1.0 - eased_in(past / long))
+        let q = cut.mid.add(d.scale(f))
+        put(mut piece.points, i * model.POINT + 4, q.x)
+        put(mut piece.points, i * model.POINT + 8, q.y)
+    }
+}
+
+/// Writes what a point hangs on.
+fn Owner.put(o: Owner, mut b: Vec<u8>, i: u64) {
+    let left = 255u64
+    for k in 1u64..4 { let w = (o.much[k] * 255.0).to_u64(); left -= w; b[i * model.POINT + 36 + k] = w.to_u8() }
+    b[i * model.POINT + 36] = left.to_u8()
+    for k in 0u64..4 { b[i * model.POINT + 32 + k] = o.bones[k].to_u8() }
+}
+
+/// The arm that stays moves as the hand does where they meet: it hangs on the same bones there. Further up, what hung on the hand and its fingers hangs on the forearm.
+/// points: of the figure, or of the edge of the cut. which: which of them.
+fn follows(mut b: Vec<u8>, which: Vec<u64>, piece: model.Part, s: Seam, low: u64, hand: Vec<bool>, tall: f32) {
+    let wide = 0.045 * tall
+    let near = [i for i in s.from..s.to if std.f32.abs(spot(piece, i).x * s.sign - s.cut.x) < 0.03 * tall]
+    for i in which {
+        let at = i * model.POINT
+        let p = math.Vec3.new(number(b, at), number(b, at + 4), number(b, at + 8))
+        let o = Owner { bones: [0u64; 4], much: [0.0f32; 4] }
+        for k in 0u64..4 { let bone = b[at + 32 + k].to_u64(); o.bones[k] = if hand[bone] { low } else { bone }; o.much[k] = b[at + 36 + k].to_f32() / 255.0 }
+        o = o.with(o, 0.0)
+        let t = eased_in(1.0 - (s.cut.x - p.x * s.sign) / wide)
+        if t > 0.0 && near.len() > 0 {
+            let (best, least) = (near[0], 1.0e9f32)
+            for k in near { let d = spot(piece, k).distance(p); if d < least { least = d; best = k } }
+            o = o.with(Owner.of(piece, best), t)
+        }
+        o.put(mut b, i)
+    }
+}
+
+/// The colour of what lies beside the seam, in each direction, each from its neighbours too: a seam, not a pattern.
+fn round_colours(seen: Vec<(f32, math.Vec3)>, at: f32) -> math.Vec3 {
+    let (sum, all) = (math.Vec3.ZERO, 0.0f32)
+    for (a, c) in seen {
+        let d = 1.0 - std.f32.cos(a - at)
+        let w = std.f32.exp(-d * 5.0) + 0.0001
+        sum = sum.add(c.scale(w))
+        all += w
+    }
+    if all > 0.0 { sum.scale(1.0 / all) } else { math.Vec3.ONE }
+}
+
+/// Where hand and arm meet the hand has the colour of the arm, and its own further on. look: the hand's paint.
+fn tinted(mut piece: model.Part, look: image.Image, seams: Vec<Seam>, tall: f32) {
+    for i in 0..piece.points.len() / model.POINT { for k in [40u64, 44, 48] { put(mut piece.points, i * model.POINT + k, 1.0) }; piece.points[i * model.POINT + 55] = 1 }
+    for s in seams {
+        let here: Vec<(f32, math.Vec3)> = []
+        for i in s.from..s.to {
+            let p = spot(piece, i)
+            let past = p.x * s.sign - s.cut.x
+            if past < -0.004 * tall || past > 0.03 * tall { continue }
+            let d = flat(p).sub(s.cut.mid)
+            here.push((std.f32.atan2(d.y, d.x), seen(look, piece, i)))
+        }
+        if here.len() < 6 || s.colours.len() < 6 { continue }
+        for i in s.from..s.to {
+            let p = spot(piece, i)
+            let t = 1.0 - eased_in((p.x * s.sign - s.cut.x) / (s.long * 1.3))
+            if t <= 0.0 { continue }
+            let d = flat(p).sub(s.cut.mid)
+            let at = std.f32.atan2(d.y, d.x)
+            let by = round_colours(s.colours, at).div(round_colours(here, at).max(math.Vec3.splat(0.002))).max(math.Vec3.splat(0.35)).min(math.Vec3.splat(2.2))
+            for (k, v) in [(40u64, by.x), (44, by.y), (48, by.z)] { put(mut piece.points, i * model.POINT + k, 1.0 + (v - 1.0) * t) }
+        }
+    }
+}
+/// On both sides of the seam the skin faces the same way. rims: for each seam the points of the arm that lie on the cut, and which way they face.
+fn faces_alike(mut piece: model.Part, rims: Vec<Vec<(math.Vec3, math.Vec3)>>, seams: Vec<Seam>, tall: f32) {
+    for k in 0..seams.len() {
+        let s: view Seam = seams[k]
+        for i in s.from..s.to {
+            let p = spot(piece, i)
+            let past = (p.x * s.sign - s.cut.x) / (0.04 * tall)
+            if past > 1.0 || rims[k].len() == 0 { continue }
+            // the ones in this direction from the middle, the nearest by far the most
+            let to = flat(p).sub(s.cut.mid)
+            let sum = math.Vec3.ZERO
+            for (at, face) in rims[k] {
+                let d = flat(at).sub(s.cut.mid)
+                let turn = d.scale(1.0 / d.length().max(1.0e-6)).sub(to.scale(1.0 / to.length().max(1.0e-6))).length()
+                sum = sum.add(face.scale(1.0 / (turn * turn + 0.0004)))
+            }
+            let a = i * model.POINT
+            let n = math.Vec3.new(number(piece.points, a + 12), number(piece.points, a + 16), number(piece.points, a + 20))
+            let now = sum.normalize_or_zero().lerp(n, eased_in(past)).normalize_or_zero()
+            for (q, v) in [(12u64, now.x), (16, now.y), (20, now.z)] { put(mut piece.points, a + q, v) }
+        }
+    }
+}
+
+/// The figure's own paint round its wrist and past it, unrolled: along the arm down, round it across.
+struct Unrolled { from: f32, dots: f32, h: u64, c: Vec<math.Vec3>, there: Vec<bool> }
+const ACROSS: u64 = 512
+
+/// tris: of the whole drawn arm, its hand too.
+fn Unrolled.of(body: model.Part, paint: image.Image, tris: Vec<u64>, s: Seam, wide: f32) -> Unrolled {
+    let from = s.cut.x - 0.1 * wide
+    let girth = std.f32.sqrt(s.cut.area()) * std.f32.TAU
+    let dots = ACROSS.to_f32() / girth.max(1.0e-4)
+    let h = (wide * 1.1 * dots).to_u64() + 2
+    let u = Unrolled { from, dots, h, c: Vec.filled(h * ACROSS, math.Vec3.ZERO), there: Vec.filled(h * ACROSS, false) }
+    let high: Vec<f32> = Vec.filled(h * ACROSS, 0.0f32)
+    let none: Vec<bool> = Vec.filled(h * ACROSS, false)
+    for t in tris {
+        let q = [corner(body, t * 3 + k) for k in 0u64..3]
+        let at = [spot(body, i) for i in q]
+        if [p for p in at if p.x * s.sign > from].is_empty() || [p for p in at if p.x * s.sign < from + wide * 1.1].is_empty() { continue }
+        let d = [flat(p).sub(s.cut.mid) for p in at]
+        let a = [std.f32.atan2(v.y, v.x) / std.f32.TAU * ACROSS.to_f32() for v in d]
+        // all three on the same round
+        let n = ACROSS.to_f32()
+        for k in 1u64..3 { a[k] = a[k] - ((a[k] - a[0]) / n).round() * n }
+        for turn in [0.0f32, n, -n] {
+            let uv = [math.Vec2.new(a[k] + turn, (at[k].x * s.sign - from) * dots) for k in 0u64..3]
+            if uv[0].x.max(uv[1].x).max(uv[2].x) < 0.0 || uv[0].x.min(uv[1].x).min(uv[2].x) > n { continue }
+            for (i, e, f, g) in dots_of(uv, ACROSS, h, mut none) {
+                let out = d[0].length() * e + d[1].length() * f + d[2].length() * g
+                if out <= high[i] || e.min(f).min(g) < -0.05 { continue }
+                high[i] = out
+                let (tu, tv) = (0.0f32, 0.0f32)
+                for (k, w) in [(0u64, e), (1, f), (2, g)] { tu += number(body.points, q[k] * model.POINT + 24) * w; tv += number(body.points, q[k] * model.POINT + 28) * w }
+                u.c[i] = smooth_at(paint, tu, tv)
+                u.there[i] = true
+            }
+        }
+    }
+    u
+}
+priv fn light(c: math.Vec3) -> f32 { c.dot(math.Vec3.new(0.3, 0.6, 0.1)) }
+/// A colour of a sheet, between its dots too.
+fn smooth_at(pic: image.Image, u: f32, v: f32) -> math.Vec3 {
+    let (w, h) = (pic.w.to_u64(), pic.h.to_u64())
+    let (x, y) = ((u * w.to_f32() - 0.5).max(0.0), (v * h.to_f32() - 0.5).max(0.0))
+    let (x0, y0) = (std.num.min(x.to_u64(), w - 1), std.num.min(y.to_u64(), h - 1))
+    let (fx, fy) = ((x - x0.to_f32()).min(1.0), (y - y0.to_f32()).min(1.0))
+    let out = math.Vec3.ZERO
+    for (dx, dy, much) in [(0u64, 0u64, (1.0 - fx) * (1.0 - fy)), (1, 0, fx * (1.0 - fy)), (0, 1, (1.0 - fx) * fy), (1, 1, fx * fy)] {
+        let o = (std.num.min(y0 + dy, h - 1) * w + std.num.min(x0 + dx, w - 1)) * 4
+        out = out.add(math.Vec3.new(light_of(pic.pixels[o]), light_of(pic.pixels[o + 1]), light_of(pic.pixels[o + 2])).scale(much))
+    }
+    out
+}
+
+/// The drawn paint runs on over the seam onto the hand, and fades into the hand's own. wide: over what length.
+/// Both hands share one sheet, so it comes from the left arm. Where the right one differs, its points are tinted.
+fn run_on(mut look: image.Image, piece: model.Part, s: Seam, own: Unrolled, wide: f32, tall: f32) {
+    let (w, h) = (look.w.to_u64(), look.h.to_u64())
+    let done: Vec<bool> = Vec.filled(w * h, false)
+    let here: Vec<(f32, math.Vec3)> = []
+    for i in s.from..s.to {
+        let p = spot(piece, i)
+        let past = p.x * s.sign - s.cut.x
+        if past < 0.0 || past > wide * 0.5 { continue }
+        let d = flat(p).sub(s.cut.mid)
+        here.push((std.f32.atan2(d.y, d.x), seen(look, piece, i)))
+    }
+    if here.len() < 6 || s.colours.len() < 6 { return }
+    let usual = middle_of([light(c.1) for c in here]).max(0.002)
+    let by: Vec<math.Vec3> = [{ let a = k.to_f32() / WAYS.to_f32() * std.f32.TAU; round_colours(s.colours, a).div(round_colours(here, a).max(math.Vec3.splat(0.002))).max(math.Vec3.splat(0.4)).min(math.Vec3.splat(2.0)) } for k in 0..WAYS]
+    // a dot at the edge of two triangles comes twice, and starts from the same colour both times
+    let before = look.pixels.clone()
+    for t in 0..piece.count / 3 {
+        let q = [corner(piece, t * 3 + k) for k in 0u64..3]
+        if q[0] < s.from || q[0] >= s.to { continue }
+        let at = [spot(piece, i) for i in q]
+        let uv = [math.Vec2.new(number(piece.points, i * model.POINT + 24) * w.to_f32() - 0.5, number(piece.points, i * model.POINT + 28) * h.to_f32() - 0.5) for i in q]
+        for (i, a, b, c) in dots_of(uv, w, h, mut done) {
+            let p = at[0].scale(a).add(at[1].scale(b)).add(at[2].scale(c))
+            let past = p.x * s.sign - s.cut.x
+            let long = s.long * 1.3
+            if past > long { continue }
+            let d = flat(p).sub(s.cut.mid)
+            let way = std.f32.rem_euclid(std.f32.atan2(d.y, d.x) / std.f32.TAU, 1.0)
+            let was = math.Vec3.new(light_of(before[i * 4]), light_of(before[i * 4 + 1]), light_of(before[i * 4 + 2]))
+            let k = way * WAYS.to_f32()
+            let f = k - k.floor()
+            let tint = by[k.to_u64() % WAYS].lerp(by[(k.to_u64() + 1) % WAYS], f)
+            let now = was.mul(math.Vec3.ONE.lerp(tint, 1.0 - eased_in(past / long)))
+            let (x, y) = (std.num.min((way * ACROSS.to_f32()).to_u64(), ACROSS - 1), ((past + s.cut.x - own.from) * own.dots).max(0.0).to_u64())
+            // the relief of the hide comes first, and then its colour
+            let bump = (light(was) / usual).max(0.45).min(1.7)
+            let (much, rough) = (1.0 - eased_in((past / wide - 0.3) / 0.7), eased_in(past / (wide * 0.5)))
+            if y < own.h && own.there[y * ACROSS + x] { now = now.lerp(own.c[y * ACROSS + x].scale(1.0 + (bump - 1.0) * rough), much) }
+            look.pixels[i * 4] = byte_of(now.x)
+            look.pixels[i * 4 + 1] = byte_of(now.y)
+            look.pixels[i * 4 + 2] = byte_of(now.z)
+        }
+    }
+}
+/// Twice as large each way.
+fn doubled(pic: image.Image) -> image.Image {
+    let (w, h) = (pic.w.to_u64() * 2, pic.h.to_u64() * 2)
+    let out = image.Image { w: pic.w * 2, h: pic.h * 2, pixels: [] }
+    for y in 0..h { for x in 0..w {
+        let c = smooth_at(pic, (x.to_f32() + 0.5) / w.to_f32(), (y.to_f32() + 0.5) / h.to_f32())
+        for v in [byte_of(c.x), byte_of(c.y), byte_of(c.z), 255u8] { out.pixels.push(v) }
+    } }
+    out
+}

@@ -175,6 +175,29 @@ test "a drawn move with its arms in the belly comes back with them outside, and 
     }
 }
 
+test "an arm that would be thrown right round opens its elbow instead" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUINS[0])?)?
+        let f = Frame.of(m, Names {})?
+        let k = Bulk.of(m)?
+        // a guard with the forearms folded back into the chest
+        let tracks: Vec<model.Track> = []
+        for i in 0u64..2 {
+            let arm = f.turn[f.arm[i]]
+            let up = f.turn[f.up[f.arm[i]]]
+            tracks.push(model.Track { bone: f.arm[i], turns: [up.conjugate().mul(math.Quat.from_rotation_y(-0.5 * side(i))).mul(arm)], places: [], times: [0.0] })
+            tracks.push(model.Track { bone: f.fore[i], turns: [arm.conjugate().mul(math.Quat.from_rotation_y(-2.9 * side(i))).mul(f.turn[f.fore[i]])], places: [], times: [0.0] })
+        }
+        let v = model.Move { name: "guard", seconds: 0.2, loops: true, hit: -1.0, tracks }
+        let (_, before) = k.cleared(m, v)
+        let (_, did) = k.keep_out(m, v)
+        std.sys.Stdio.write_out("turned ${before.turned}, now ${did.turned}, deep ${before.deep} ${did.deep}\n")?
+        assert before.turned > THROWN
+        assert did.turned <= THROWN
+        assert did.deep < 0.006
+    }
+}
+
 test "a big ball against somebody is felt by every part it touches, and by nothing from afar" {
     provide { std.sys.Host } {
         let m = model.read(std.sys.Fs.read(MANNEQUINS[0])?)?

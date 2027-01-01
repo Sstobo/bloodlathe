@@ -1,6 +1,7 @@
-/// arms give FIGURE.glb ARM.glb OUT.glb [hand=11] [broad=...] [cut=0.3] [skin=HAND.png] [claws=3.5]: takes a figure's own forearms and hands away and gives it ready-made ones, each in one piece from the sleeve to the fingertips. Never shape a hand yourself.
+/// arms give FIGURE.glb ARM.glb OUT.glb [hand=11] [broad=...] [cut=0.3] [skin=HAND.png] [claws=3.5] [shape=brute]: takes a figure's own forearms and hands away and gives it ready-made ones, each in one piece from the sleeve to the fingertips. Never shape a hand yourself.
 ///   FIGURE stands on the human skeleton already, with or without moves. ARM: studio/bloodlathe/parts/arms/man.glb or woman.glb.
 ///   hand: from wrist to middle fingertip, in hundredths of the height; 11 for people. broad: thicker and wider than a person's, for goblins and ogres; left out, a bare thin arm gets a thin hand by itself. cut: 0 at the elbow, 1 at the wrist, where no sleeve ends; bare: the same, but only if no sleeve is found.
+///   shape: person, brute for a giant's slab of a palm with thick blunt fingers, stout for a wide palm with short stubby ones, or drawn: length, thickness and shape are read off the figure's own hands and the sheet given as skin. hand is then what a person's would be.
 ///   For creatures: skin is the drawn sheet of its hand, whose scales, fur or warts are laid over the ready-made skin; claws, so many centimetres long, in the colour of the drawn ones (hide.blood). metal=1 for a machine: the piece comes from the back of the hand, not from the forearm.
 /// arms feet FIGURE.glb FOOT.glb OUT.glb [long=15] [broad=...] [most=2]: the same for bare feet, from the shin to the toes. FOOT: studio/bloodlathe/parts/feet/man.glb or woman.glb. long: in hundredths of the height, else as long as they were drawn. most: with shins more than so many times as thick as a person's it keeps the feet it was drawn with.
 /// arms lean IN.glb OUT.glb [tight]: the same figure in a smaller file: no picture twice, JPEG where it is smaller. tight: pressed harder, for a sheet of 4096 that is downloaded.
@@ -80,6 +81,8 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Wrong
         let said = a[i].split("=")
         if said.len() != 2 { fail Wrong { why: "${a[i]}?" } }
         if said[0] == "skin" { w.skin = .Some(image.decode(std.sys.Fs.read(said[1])?, image.Caps.default())?); continue }
+        if said[0] == "shape" && said[1] == "drawn" { w.drawn = true; continue }
+        if said[0] == "shape" { w.shape = Shape.named(said[1]) ?? fail Wrong { why: "shape is person, brute, stout or drawn, not ${said[1]}" }; continue }
         let v = std.num.parse_f64(said[1])?.to_f32()
         if said[0] == "hand" { w.hand = v / 100.0 } else if said[0] == "broad" { w.broad = .Some(v) } else if said[0] == "cut" { w.cut = .Some(v) } else if said[0] == "bare" { w.bare = .Some(v) } else if said[0] == "metal" { w.metal = v > 0.0 } else if said[0] == "claws" { w.claws = v / 100.0 } else { fail Wrong { why: "${a[i]}?" } }
     }

@@ -64,11 +64,16 @@ What was learned while making characters with this, for the agent that has to me
 
 ## Hands and feet
 
-- **They come ready-made, forearm included.** A drawn hand set onto a drawn arm always showed: a thin wrist, a step in colour, or a palm that was upside down.
-- **A hand is 11 % of the height** from wrist to fingertip, for men and women. The drawn hand only gives colour, scales and claws.
+- **They come ready-made, a person's forearm included.** A drawn hand set onto a drawn arm always showed: a thin wrist, a step in colour, or a palm that was upside down.
+- **A creature keeps its own arm down to the wrist.** With the ready-made forearm a giant's arm ended like a cut-off sleeve, and a thin smooth arm came out of it. Now its own arm is cut at its thinnest place before the hand. The hand takes on that outline, hangs on the same bones there, and the drawn paint runs on over the join and fades into the hide of the hand. Its colour is matched to the drawn hand just past the cut, not to the arm before it: a robot with green cuffs got greenish hands. Nothing overlaps: what lies under another skin shows as soon as the wrist bends. People don't get this: the skin of a bare arm is better ready-made than off a body drawing.
+- **A hand is 11 % of the height** from wrist to fingertip, for men and women, even if it was drawn with 15 in a glove. Only a hand that is no person's, wide or thick beyond doubt, gets the length it was drawn with.
+- **A creature's hand is the ready-made one, reshaped.** Its sheet says how wide wrist and palm are, how deep, and how long and thick the fingers, each beside the hand's own length. Without a sheet the width of the palm on the body decides between a giant's hand and a short stout one. Colour, scales and claws come from the sheet, or else from the skin of its own arm.
+- **Under a large hand the thumb passes for the wrist,** and the elbow comes too far out. So a hand is measured twice, from the wrist and by the width of its palm, and the elbow moves in.
+- **No hand is longer than 55 % of the whole arm.** With more the fists go through the chest in every blow. It keeps its width.
+- **A short arm with a huge fist opens its elbow.** Kept out of a broad chest by the shoulder alone, it was thrown right round, up to 170 degrees.
 - **Half of every turn of the palm belongs to the forearm.** Turn the hand bone alone and the wrist wrings like a sweet wrapper.
 - **A person's feet end where a giant's legs begin.** Ready-made feet are at most 17 % of the height long and as wide as a person's. A lava giant had drawn ones of about 20 %, and lost two thirds of their outline. So whoever has shins more than twice as thick as a person's keeps its own.
-- **The join is where the sleeve ends.** Sleeve ends are found by the change of colour together with the change of width. `cut=` in `arms` moves it.
+- **A person's join is where the sleeve ends.** Sleeve ends are found by the change of colour together with the change of width. `cut=` in `arms` moves it.
 
 ## Machines
 

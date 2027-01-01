@@ -4,7 +4,7 @@ import { fast, told } from './fast.mjs'
 const run = (f, ...a) => spawnSync(process.execPath, ['studio/bloodlathe/skill/scripts/' + f, ...a], { encoding: 'utf8' })
 
 test('words alone are enough, and say whose arms and which backdrop', () => {
-  const b = fast('an old woman in a blue apron.', { tall: '1.6' }).brief; assert.match(fast('a blue and green lizard').brief.sheets.backdrop, /orange/); assert.equal(b.arms, 'woman'); assert.equal(b.tall, 1.6); assert.match(b.sheets.backdrop, /green/); assert.equal(b.references, undefined); assert.equal(b.fast, true)
+  const b = fast('an old woman in a blue apron.', { tall: '1.6' }).brief; assert.match(fast('a blue and green lizard').brief.sheets.backdrop, /orange/); assert.equal(b.arms, 'woman'); assert.equal(b.hands, 'drawn'); assert.equal(b.tall, 1.6); assert.match(b.sheets.backdrop, /green/); assert.equal(b.references, undefined); assert.equal(b.fast, true)
   const k = fast('a knight', { moves: 'sword' }); assert.equal(k.brief.arms, 'man'); assert.equal(k.brief.sheets.backdrop, undefined); assert.ok(k.moves.includes('Sword_Attack'))
 })
 test('a word it does not know is refused', () => {

@@ -1,0 +1,71 @@
+/// How the hand was drawn: read off its sheet, each measure as a share of the hand from wrist to fingertip.
+namespace arms
+
+/// wrist, palm and deep: how wide the wrist and the palm are, and how deep the palm is from the edge. fingers: how long the longest is. fat: how thick one is.
+@derive(Copy, Show)
+pub struct Seen { pub wrist: f32, pub palm: f32, pub deep: f32, pub fingers: f32, pub fat: f32 }
+
+/// A person's hand on the same sheet, drawn and measured the same way: a knight's in a close steel glove, with the ready-made hand under it.
+const USUAL: Seen = Seen { wrist: 0.30, palm: 0.43, deep: 0.26, fingers: 0.46, fat: 0.103 }
+
+/// Where something lies on a row of one of the four views, from left to right.
+priv fn pieces_on(pic: image.Image, x0: u64, y: u64) -> Vec<(u64, u64)> {
+    let w = pic.w.to_u64()
+    let least = w / 300 + 2
+    let out: Vec<(u64, u64)> = []
+    let from: Option<u64> = .None
+    for x in x0..x0 + w / 2 + 1 {
+        let on = x < x0 + w / 2 && drawn(pic, x, y)
+        if on && from is .None { from = .Some(x) }
+        if !on && from is .Some(a) { if x - a >= least { out.push((a, x)) }; from = .None }
+    }
+    out
+}
+priv fn widest(row: Vec<(u64, u64)>) -> f32 { let most = 0u64; for (a, b) in row { most = std.num.max(most, b - a) }; most.to_f32() }
+
+/// Reads the back of the hand at the top left and its edge at the top right. none: there is no hand on it that could be read, as with a mitten or a fist.
+pub fn Seen.of(pic: image.Image) -> Option<Seen> {
+    let (top, end) = view_of(pic, 0, 0)
+    if end < top + 100 { return .None }
+    let high = end - top + 1
+    let rows = [pieces_on(pic, 0, y) for y in top..end + 1]
+    // the fingers side by side, below the thumb: as wide as the palm they grow from
+    let spread = middle_of([(r[r.len() - 1].1 - r[0].0).to_f32() for r in rows[high * 72 / 100..high * 85 / 100] if r.len() > 0])
+    let split = high * 9 / 10
+    while split > high * 3 / 10 && widest(rows[split]) < spread * 0.8 { split -= 1 }
+    if split <= high * 4 / 10 || split >= high * 88 / 100 { return .None }
+    // the wrist is where it is narrowest between the forearm and the palm
+    let (wrist, least) = (0u64, 1.0e9f32)
+    for y in high / 5..high * 38 / 100 {
+        let sum = 0.0f32
+        for k in y - 4..y + 5 { for (a, b) in rows[k] { sum += (b - a).to_f32() / 9.0 } }
+        if sum < least { least = sum; wrist = y }
+    }
+    let long = (high - wrist).to_f32()
+    let palm = widest(rows[split - high / 50])
+    let down = high - split
+    let fat: Vec<f32> = []
+    for y in split + down / 4..split + down / 2 { for (a, b) in rows[y] { if (b - a).to_f32() < palm * 0.6 { fat.push((b - a).to_f32()) } } }
+    let (edge, bottom) = view_of(pic, pic.w.to_u64() / 2, 0)
+    if fat.len() < 8 || bottom < edge + 100 { return .None }
+    let at = edge + (split - high * 6 / 100) * (bottom - edge + 1) / high
+    .Some(Seen { wrist: least / long, palm: palm / long, deep: widest(pieces_on(pic, pic.w.to_u64() / 2, at)) / long, fingers: down.to_f32() / long, fat: middle_of(move fat) / long })
+}
+
+/// Claws are drawn on, and no part of the hand: without them it is shorter. claws: how long they are beside the hand without them.
+pub fn Seen.bare(s: Seen, claws: f32) -> Seen {
+    let k = 1.0 + claws
+    Seen { wrist: s.wrist * k, palm: s.palm * k, deep: s.deep * k, fingers: (s.fingers * k - claws).max(0.15), fat: s.fat * k }
+}
+
+/// How thick the wrist is beside a person's, and the hand that goes with it. What is within a tenth of a person's is a person's: no drawing is more exact.
+pub fn Seen.shape(s: Seen) -> (f32, Shape) {
+    let broad = near_one(s.wrist / USUAL.wrist).max(0.8).min(1.8)
+    let wide = near_one(s.palm / USUAL.palm).max(0.8).min(1.9)
+    let fat = near_one(s.fat / USUAL.fat).max(0.8).min(1.25 * wide)
+    (broad, Shape { wide: wide / broad, deep: near_one(s.deep / USUAL.deep).max(0.8).min(1.9) / broad, long: near_one(s.fingers / USUAL.fingers).max(0.55).min(1.1), fat: fat / broad, thumb: fat / broad })
+}
+priv fn near_one(v: f32) -> f32 { if v > 1.1 { v - 0.1 } else if v < 0.9 { v + 0.1 } else { 1.0 } }
+
+/// How little it is like a person's hand: 0 a person's, 1 another kind of hand.
+pub fn Seen.strange(s: Seen) -> f32 { ((s.palm / USUAL.palm).max(s.fat / USUAL.fat) - 1.15).max(0.0).min(0.35) / 0.35 }
