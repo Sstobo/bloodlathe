@@ -2,6 +2,12 @@
 
 Newest first.
 
+**1 January 2027**
+
+- **Steel shines, cloth doesn't.** Your agent now says what each thing is made of, 18 stuffs from bare metal to fur, and every build finds them on the model and gives each its own shine. Look at `materials-seen.png`, and change it in seconds without a drawing: `./bloodlathe materials NAME`. It works on creatures you have already. [How](AGENTS.md#what-it-is-made-of)
+- **Skin that light goes into.** What is skin is a mesh of its own, with a map that says where and how thin, for subsurface scattering in your engine. The stage shows it. [Godot, Unity, Unreal, three.js](docs/in-your-game.md#metal-cloth-and-skin)
+- **Normal maps you can see.** Quick and `fast` models were nearly smooth. Painted seams and cracks are raised now, and leather, cloth, hide and metal get a grain of their own. `./bloodlathe materials NAME` adds it to an older one
+
 **31 December 2026**
 
 - **Blow it up, and it comes apart.** Hit any creature with a meteor in the stage and it falls into its own pieces, a hydra into all its heads, with raw flesh where it was cut. Every build now makes these pieces and checks them. One you have already: `./bloodlathe explode NAME`, some seconds and no drawing. [More](docs/creatures.md#it-comes-apart)

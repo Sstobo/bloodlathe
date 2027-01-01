@@ -9,13 +9,13 @@
 //   prop    a thing without bones: a car, a ship, a house, a chest. Measured from its four views and built by prop.sh
 //   node studio/bloodlathe/skill/scripts/bodies.mjs KIND FOLDER PICTURE.png "what it is" [--answers FILE] | KIND --ask
 // As brief.mjs does it for people: the ChatGPT app answers, or whoever sees the picture. The sentences round the answers are those that drew the hydra and the Hive Queen.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question } from './skeletons.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), number = description => ({ type: 'number', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false }), which = description => ({ type: 'array', items: { type: 'integer' }, description })
 const COMMON = shape => ({
   shape: one('Which kind of body this form is for', shape), ...(shape != 'prop' && { skeleton: question() }), who: text('How to call it in an order to a painter, a few words with "the": "the hydra"'),
   identity: text('One or two sentences: what it is, its build, colours, what makes it special'), alone: text('What else is in the picture and doesn\'t belong to it: "Not the knight at the bottom, not the green venom". Empty if nothing'),
-  backdrop: one('The colour behind the drawings. blue, but orange if the creature itself is blue or violet', 'blue', 'orange') })
+  backdrop: one('The colour behind the drawings. blue, but orange if the creature itself is blue or violet', 'blue', 'orange'), ...(shape != 'prop' && { materials: materials() }) })
 const jaws = () => ({ type: 'boolean', description: 'Does it bite, or has it long jaws? true for a wolf, a lion, a crocodile, a T. rex, a shark: then its mouth is drawn OPEN and without teeth, and the build cuts the jaw free, sets teeth in and lets it bite and shut its mouth. false for whatever grazes, has a beak or a tiny mouth: a horse, a cow, a griffin, a trout' })
 const EVERY = 'For a painter who draws this part alone and sees the same picture: shape, proportions, surface, colours from top to bottom, small things on it.'
 export const ANIMALS = named('animal'), FISH = named('fish');
@@ -128,8 +128,8 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
     a = await answer({ codex: findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: kind == 'prop' ? [picture] : [picture, SHEET], schema: kind == 'prop' ? form : { ...form, properties: { ...form.properties, skeleton: question(named(kind)) } },
       prompt: `The ${kind == 'prop' ? 'attached' : 'first attached'} picture shows ${kind == 'prop' ? 'a thing' : 'a creature'} for a game.${kind == 'prop' ? '' : ' The second one shows every skeleton we have, for the question about it.'} Its owner says about it: "${line}". Look closely and answer every question of the form. ${kind == 'prop' ? 'We measure it from four drawn views' : 'We build it in 3D from parts that are each drawn once'}: your words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` });
   }
-  const missing = form.required.filter(q => a[q] == null && q != 'jaws' && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
-  let w, bones; try { bones = kind == 'prop' ? '' : picked(a.skeleton, kind); w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }) } catch (e) { stop(e.message) }
+  const missing = form.required.filter(q => a[q] == null && !['jaws', 'materials'].includes(q) && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
+  let w, bones, stuffs; try { stuffs = kind == 'prop' ? undefined : taken(a.materials, from); bones = kind == 'prop' ? '' : picked(a.skeleton, kind); w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }) } catch (e) { stop(e.message) }
   const put = (f, x) => writeFileSync(join(folder, f), JSON.stringify(x, null, 2) + '\n'); mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'));
-  put('answers.json', a); if (w.eyes) put('source/eyes.json', w.eyes); put('brief.json', w.brief); console.log(`${folder}: the brief is written`); if (bones) console.log(bones);
+  put('answers.json', a); if (w.eyes) put('source/eyes.json', w.eyes); put('brief.json', w.brief); if (stuffs) lay(folder, stuffs); console.log(`${folder}: the brief is written`); if (bones) console.log(bones);
 }

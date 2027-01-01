@@ -25,6 +25,9 @@ What was learned while making characters with this, for the agent that has to me
 - **Dots to the centimetre decide sharpness.** On the body sheet a person has about 2, on the head sheet far more. A larger texture adds nothing. `./bloodlathe sharpen` has it drawn again at about 10.
 - **The game model gets its triangles and its texture where people look.** Face and hands have a `care` ball each in `light`. On one head that took it from 7 to 16 dots a centimetre on the same sheet.
 - **Dark isn't always deep.** The shade between arm and chest looks like a crease. That is why the relief comes from directions and not from brightness.
+- **Without relief everything is plastic.** The normal map of a quick model leaned 3° on average, that of a sharpened one 9 to 22°: light slid over cloth and hide as over one smooth shell. A model from `fast` has no twin at all. So painted seams and cracks are raised now, and each stuff gets its own grain, made in the space of the body so that no edge of the sheet shows (`stuff`). A finely drawn sheet keeps its own relief and gets a third of it.
+- **Painted steel is too dark to be metal.** A painter puts the shadows in, and metal shows nothing but its colour. So it is brightened by a quarter and kept at 0.85.
+- **Two stuffs of one colour** are told apart by their places alone. On one turtle the rusty iron came out as `#65534b` and the brown hide as `#655041`.
 - **What an arm hides in a side view** has no drawing. It takes the nearest cloth at the same height, never the colour of the arm.
 
 ## Eyes

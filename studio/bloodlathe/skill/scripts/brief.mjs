@@ -3,9 +3,9 @@
 //   node studio/bloodlathe/skill/scripts/brief.mjs FOLDER PICTURE.png "who it is, in one line"      from the root of the repo
 //   --answers FILE   takes the answers from there and asks nobody: whoever can see the picture may fill them in. --ask prints the questions as JSON, for that
 // Codex (the ChatGPT app on a Mac) looks at the picture and answers a fixed list of questions, QUESTIONS below. Words go into the orders as they are; choices become numbers here, in `written`.
-// Into FOLDER: source/master.png, brief.json, moves.txt, source/eyes.json; source/wear.json if there is a loose robe or long hair, gear.json if there is a hat, source/fit.json for a glass globe, something on the back or a tool in the hand; answers.json, what was answered.
+// Into FOLDER: source/master.png, brief.json, moves.txt, source/eyes.json; source/wear.json if there is a loose robe or long hair, gear.json if there is a hat, source/fit.json for a glass globe, something on the back or a tool in the hand; materials.json, what each surface is made of (materials.mjs); answers.json, what was answered.
 // A brief that is there is never written over. What we can't make yet is left out and said aloud.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question } from './skeletons.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), yes = description => ({ type: 'boolean', description }), number = description => ({ type: 'number', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false })
 // what a choice comes to. Taken from the figures that turned out well
@@ -54,6 +54,7 @@ export const QUESTIONS = group('One two-legged figure', {
   wings: one('Wings that grow on its back. They come ready-made and need no drawing: bat for skin between long fingers, feathers for an angel\'s or a bird\'s', 'none', 'bat', 'feathers'),
   back: group('ONE thing carried on the back, or one device that several parts make up: pack, tank, basket, quiver, shield. No capes', { worn: yes('Is there one'), looks: text('For a painter who draws it alone: shape, material, colours, parts, which part is on the figure\'s own LEFT or RIGHT. Without straps. Empty if there is none'), tall: number('Its height in metres'), made_of: one('What most of it is made of', 'cloth', 'leather', 'metal'), hoses: number('How many hoses lead from it to the globe, 0 to 2') }),
   tool: group('ONE stiff tool or weapon that is held in a hand, leant on or stands beside the figure', { worn: yes('Is there one'), looks: text('For a painter who draws it alone, standing upright on the lower end of its handle: shape, material, colours, what is at its top. Empty if there is none'), tall: number('Its length in metres'), made_of: one('What most of it is made of', 'cloth', 'leather', 'metal'), grip: number('How far up the hand holds it, 0 at its lower end, 1 at its top') }),
+  materials: materials(),
   held: { type: 'array', items: { type: 'string' }, description: 'Everything else that isn\'t part of the body or worn close, and that no answer above holds: further weapons and bags, capes, jewellery that dangles, animals, magic effects. Each in a few words' },
   role: one('What it mostly does', ...Object.keys(MOVES))
 })
@@ -105,10 +106,10 @@ if (mine) {
     a = await answer({ codex: findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture, SHEET], schema: { ...QUESTIONS, properties: { ...QUESTIONS.properties, skeleton: question(named('')) } },
       prompt: `The first attached picture shows a figure for a game. The second one shows every skeleton we have, for the question about it. Its owner says about it: "${line}". Look closely and answer every question of the form. We build a 3D figure from your answers: the words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. LEFT and RIGHT are always the figure's own. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` })
   }
-  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'skeleton', 'armour'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
-  let bones; try { bones = picked(a.skeleton, '') } catch (e) { stop(e.message) }
+  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'skeleton', 'armour', 'materials'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
+  let bones, stuffs; try { bones = picked(a.skeleton, ''); stuffs = taken(a.materials, from) } catch (e) { stop(e.message) }
   const w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }), put = (f, x) => writeFileSync(join(folder, f), (typeof x == 'string' ? x : JSON.stringify(x, null, 2)) + '\n')
   mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'))
-  put('answers.json', a); put('source/eyes.json', w.eyes); put('moves.txt', held(w.moves).join('\n')); if (w.wear) put('source/wear.json', w.wear); if (w.gear) put('gear.json', w.gear); if (w.fit) put('source/fit.json', w.fit); put('brief.json', w.brief)
+  put('answers.json', a); put('source/eyes.json', w.eyes); put('moves.txt', held(w.moves).join('\n')); if (w.wear) put('source/wear.json', w.wear); if (w.gear) put('gear.json', w.gear); if (w.fit) put('source/fit.json', w.fit); put('brief.json', w.brief); if (stuffs) lay(folder, stuffs)
   console.log(`${folder}: the brief is written, ${from ? 'from ' + from : Math.round((Date.now() - began) / 1000) + ' s'}`); if (bones) console.log(bones); if (w.left_out.length) console.log(`Left out, we can't make these yet: ${w.left_out.join('; ')}`)
 }

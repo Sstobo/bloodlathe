@@ -93,6 +93,8 @@ Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest b
 
 Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own.
 
+**You choose what it is made of.** One of the questions is `materials`: steel, painted metal, cloth, leather, skin, fur, scales and so on, each with its colour and its places. The build finds each on the finished model and lets it shine as that stuff does, and light goes into the skin. [How to choose well](#what-it-is-made-of).
+
 ### Only to test with: fast
 
 The user wants something that moves, to try a game or an idea with, and how it looks matters little? Then no picture is needed and there are no questions, only one drawing:
@@ -131,6 +133,26 @@ Show each drawing to the user as it comes. [What a good one looks like](docs/dra
 One to three minutes. [Show every step](#show-every-step): the body beside its drawing comes first. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
 
 **The last step cuts it into the pieces it comes apart into** when something blows it up, [from its own body](docs/creatures.md#it-comes-apart), and checks them. A creature isn't finished without them. If they didn't pass, the build says `NOT FINISHED` and ends with 3: show the user the model all the same, tell them, mend what the lines above name, and run `./bloodlathe explode NAME`. That command also gives them to a character built before, in seconds and without a drawing.
+
+### What it is made of
+
+Every build ends by laying the materials on, and so does this, in seconds and without a drawing. You can do it again as often as you like:
+
+```sh
+./bloodlathe materials NAME              # asks, if nobody has said it yet. Without the ChatGPT app it prints the question for you to answer
+./bloodlathe materials NAME FILE.json    # takes your answer
+```
+
+```json
+{ "materials": [
+  { "name": "the breastplate", "made_of": "bare metal", "colour": "#77787a", "on": ["chest", "belly"], "shine": "usual" },
+  { "name": "her face and arms", "made_of": "skin", "colour": "#b57a58", "on": ["head", "neck", "arms", "hands"], "shine": "usual" } ] }
+```
+
+- **Look at `materials-seen.png` each time,** and show it to the user. Above it is as painted, below each material has a colour of its own. The build says which is which.
+- **Something in the wrong colour there?** Take its `colour` from the painted model and not from the first picture, and name its places exactly. Two that look alike, brown leather on brown hide, are told apart by their places alone.
+- **A `fast` one isn't asked.** Say it yourself afterwards, from its one drawing.
+- It stands in `studio/creatures/NAME/materials.json`. Change a line there and run the first command again. [All the words](docs/character-files.md#what-it-is-made-of).
 
 ## 5. Deliver
 
