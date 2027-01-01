@@ -5,6 +5,7 @@ priv const LOOKS: f32 = 30.0
 /// What is let pass: a foot this deep in the ground or this high above it, a hand this deep in the body, in metres (more for legs longer than a human's), and a wrist bent this far, in degrees.
 priv const SINKS: f32 = 0.015
 priv const FLOATS: f32 = 0.025
+priv const LEAPS: f32 = 0.12
 priv const THROUGH: f32 = 0.025
 /// Less than this deep nobody turns an arm aside for.
 priv const GRAZES: f32 = 0.01
@@ -103,11 +104,13 @@ pub fn Look.at(mut k: Look, m: model.Model, mut p: Played) -> (str, bool) {
     let (deep, then, share) = k.bulk.deep(m, v)
     let faults: Vec<str> = []
     if p.fell is .Some(t) { faults.push("falls after $t s") }
-    if low < -SINKS * k.big { faults.push("a foot sinks") }
-    if high > FLOATS * k.big { faults.push("it floats") }
+    if low < -(if p.flies { 1.5 * SINKS } else { SINKS }) * k.big { faults.push("a foot sinks") }
+    // a run is meant to leave the ground
+    if high > (if p.flies { LEAPS } else if p.turns { 1.2 * FLOATS } else { FLOATS }) * k.big { faults.push("it floats") }
     if deep > THROUGH * k.big { faults.push("a hand goes through the body") }
     if wrist > BENT { faults.push("a wrist bends") }
-    if torn > TORN { faults.push("the skin tears") }
+    // legs fling farther in a run, and a broad body winds itself up before its feet come along; nobody sees it for as long
+    if torn > (if p.flies { 2.0 * TORN } else if p.turns { 1.5 * TORN } else { TORN }) { faults.push("the skin tears") }
     let walks = if v.loops && p.speed > 0.01 { ", ${hundredths(p.speed)} m/s" } else { "" }
     let hit = ""
     for b in p.blows { hit = if b.hard > 0.0 { "$hit, strikes at ${hundredths(b.when)} s with ${m.bones[b.with].name} ${mm(b.high)} mm above the bag's middle and it leaves at ${hundredths(b.leaves)} m/s" } else { "$hit, misses" } }

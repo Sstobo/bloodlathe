@@ -4,6 +4,7 @@ Newest first.
 
 **1 January 2027**
 
+- **Everybody runs in a way of their own, and turns with their feet.** Running was one recorded jog, the same for a girl and a giant, and turning on the spot didn't exist. Now `Run` comes from the weight and the legs of each character: somebody light bounds, an ogre pounds along low. In `Turn_Left` and `Turn_Right` the head looks first and the feet step round. They set off, slow down and run bends without falling. New characters have them by themselves, and [older ones with three lines](docs/movement.md#running-and-turning), no new drawing needed
 - **People walk like people.** In the walk every character makes for itself, `Walk`, hips and shoulders turned as one, the feet stayed flat and the arms hung stiff. Now the shoulders follow behind the hips, each arm swings with the other leg, and the heel lifts to push off. `Stand` was frozen: now it breathes, looks about and shifts its weight. Broad, heavy creatures no longer limp, and lopsided ones no longer drift sideways. Build yours again with `./bloodlathe build NAME move`, no new drawing needed
 - **A walk of its own.** Proud, weary, brisk, swaggering or wary: the questions about your picture pick one, and [one word changes it](docs/movement.md#how-it-carries-itself)
 - **Long bird legs keep their thickness.** On the raptor's skeleton the raised claw was taken for the leg, so on long legs the joints ended up beside it, and the shin went thin in mid-step. Build yours again, no new drawing needed
