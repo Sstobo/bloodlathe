@@ -12,8 +12,8 @@
 /// weight falls FILE.glb [humanoid.moves]: throws a finished creature down from every side, trips it over a log and a crate, and says whether it gets up as it should. Ends with 2 if something is wrong: engine/play/moves/tumble.blood.
 /// weight soles FILE.glb [OUT.glb]: poses the skin of the finished file 120 times a second in every move it has, and names the worst moment of each: how deep in the floor, when, and by which bone. With OUT the hips are lifted first wherever the skin stood in the floor. Ends with 2 if one is still too deep: soles.blood.
 /// weight bends FILE.glb [OUT.glb]: does a joint bend the wrong way in any of its moves? With OUT it is put right first, and the file is written. Ends with 2 if a joint is still past its limit: engine/play/moves/joints.blood, and fingers.blood beside it.
-/// weight find BODY.glb: where its joints are. If the file has a skeleton already, how far each is from the one that is there.
-/// weight shares BODY.glb KIND shares.json: compares the body's proportions with those of its kind (human, dwarf, goblin-big ...) and says what is off: shares.blood.
+/// weight find BODY.glb [eyes=FILE.glb]: where its joints are. If the file has a skeleton already, how far each is from the one that is there.
+/// weight shares BODY.glb KIND shares.json [eyes=FILE.glb]: compares the body's proportions with those of its kind (human, dwarf, goblin-big ...) and says what is off: shares.blood.
 namespace weight
 
 pub fn main() -> u8 {
@@ -31,11 +31,19 @@ pub fn main() -> u8 {
 }
 priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unknown, Wrong, model.Bad, moves.Bad, std.sys.IoError, std.json.Bad, std.Malformed } {
     let args = std.os.args()
-    if args.len() == 2 && args[0] == "find" { return find(model.read(std.sys.Fs.read(args[1])?)?)? }
+    // a model of the bare shape has no eyes: eyes=FILE.glb names the one that has them
+    let eyes: Vec<sinew.V> = []
+    if args.len() > 2 && (args[0] == "find" || args[0] == "shares") && args[args.len() - 1].starts_with("eyes=") {
+        let said = args[args.len() - 1].split("=")
+        if std.sys.Fs.exists(said[1])? { eyes = eyes_of(model.read(std.sys.Fs.read(said[1])?)?) }
+        args.truncate(args.len() - 1)
+    }
+    if args.len() == 2 && args[0] == "find" { return find(model.read(std.sys.Fs.read(args[1])?)?, eyes)? }
     if args.len() == 4 && args[0] == "shares" {
         let all = std.json.decode<Vec<Kin>>(std.sys.Fs.read_text(args[3])?)?
         let k = all.find_index { k => k.name == args[2] } ?? fail Unknown { name: args[2].clone() }
-        let f = skin(model.read(std.sys.Fs.read(args[1])?)?, 0).stands()?
+        let m = model.read(std.sys.Fs.read(args[1])?)?
+        let f = skin(m, 0).stands_seen(if eyes.len() > 0 { eyes } else { eyes_of(m) })?
         let off = 0u64
         for (name, much, least, most) in f.shares(all[k])? {
             let round = (much * 10.0).round() / 10.0
@@ -96,7 +104,7 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unkno
             body.parts = parts
         }
         let given: Vec<Kept> = if kept != "" && std.sys.Fs.exists(kept)? { std.json.decode<Vec<Kept>>(std.sys.Fs.read_text(kept)?)? } else { [] }
-        let found = skin(body, dress.under).stands_with([j.name.clone() for j in given])?
+        let found = skin(body, dress.under).stands_with([j.name.clone() for j in given], eyes_of(body))?
         for note in found.notes { std.sys.Stdio.write_out("note: $note\n")? }
         if given.len() > 0 {
             let far: f64 = 0.0
@@ -221,8 +229,8 @@ priv fn falls(m: model.Model, human: str) needs { std.sys.Fs, std.sys.Stdio } fa
 @derive(std.Json)
 priv struct Kept { name: str, at: Vec<f64> }
 
-priv fn find(m: model.Model) needs { std.sys.Stdio } fails { Unknown, std.sys.IoError } {
-    let f = skin(m, 0).stands()?
+priv fn find(m: model.Model, eyes: Vec<sinew.V>) needs { std.sys.Stdio } fails { Unknown, std.sys.IoError } {
+    let f = skin(m, 0).stands_seen(if eyes.len() > 0 { eyes.clone() } else { eyes_of(m) })?
     let now: Vec<model.Stand> = [b.rest for b in m.bones]
     let at: Vec<math.Mat4> = []
     let bent: Vec<math.Mat4> = []

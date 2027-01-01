@@ -29,6 +29,8 @@
 | A stare | Too much white, or the opening is too tall. Set `wide` and `high` in [`eyes.json`](character-files.md#eyes) |
 | Two eyes in one socket | An eye was painted on. Order the sheet again with empty sockets |
 | A dark streak of brow on the temple | Try `"spin": "--straight --unturned --temples"`, and look at both sides afterwards |
+| It stands straighter, slimmer or barer than in your picture | The drawing of the body lost it. `./bloodlathe shape NAME` says what, and [how to have it drawn](drawings.md#is-it-still-the-same-creature). What is made from it has to be made again too |
+| Small human feet on a heavy creature | `"feet": "own"` in `brief.json`, outside of `sheets`, and build again. No new drawing |
 | Coarse hands, feet or folds | It is the quick first model. `./bloodlathe better NAME` |
 | Wings, necks or heads too large or too small | The lengths were measured wrong in the picture. [Wings](creatures.md#wings): `./bloodlathe wings NAME bat span=6`. [Necks and heads](creatures.md#beast-four-legs-and-long-necks): three numbers in `brief.json` |
 | Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal). Still too soft on a person: [`./bloodlathe closer NAME`](drawings.md#closer-still) |

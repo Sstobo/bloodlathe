@@ -57,6 +57,23 @@ test "ears alone are no arms" {
     assert said == "a whole arm"
 }
 
+test "under a hump the head is where the eyes are, and the hump goes with the back" {
+    let boxes: Vec<[f64; 6]> = [
+        [0.04, 0.0, -0.12, 0.18, 0.26, 0.0], [-0.18, 0.0, -0.12, -0.04, 0.26, 0.0], [0.04, 0.0, -0.12, 0.18, 0.04, 0.1], [-0.18, 0.0, -0.12, -0.04, 0.04, 0.1],
+        [-0.18, 0.26, -0.14, 0.18, 0.6, 0.04], [-0.1, 0.6, -0.14, 0.1, 0.98, 0.0], [-0.08, 0.44, 0.04, 0.08, 0.6, 0.15], [-0.42, 0.48, -0.1, 0.42, 0.54, -0.02],
+    ]
+    let eyes: Vec<sinew.V> = [sinew.v(0.03, 0.53, 0.15), sinew.v(-0.03, 0.53, 0.15)]
+    let (blind, f) = (squat(boxes).stands()?, squat(boxes).stands_seen(eyes)?)
+    assert blind.place("Head")?.y > 0.56
+    let (head, neck, hump) = (f.place("Head")?, f.place("neck_01")?, f.place("hump")?)
+    assert head.y < 0.53 && head.z > neck.z && neck.y < 0.56 && hump.y > 0.9
+    // whose head is on top of him keeps it, eyes or not
+    let plain = armless(0.3)
+    plain.push([-0.38, 0.48, -0.04, 0.38, 0.54, 0.04])
+    let (a, b) = (squat(plain).stands()?, squat(plain).stands_seen([sinew.v(0.06, 0.8, 0.14), sinew.v(-0.06, 0.8, 0.14)])?)
+    assert a.place("Head")?.sub(b.place("Head")?).long() < 0.000001
+}
+
 test "a tip is looked at no further round than it must, and the answer is that of a walk over the whole skin" {
     let s = squat(armless(0.34))
     let foot = 0u64

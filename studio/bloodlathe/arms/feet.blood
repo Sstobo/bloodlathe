@@ -3,7 +3,8 @@
 namespace arms
 
 /// long: from heel to toe, as a share of the height; 0 keeps the figure's own. broad: how much wider than a person's; none: a person's, or thinner under a thinner shin.
-pub struct Tread { pub long: f32 = 0.0, pub broad: Option<f32> = .None }
+/// most: a figure whose shins are more than so many times as thick as a person's keeps the feet it was drawn with, because a person's would look like a child's on it; 0 for no such limit.
+pub struct Tread { pub long: f32 = 0.0, pub broad: Option<f32> = .None, pub most: f32 = 0.0 }
 
 /// Where a shin's skin lies round its bone: how far out, at each height and on each side.
 const ROWS: u64 = 40
@@ -63,6 +64,48 @@ priv fn reach(m: model.Model, body: model.Part, mine: Stood, side: str) -> f32 f
     toe - heel
 }
 
+/// How thick both its shins are a little above the ankle, beside a person's of the same height.
+priv fn shins(m: model.Model, body: model.Part, mine: Stood, foot: model.Model, theirs: Stood) -> f32 fails { Wrong } {
+    let tall = body.high.y - body.low.y
+    let (a, k) = (theirs.at[there(foot, "foot_l")?], theirs.at[there(foot, "calf_l")?])
+    // theirs on a person of the height that goes with such a shin
+    let size = PERSON_SHIN * tall / (k.y - a.y)
+    let (sum, many) = (0.0f32, 0.0f32)
+    for i in 0..foot.parts[0].points.len() / model.POINT {
+        let p = spot(foot.parts[0], i)
+        let h = (p.y - a.y) / (k.y - a.y)
+        if h < 0.22 || h > 0.46 { continue }
+        let off = p.sub(a.add(k.sub(a).scale(h)))
+        off.y = 0.0
+        sum += off.length() * size
+        many += 1.0
+    }
+    if many == 0.0 { return 1.0 }
+    let usual = sum / many
+    let (own, count) = (0.0f32, 0.0f32)
+    for side in SIDES {
+        let (calf, ankle) = (there(m, "calf$side")?, there(m, "foot$side")?)
+        let (knee, joint) = (mine.at[calf], mine.at[ankle])
+        let way = knee.sub(joint)
+        let is_shin: Vec<bool> = [b.name.ends_with(side) && (b.name.starts_with("calf") || b.name.starts_with("foot")) for b in m.bones]
+        for i in 0..body.points.len() / model.POINT {
+            let o = Owner.of(body, i)
+            let much = 0.0f32
+            for j in 0u64..4 { if is_shin[o.bones[j]] { much += o.much[j] } }
+            let p = spot(body, i)
+            let h = (p.y - joint.y) / way.y
+            if much < 0.6 || h < 0.22 || h > 0.46 { continue }
+            let off = p.sub(joint.add(way.scale(h)))
+            off.y = 0.0
+            own += off.length()
+            count += 1.0
+        }
+    }
+    if count == 0.0 { 1.0 } else { own / count / usual }
+}
+/// From ankle to knee, as a share of a person's height.
+const PERSON_SHIN: f32 = 0.235
+
 pub fn footed(mut m: model.Model, foot: model.Model, w: Tread) -> Told fails { Wrong, image.Error } {
     let text = ""
     let which = m.parts.find_index { p => p.name == "body" } ?? 0
@@ -71,6 +114,10 @@ pub fn footed(mut m: model.Model, foot: model.Model, w: Tread) -> Told fails { W
     let look = image.decode(foot.pictures[foot.materials[0].picture ?? 0], image.Caps.default())?
     let mine = Stood.of(m)
     let theirs = Stood.of(foot)
+    if w.most > 0.0 {
+        let thick = shins(m, body, mine, foot, theirs)?
+        if thick > w.most { return Told { text: "it keeps the feet it was drawn with: its shins are ${tenth(thick)} times as thick as a person's, and ready-made feet are for at most ${tenth(w.most)}\n" } }
+    }
     let from = foot.parts[0].clone()
     let n = from.points.len() / model.POINT
     let tall = body.high.y - body.low.y

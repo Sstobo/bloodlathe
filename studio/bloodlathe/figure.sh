@@ -26,8 +26,8 @@ options=$(sed -n 's/.*"spin": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); 
 hand=$(sed -n 's/.*"hand_percent": *\([0-9.]*\).*/\1/p' "$me/brief.json" | head -1); [ -z "$hand" ] || options="$options --hand $hand"
 # Nobody shapes a hand here: they never came out well, and the wrist always showed. So the brief has to say whose arms it gets.
 arms=$(sed -n 's/.*"arms": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -n "$arms" ] || { echo "brief.json doesn't say \"arms\": man or woman, or own if its hands are nothing like a person's" >&2; exit 1; }
-# Bare feet come ready-made as well. "feet": man or woman, else those of the arms if the brief says its feet are bare; own for boots and for feet that are nothing like a person's.
-feet=$(sed -n 's/^  "feet": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -n "$feet" ] || { feet=own; ! grep -q '"feet": *"bare"' "$me/brief.json" || [ "$arms" = own ] || feet=${arms%% *}; }
+# Bare feet come ready-made as well. "feet": man or woman, else those of the arms if the brief says its feet are bare; own for boots and for feet that are nothing like a person's. Under legs far thicker than a person's they stay as they were drawn, unless "feet" says otherwise.
+feet=$(sed -n 's/^  "feet": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -n "$feet" ] || { feet=own; ! grep -q '"feet": *"bare"' "$me/brief.json" || [ "$arms" = own ] || feet="${arms%% *} most=2"; }
 # what kind of hand: as it was drawn, or one of the ready-made ones
 hands=$(sed -n 's/^ *"hands": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); case $hands in ""|drawn|person|brute|stout) ;; *) echo "\"hands\" in brief.json is drawn, person, brute or stout, not $hands" >&2; exit 1 ;; esac
 # where the sleeves come later, as real cloth, the body may have none to look for, unless he wears a shirt under it: then the ready-made skin begins below the elbow
@@ -98,8 +98,8 @@ light)
   shape=$o/body.glb; [ ! -f "$o/body-drawn.glb" ] || shape=$o/body-drawn.glb
   [ ! -f "$o/body-shape.glb" ] || shape=$o/body-shape.glb
   # a first model is slimmed all the same: `stand` says again what it couldn't find, and the painted figure is left
-  found=1; out/weigh find "$shape" > "$o/joints.txt" || { [ -n "$quick" ] || exit 1; found=; }
-  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || [ -z "$found" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json
+  found=1; out/weigh find "$shape" "eyes=$o/body.glb" > "$o/joints.txt" || { [ -n "$quick" ] || exit 1; found=; }
+  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || [ -z "$found" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json "eyes=$o/body.glb"
   # a ball round the head, one round each hand as big as it is tall, and a small one on each eye, a little wider than the eye
   care=$(awk -v hand="$(awk -v t="$tall" 'BEGIN{print 0.08*t}')" '$1=="Head"{hx=$2;hy=$3;hz=$4} $1=="crown"{cy=$3} $1=="hand_l"||$1=="middle_02_l"{lx+=$2/2;ly+=$3/2;lz+=$4/2} $1=="hand_r"||$1=="middle_02_r"{rx+=$2/2;ry+=$3/2;rz+=$4/2}
     END{printf "care=%.3f,%.3f,%.3f,%.3f,8,SHARE care=%.3f,%.3f,%.3f,%.3f,4 care=%.3f,%.3f,%.3f,%.3f,4", hx,(hy+cy)/2,hz+0.03,(cy-hy)*0.7, lx,ly,lz,hand, rx,ry,rz,hand}' "$o/joints.txt")
@@ -177,6 +177,8 @@ move)
     [ -f "$to" ] || continue
     [ "$to" = "$o/$name.glb" ] && show=$o/show.glb || show=
     echo "$(basename "$to")" >> "$o/seen.txt"
+    # skin of a great foot that hangs on its shin would be dragged into the floor at every step: it goes to the foot before anybody walks
+    out/loose soles "$to" "$to" > /dev/null 2>&1 || true
     # shellcheck disable=SC2086
     c=0; out/perform-tool "$sheet" "$to" "$o/moved.glb" $show >> "$o/seen.txt" || c=$?
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
@@ -231,6 +233,12 @@ fit)
   if [ $side != 4096 ] && [ -f "$o/body-shape.glb" ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=10000 graphics=110; elif [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=12500 graphics=140; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
 *) echo "look, spin, light, stand, arms, move, wear or fit, not $step" >&2; exit 1 ;;
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
+# is it still the creature that was drawn? By its outlines, without a picture: shape-beside.png. A fast one isn't asked
+if [ -f "$o/$name.glb" ] && ! grep -q '^ *"fast": *true' "$me/brief.json"; then
+  from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" shape || true
+  node studio/bloodlathe/skill/scripts/shape.mjs model "$me" "$o/$name.glb" "$o/shape-beside.png" > "$o/shape.txt" 2>&1 || true; cat "$o/shape.txt"; ! grep -q "NOT GOOD" "$o/shape.txt" || good=2
+  node studio/bloodlathe/skill/scripts/steps.mjs built "$name" shape "$from" "$o" || true
+fi
 # what it carries, looked at on the finished figure: gear-seen.png
 if [ -f "$o/$name.glb" ] && { [ -n "$gear" ] || [ -f "$me/source/fit.json" ]; }; then out/loose seen "$o/$name.glb" "$o/gear-seen.png" || good=2; fi
 if [ -f "$o/$name.glb" ] && grep -q '^ *"wings": *"' "$me/brief.json"; then studio/bloodlathe/wings.sh "$name" || { [ $? -eq 2 ] || exit 1; good=2; }; fi

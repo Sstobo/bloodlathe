@@ -128,6 +128,42 @@ priv fn midst(v: View, sheet: image.Image) -> Option<f32> {
     .Some((eyes[0].x0 + eyes[0].x1 + eyes[1].x0 + eyes[1].x1).to_f32() * 0.25)
 }
 
+/// Both eyes as the front shows them: the middle between them, and how far apart they are, in dots of the cell.
+priv fn eyes_ahead(v: View, sheet: image.Image) -> Option<(math.Vec2, f32)> {
+    let eyes = patches(marked(sheet), sheet.w.to_u64(), 0, 0, v.w, v.h)
+    if eyes.len() != 2 { return .None }
+    let at = [math.Vec2.new((q.x0 + q.x1).to_f32() * 0.5, (q.y0 + q.y1).to_f32() * 0.5) for q in eyes]
+    let apart = at[0].distance(at[1])
+    if apart < 6.0 { .None } else { .Some((at[0].lerp(at[1], 0.5), apart)) }
+}
+/// How near to the front the skin is at this column and height. None: nothing is there.
+priv fn Made.face(m: Made, x: f32, y: f32) -> Option<f32> {
+    let z = m.hi.z
+    while z > m.lo.z { if m.solid.at(math.Vec3.new(x, y, z)) < 0.0 { return .Some(z) }; z -= m.solid.step * 0.5 }
+    .None
+}
+/// A hunch, a shell or a tree on the back can rise above the head, and `seated` looks for a head at the top: an ogre got his on the stump he carries. Both sheets show where the eyes are, so where the
+/// skins put them half a head away from where they are drawn, the drawn eyes say place and size. None: the head sits where it was drawn, or the eyes don't tell.
+pub fn low_seat(body: Made, part: Made, drawn: image.Image, face: image.Image, now: Seat) -> Option<Seat> needs { std.tasks.Tasks } {
+    if body.views.is_empty() || part.views.is_empty() { return .None }
+    let .Some((one, wide)) = eyes_ahead(body.views[0], drawn) else { return .None }
+    let .Some((other, large)) = eyes_ahead(part.views[0], face) else { return .None }
+    let (b, c) = (body.cams[0], part.cams[0])
+    let own = math.Vec2.new((other.x - c.cx) / c.s, (c.cy - other.y) / c.s)
+    let there = math.Vec2.new((one.x - b.cx) / b.s, (b.cy - one.y) / b.s)
+    let lies = now.on(math.Vec3.new(own.x, own.y, 0.0))
+    if (lies.y - there.y).abs() < 0.5 * part.high * now.size { return .None }
+    // two small sockets say the size only roughly: the pictures of both faces say it better
+    let s = wide / large
+    let (px0, _, py0, _) = part.views[0].reach()
+    let l = found_in(body.views[0], part.views[0], [s * (1.0 + (i.to_f32() - 8.0) * 0.015) for i in 0u64..17], (one.x - other.x * s + px0 * s - 4.0, one.x - other.x * s + px0 * s + 4.0, one.y - other.y * s + py0 * s - 4.0, one.y - other.y * s + py0 * s + 4.0), px0, py0, 1)
+    if l.alike < 0.35 { l = Overlay { size: s, x: one.x - other.x * s, y: one.y - other.y * s, alike: l.alike } }
+    let seat = l.seat(b, c)
+    let (.Some(z), .Some(near)) = (body.face(there.x, there.y), part.face(own.x, own.y)) else { return .None }
+    seat.at.z = z - near * seat.size
+    .Some(seat)
+}
+
 /// Where in the body's picture the part's lies best. where: its left edge from, to, its top from, to. The lowest quarter of the part, its cut neck, doesn't count.
 priv fn found_in(body: View, part: View, sizes: Vec<f32>, where: (f32, f32, f32, f32), px0: f32, py0: f32, pace: u64) -> Overlay needs { std.tasks.Tasks } {
     let (_, px1, _, py1) = part.reach()

@@ -64,9 +64,9 @@ test "a slim model whose own joints can't be made out stands on those of the ful
     let names: Vec<str> = [j.0.clone() for j in plated(false).stands()?.joints]
     // one flat plate: no legs, no arms
     let plate = Skin.new([sinew.v(0.0, 0.0, 0.0), sinew.v(1.0, 0.0, 0.0), sinew.v(0.0, 1.0, 0.0)], [0u32, 1, 2], [0u32, 1, 2], 0)
-    assert plate.stands_with(names)?.notes.len() == 1
+    assert plate.stands_with(names, [])?.notes.len() == 1
     // with one missing there is nothing to stand on, and it says what it couldn't find
     let few: Vec<str> = [n.clone() for n in names if n != "calf_r"]
-    let said = try { plate.stands_with(few)?; "" } catch { Unknown { name } => name }
+    let said = try { plate.stands_with(few, [])?; "" } catch { Unknown { name } => name }
     assert said == "a pair of legs"
 }
