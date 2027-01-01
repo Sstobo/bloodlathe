@@ -38,6 +38,13 @@ priv fn first(m: model.Model, kilos: f32, name: str) -> Played fails { moves.Bad
     for s in sheet.moves { if s.name == name { return sheet.play(m, s, 1.0)? } }
     fail moves.Bad { why: "its first sheet has no $name" }
 }
+/// A run by its own weight. No first sheet has one: everybody begins with the recorded jog.
+priv fn runs(m: model.Model, kilos: u64, speed: f32) -> Played fails { moves.Bad, std.json.Bad, std.Malformed } {
+    let sheet = std.json.decode<Sheet>("""
+        {"name": "x", "kilos": $kilos, "moves": [{"name": "Run", "loops": true, "steps": [{"run": $speed}]}]}
+        """)?
+    sheet.play(m, sheet.moves[0], 1.0)?
+}
 /// Where the hips are as a move ends, and where they look, in degrees to the left.
 priv fn ends(m: model.Model, mv: model.Move) -> (math.Vec3, f32) fails { moves.Bad } {
     let now: Vec<model.Stand> = [b.rest for b in m.bones]
@@ -90,13 +97,13 @@ test "nobody walks in a way that isn't known" {
     assert(none.speed < 0.0)
 }
 
-@tag("compiled") test "a run leaves the ground, and a heavy body runs slower than a light one" {
+@tag("compiled") test "a run by its own weight leaves the ground, light or heavy" {
     provide { std.sys.Host } {
         let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
-        let (light, heavy) = (first(m, 75.0, "Run")?, first(m, 600.0, "Run")?)
+        let (light, heavy) = (runs(m, 75, 3.5)?, runs(m, 600, 2.5)?)
         assert(light.fell is .None && heavy.fell is .None)
         assert(light.speed > 3.0)
-        assert(heavy.speed < 0.9 * light.speed)
+        assert(heavy.speed > 1.8)
         let (l, r) = (of(m, "ball_l")?, of(m, "ball_r")?)
         let (least, most): (f32, f32) = (9.0, -9.0)
         for i in 0..(light.made.seconds * 60.0).to_u64() {
@@ -146,5 +153,13 @@ test "nobody walks in a way that isn't known" {
         // it set off backwards once, thrown back by a foot far ahead
         assert(far[1] > far[0] + 1.0)
         assert(far[2] > far[1] + 1.5)
+    }
+}
+
+test "a first sheet has turns, and leaves running to the recorded jog" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        let sheet = std.json.decode<Sheet>(first_sheet("somebody", 80.0, m, "")?)?
+        assert([s.name.clone() for s in sheet.moves] == ["Stand", "Walk", "Turn_Left", "Turn_Right"])
     }
 }

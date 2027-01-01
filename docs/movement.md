@@ -30,7 +30,6 @@ node -p 'require("./library/parts/humanoid/moves.json").map(m => m.name + ": " +
   "moves": [
     {"name": "Stand", "loops": true, "steps": [{"stand": 8}]},
     {"name": "Walk", "loops": true, "steps": [{"walk": 0.96}]},
-    {"name": "Run", "loops": true, "steps": [{"run": 2.7}]},
     {"name": "Turn_Left", "steps": [{"stand": 1.5, "turn": 90, "steady": true}]},
     {"name": "Turn_Right", "steps": [{"stand": 1.5, "turn": -90, "steady": true}]}
   ]
@@ -58,7 +57,7 @@ Every word is explained in [`sheet.blood`](../studio/bloodlathe/perform/sheet.bl
 
 ### Running and turning
 
-`Run` is worked out from the same body: how heavy it is for its legs says how long a foot stands, how far it flies between two steps and how fast it gets. Somebody light bounds, a giant pounds along low over the ground. Every step of a move can run or turn:
+Everybody runs with the recorded `Jog_Fwd_Loop`, which comes along by itself. `Turn_Left` and `Turn_Right` are worked out from the body. Every step of a move of its own can turn, or run:
 
 ```json
 {"name": "Chase", "steps": [
@@ -69,12 +68,12 @@ Every word is explained in [`sheet.blood`](../studio/bloodlathe/perform/sheet.bl
 ]}
 ```
 
-- `run`: metres a second. It sets off from a stand or out of a walk, and takes a few steps to slow down. Somebody with very broad hips stops before he walks on.
+- `run`: metres a second. This isn't the recorded jog but a run worked out from its weight: heavy bodies pound along low and slowly. For a loop of it, add `{"name": "Run", "loops": true, "steps": [{"run": 2.7}]}`. It sets off from a stand or out of a walk, and takes a few steps to slow down. Somebody with very broad hips stops before he walks on.
 - `turn`: degrees to its left, less than 0 to its right. On the spot the head looks there first, the chest follows, and the feet step round. On its way it goes in an even bend and leans into it.
 - `steady`: not done before both feet stand.
 - How it runs: `"run": {…}` beside `walk`, with `stands` and `airs` in seconds, `kicks` and `wide` in lengths of its leg, `leans`, `arms`, `elbows` and `counters` in degrees.
 
-**A `character.json` you have doesn't get them by itself.** Add the three lines above, with a speed about three times the one of its walk, or delete the file, and run `./bloodlathe build NAME move`. The recorded `Jog_Fwd_Loop` and `Sprint_Loop` stay as they are.
+**A `character.json` you have doesn't get the turns by itself.** Add the two lines above, or delete the file, and run `./bloodlathe build NAME move`.
 
 ### How it carries itself
 
