@@ -91,7 +91,7 @@ Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest b
 ./bloodlathe start NAME PICTURE.png "who it is, in one line" answers.json
 ```
 
-Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own. An answer that can't be made as it is gets the nearest that can, and `start` prints each such change under `CHANGED`: read them, and begin again with better answers if one is wrong, before anything is drawn.
+Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own. **Where they ask for `sizes`, measure them in the picture,** all with the same ruler: a wing, a neck or a head comes out as long as you say. An answer that can't be made as it is gets the nearest that can, and `start` prints each such change under `CHANGED`: read them, and begin again with better answers if one is wrong, before anything is drawn.
 
 **You choose what it is made of.** One of the questions is `materials`: steel, painted metal, cloth, leather, skin, fur, scales and so on, each with its colour and its places. The build finds each on the finished model and lets it shine as that stuff does, and light goes into the skin. [How to choose well](#what-it-is-made-of).
 

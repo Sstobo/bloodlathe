@@ -416,6 +416,39 @@ test "a nose that only the profiles draw long keeps its tip" {
     }
 }
 
+/// Eight drawings of a ball with two thin horns standing on it, 32 apart. aside: how far from the middle the slanted sides draw them. hole: where both profiles leave a piece of the horn out.
+priv fn two_horned(aside: f32, hole: (f32, f32)) -> (Vec<View>, Vec<Cam>) {
+    let views: Vec<View> = []
+    for k in 0..8u64 {
+        let d: Vec<f32> = []
+        for y in 0..160u64 { for x in 0..160u64 {
+            let (u, up) = (x.to_f32() - 80.0, 100.0 - y.to_f32())
+            let off = if k % 4 == 0 { 16.0f32 } else if k % 4 == 2 { 0.0 } else { aside }
+            let horn = ((u.abs() - off).abs() - 3.0).max(up - 50.0).max(-up)
+            if k % 4 == 2 && up > hole.0 && up < hole.1 { horn = (up - hole.0).min(hole.1 - up).max(horn) }
+            d.push((std.f32.hypot(u, up) - 30.0).min(horn))
+        } }
+        views.push(View { w: 160, h: 160, d, light: [] })
+    }
+    (move views, [Cam { yaw: k.to_f32() * 45.0 * DEGREE, cx: 80.0, cy: 100.0 } for k in 0..8u64])
+}
+
+test "horns that the slanted sides draw too close together keep their tips, and get no fatter" {
+    let (views, cams) = two_horned(5.0, (0.0, 0.0))
+    let (lo, hi) = (math.Vec3.splat(-60.0), math.Vec3.splat(60.0))
+    let (mine, from) = ([views[k].clone() for k in 0..8u64 if k % 2 == 0], [cams[k] for k in 0..8u64 if k % 2 == 0])
+    let (loose, aside) = ([views[k].clone() for k in 0..8u64 if k % 2 == 1], [cams[k] for k in 0..8u64 if k % 2 == 1])
+    provide { std.tasks.PoolTasks } {
+        let body = room_of(mine, from, lo, hi, 1.0)
+        let room = room_of(loose, aside, lo, hi, 1.0, 100.0)
+        for x in [-16.0f32, 16.0] { assert body.at(math.Vec3.new(x, 46.0, 0.0)) < 0.0; assert room.at(math.Vec3.new(x, 46.0, 0.0)) > 0.0 }
+        room.yielding(body, slim(mine, 2.0), from, 60.0, 20.0)
+        body.within(room)
+        for x in [-16.0f32, 16.0] { for y in [34.0f32, 40.0, 46.0] { assert body.at(math.Vec3.new(x, y, 0.0)) < -1.0; assert body.at(math.Vec3.new(x, y, 6.0)) > 0.0; assert body.at(math.Vec3.new(x + 6.0, y, 0.0)) > 0.0 } }
+        assert body.at(math.Vec3.new(0.0, 40.0, 0.0)) > 0.0
+    }
+}
+
 test "a bright blue lamp on a blue backdrop is part of the figure, the backdrop and its soft edge are not" {
     let back = shapes.v3(0.12, 0.25, 0.82)
     let visor = shapes.v3(0.05, 0.7, 1.0)

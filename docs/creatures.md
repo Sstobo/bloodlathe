@@ -64,7 +64,7 @@ A hydra, or anything on four legs with 1 to 9 long necks.
 - **Don't draw one without its `-normal`.** Without them a head came out with four eyes.
 - Weak spots: the crowns of the heads are blurred from straight above, and teeth are plain cones. Only one such beast has been made so far.
 
-`"necks"` and `"tall"`, the height of the back in metres, are in `studio/creatures/NAME/brief.json`.
+`"necks"` and `"tall"`, the height of the back in metres, are in `studio/creatures/NAME/brief.json`. So are `"neck_long"`, `"neck_thick"` and `"head_long"`, also in metres: the questions ask how long these are in your picture, because on its own sheet no drawing shows how large a neck or a head is. Heads too small, necks too long? Change them there and run `./bloodlathe build NAME dress light join check`: some seconds, no drawing. Without them it gets the usual ones.
 
 ### It knows how to fight
 
@@ -199,6 +199,7 @@ For a person, a monster on two legs, an `animal` or a `beast`. Not for a `snake`
 
 ```sh
 ./bloodlathe wings NAME bat
+./bloodlathe wings NAME bat span=6
 ./bloodlathe wings NAME feathers size=0.8 colours=#8a5a40,#2a1a14
 ./bloodlathe wings NAME none
 ```
@@ -206,7 +207,8 @@ For a person, a monster on two legs, an `animal` or a `beast`. Not for a `snake`
 It takes seconds. The word goes into `brief.json` as `"wings": "bat"`, so every later build keeps them. The body without them stays beside it as `NAME-wingless.glb`.
 
 - **Nobody draws them.** `bat` is skin between an arm and three long fingers, for dragons, gargoyles and demons. `feathers` is 29 long feathers a wing under rows of small ones, for angels and birds.
-- **Size and place come from the body,** its skeleton and its back. `size=0.8` makes them smaller.
+- **They are as large as in your picture.** The questions ask how long a wing is there, and `brief.json` keeps it as `span=6`, metres from tip to tip. `span=` sets another. Where no picture shows them they get what is usual for such a body, and `size=0.8` makes them smaller than that.
+- **Their place comes from the body,** its skeleton and its back.
 - **Colours come from its skin.** `colours=` sets them: over the bones or on the small feathers first, then between the bones or on the long feathers.
 - **They are folded in every move it has,** and it gets two more: `Hover` and `Fly`. Both are loops. In the file it hangs just high enough that no wingtip meets the ground, and your game moves it from there.
 - **The beat isn't made up.** It is one beat of a flyer worked out by physics, whose wings push air and follow a measured bat.

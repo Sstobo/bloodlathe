@@ -35,8 +35,8 @@ impl shapes.Field for Solid {
     fn paint(_f: Self, _p: math.Vec3, _n: math.Vec3) -> shapes.Paint { shapes.Paint { c: math.Vec3.splat(0.5) } }
 }
 
-/// The room all outlines leave.
-pub fn room_of(views: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, step: f32) -> Solid needs { std.tasks.Tasks } {
+/// The room all outlines leave. far: a spot this many dots outside of one of them is outside enough, and isn't measured against the rest.
+pub fn room_of(views: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, step: f32, far: f32 = 20.0) -> Solid needs { std.tasks.Tasks } {
     let s = Solid { lo: lo, step: step, nx: ((hi.x - lo.x) / step).to_u64() + 2, ny: ((hi.y - lo.y) / step).to_u64() + 2, nz: ((hi.z - lo.z) / step).to_u64() + 2, v: [] }
     let v: Vec<f32> = Vec.filled(s.nx * s.ny * s.nz, FAR)
     let slab = s.nx * s.ny
@@ -47,7 +47,7 @@ pub fn room_of(views: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, s
             for c in 0..views.len() {
                 let q = cams[c].see(p)
                 most = std.f32.max(most, at(views[c].d, views[c].w, views[c].h, q.x, q.y) / cams[c].s)
-                if most > 20.0 { break }
+                if most > far { break }
             }
             out[o] = most
         }
@@ -184,6 +184,68 @@ pub fn Solid.spared(mut s: Solid, views: Vec<View>, cams: Vec<Cam>, most: f32) {
     }
 }
 
+/// Slides the largest value within `reach` dots, or the mean, along every row and then along every column.
+priv fn spread_of(v: Vec<f32>, w: u64, h: u64, reach: u64, mean: bool) -> Vec<f32> {
+    let now = v.clone()
+    for (n, stride, lines, hop) in [(w, 1u64, h, w), (h, w, w, 1u64)] {
+        let old = now.clone()
+        for l in 0..lines {
+            for i in 0..n {
+                let (most, sum, many) = (0.0f32, 0.0f32, 0.0f32)
+                for j in (if i > reach { i - reach } else { 0 })..std.num.min(i + reach + 1, n) {
+                    let x = old[l * hop + j * stride]
+                    most = std.f32.max(most, x)
+                    sum += x
+                    many += 1.0
+                }
+                now[l * hop + i * stride] = if mean { sum / many } else { most }
+            }
+        }
+    }
+    now
+}
+
+/// The slanted sides may cut nothing slim away that a straight side shows: a painter never turns two horns, ears or antlers by quite 45 degrees, and where the slanted outlines missed them
+/// their tips were gone, and small ears altogether. So wherever a slim part of a straight drawing would be left without room, the slanted outlines give way, by just as much as it needs and
+/// no more than `most`, and flowing from dot to dot, so that the part stays smooth. s: the room the slanted outlines leave. bound: the room of the straight ones. slims: the straight drawings with only their slim parts.
+pub fn Solid.yielding(mut s: Solid, bound: Solid, slims: Vec<View>, cams: Vec<Cam>, half: f32, most: f32) needs { std.tasks.Tasks } {
+    let needs_: Vec<Vec<f32>> = [[] for _v in slims]
+    std.tasks.par_for_chunks_mut(mut needs_.view_of_mut(), 1, { (k: u64, mut out: [Vec<f32>]) -> () =>
+        let v: view View = slims[k]
+        let c = cams[k]
+        let need: Vec<f32> = Vec.filled(v.d.len(), 0.0)
+        for i in 0..v.d.len() {
+            if v.d[i] > -0.3 { continue }
+            let r = -v.d[i] / c.s * 0.8
+            let (near, least) = (-half, 1.0e9f32)
+            while near < half {
+                let p = c.back((i % v.w).to_f32(), (i / v.w).to_f32(), near)
+                let b = bound.at(p)
+                if b < 0.0 { least = std.f32.min(least, std.f32.max(s.at(p), -r) + std.f32.max(b + r, 0.0)) }
+                near += std.f32.max(bound.step * 0.5, b)
+            }
+            if least < 1.0e8 { need[i] = (least + r).max(0.0).min(most) }
+        }
+        let reach = (most * c.s * 0.15).to_u64() + 1
+        out[0] = spread_of(spread_of(need, v.w, v.h, reach, false), v.w, v.h, reach, true)
+    })
+    let slab = s.nx * s.ny
+    let (lo, step, nx) = (s.lo, s.step, s.nx)
+    std.tasks.par_for_chunks_mut(mut s.v.view_of_mut(), slab, { (k: u64, mut out: [f32]) -> () =>
+        for o in 0..out.len() {
+            let p = lo.add(math.Vec3.new((o % nx).to_f32(), (o / nx).to_f32(), k.to_f32()).scale(step))
+            let give: f32 = 0.0
+            for c in 0..slims.len() {
+                let q = cams[c].see(p)
+                if q.x < 0.0 || q.y < 0.0 { continue }
+                let (x, y) = ((q.x + 0.5).to_u64(), (q.y + 0.5).to_u64())
+                if x < slims[c].w && y < slims[c].h { give = std.f32.max(give, needs_[c][y * slims[c].w + x]) }
+            }
+            out[o] -= give
+        }
+    })
+}
+
 /// How far a spot of the middle lies outside of what both profiles show, minus inside.
 priv fn sided(views: Vec<View>, cams: Vec<Cam>, y: f32, z: f32) -> f32 {
     let most: f32 = -FAR
@@ -254,10 +316,11 @@ pub fn Solid.with(mut s: Solid, balls: Vec<Ball>) {
     for b in balls {
         let q = b.at.sub(s.lo).scale(1.0 / s.step)
         let r = b.r / s.step + 2.0
-        if q.x < r + 1.0 || q.y < r + 1.0 || q.z < r + 1.0 || q.x > s.nx.to_f32() - r - 2.0 || q.y > s.ny.to_f32() - r - 2.0 || q.z > s.nz.to_f32() - r - 2.0 { continue }
-        for k in (q.z - r).to_u64()..(q.z + r).to_u64() + 2 {
-            for j in (q.y - r).to_u64()..(q.y + r).to_u64() + 2 {
-                for i in (q.x - r).to_u64()..(q.x + r).to_u64() + 2 {
+        // the tip of a horn or an ear lies close to the edge of the block: there only what is inside of it counts
+        if q.x < -r || q.y < -r || q.z < -r { continue }
+        for k in (q.z - r).max(0.0).to_u64()..std.num.min((q.z + r).to_u64() + 2, s.nz) {
+            for j in (q.y - r).max(0.0).to_u64()..std.num.min((q.y + r).to_u64() + 2, s.ny) {
+                for i in (q.x - r).max(0.0).to_u64()..std.num.min((q.x + r).to_u64() + 2, s.nx) {
                     let o = (k * s.ny + j) * s.nx + i
                     s.v[o] = std.f32.min(s.v[o], s.spot(i, j, k).distance(b.at) - b.r)
                 }
@@ -367,8 +430,8 @@ priv fn Solid.recut(s: Solid, step: f32) -> Solid needs { std.tasks.Tasks } {
 }
 
 /// The body: as round and smooth as the outlines allow, and filling every one of them. First the great forms
-/// on large cubes, then the small ones.
-pub fn body_of(drawn: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, half: f32, step: f32) -> (Solid, Vec<View>) needs { std.tasks.Tasks } {
+/// on large cubes, then the small ones. tips: a head, whose horns, antlers and ears may not get lost where the drawings miss each other.
+pub fn body_of(drawn: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, half: f32, step: f32, tips: bool = false) -> (Solid, Vec<View>) needs { std.tasks.Tasks } {
     let views = drawn.clone()
     let great = rounded(views, cams, lo, hi, half, step * 2.0, .None, [14.0, 14.0, 10.0, 10.0, 7.0, 7.0], false)
     for wide in [16.0f32, 9.0, 6.0] {
@@ -376,11 +439,11 @@ pub fn body_of(drawn: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, h
         views = agreed(views, shots(m, m.ups(), cams, views[0].w, views[0].h), wide, 0.7)
         great = rounded(views, cams, lo, hi, half, step * 2.0, .None, [12.0, 10.0, 7.0, 5.0], false)
     }
-    let fine = rounded(views, cams, lo, hi, half, step, .Some(great.recut(step)), [4.5, 3.0, 2.0, 1.5], true)
+    let fine = rounded(views, cams, lo, hi, half, step, .Some(great.recut(step)), [4.5, 3.0, 2.0, 1.5], true, tips)
     (move fine, move views)
 }
 
-priv fn rounded(views: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, half: f32, step: f32, start: Option<Solid>, wides: Vec<f32>, last: bool) -> Solid needs { std.tasks.Tasks } {
+priv fn rounded(views: Vec<View>, cams: Vec<Cam>, lo: math.Vec3, hi: math.Vec3, half: f32, step: f32, start: Option<Solid>, wides: Vec<f32>, last: bool, tips: bool = false) -> Solid needs { std.tasks.Tasks } {
     let bound = room_of(views, cams, lo, hi, step)
     // while the drawings still have to agree, no one of them is given its way
     for reach in if last { [3.0f32, 6.0, 9.0] } else { [0.0f32, 0.0, 0.0] } {

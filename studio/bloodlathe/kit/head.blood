@@ -100,7 +100,8 @@ pub fn Mouth.teeth(m: Mouth, skull: Vec<math.Vec3>) -> Vec<Tooth> {
 }
 
 /// Brings a shaped head to its place on a stem's end: `size` is half the width and height there. Gives the size it grew by and the cut's middle, for the eyes and the mouth.
-pub fn seated_head(mut m: shapes.Mesh, mut tint: Vec<math.Vec3>, neck: Strip, tip: math.Vec2) -> (f32, math.Vec3) {
+/// long: how long the skull is in the first picture, without its piece of neck, 0 if nobody knows. Then it may be larger or smaller than the cut makes it, and flows into the neck all the same.
+pub fn seated_head(mut m: shapes.Mesh, mut tint: Vec<math.Vec3>, neck: Strip, tip: math.Vec2, long: f32 = 0.0) -> (f32, math.Vec3) {
     let lo = m.at[0]
     let hi = m.at[0]
     for p in m.at { lo = lo.min(p); hi = hi.max(p) }
@@ -112,6 +113,8 @@ pub fn seated_head(mut m: shapes.Mesh, mut tint: Vec<math.Vec3>, neck: Strip, ti
     for p in m.at { if p.z > cut && p.z < cut + deep * 0.05 { a = a.min(p); b = b.max(p) } }
     let mid = math.Vec3.new((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, cut)
     let size = (tip.x + tip.y) / ((b.x - a.x + b.y - a.y) * 0.5)
+    // about a quarter of the drawn head is neck
+    if long > 0.0 { size *= (long / (deep * 0.75 * size)).max(0.75).min(1.6) }
     let reach = deep * 0.20 * size
     let under = UNDER * tip.x
     let keep: Vec<bool> = []
