@@ -198,7 +198,7 @@ fn follows(mut b: Vec<u8>, which: Vec<u64>, piece: model.Part, s: Seam, low: u64
     }
 }
 
-/// The middle colour of what lies round the seam, in each direction, each from its neighbours too: a seam, not a pattern.
+/// The colour of what lies beside the seam, in each direction, each from its neighbours too: a seam, not a pattern.
 fn round_colours(seen: Vec<(f32, math.Vec3)>, at: f32) -> math.Vec3 {
     let (sum, all) = (math.Vec3.ZERO, 0.0f32)
     for (a, c) in seen {

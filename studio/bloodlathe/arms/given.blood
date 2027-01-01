@@ -535,7 +535,8 @@ pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails {
         if joint is .Some(drawn) {
             let j = drawn.rounded()
             let edge = [i for i in hem_from / model.POINT..hem.len() / model.POINT]
-            let colours: Vec<(f32, math.Vec3)> = [{ let d = math.Vec2.new(spot(body, i).y, spot(body, i).z).sub(j.mid); (std.f32.atan2(d.y, d.x), seen(paint, body, i)) } for i in arms if spot(body, i).x * sign > cut - 0.035 * tall && spot(body, i).x * sign < cut + 0.004 * tall]
+            // of the drawn hand where it begins, not of the arm: a green cuff makes no green hand
+            let colours: Vec<(f32, math.Vec3)> = [{ let d = math.Vec2.new(spot(body, i).y, spot(body, i).z).sub(j.mid); (std.f32.atan2(d.y, d.x), seen(paint, body, i)) } for i in arms if spot(body, i).x * sign > cut + 0.008 * tall && spot(body, i).x * sign < cut + 0.045 * tall]
             slimmed(mut body.points, arms, drawn, j, sign, tall)
             slimmed(mut hem, edge, drawn, j, sign, tall)
             let length = (wrist.x * sign - cut).max(0.0) + long * 0.42
