@@ -1,0 +1,295 @@
+/// The recorded jog, run by this body: its poses, its bounce and its long strides, and with them what the body weighs. The recording was made with one
+/// light person and goes the same round for everybody. Here whoever is heavy stays longer on each foot and lower over it, sinks into it, flies no longer
+/// than he falls, and his back and head come after. The feet stand on the ground and pass under him as fast as he runs.
+namespace perform
+
+priv const JOG: str = "Jog_Fwd_Loop"
+/// When in its round the recording has its left foot on the ground. The right one follows half a round later.
+priv const DOWN: f32 = 0.045
+priv const OFF: f32 = 0.195
+/// Bodies fall this much quicker than in truth: a run drawn for the eye snaps.
+priv const FALLS: f32 = 12.0
+/// How much of a leg's length may be between hip and ankle while it pushes.
+priv const LONG: f32 = 0.99
+
+/// How near an ankle comes to its hip, in leg lengths.
+priv const FOLDS: f32 = 0.4
+/// How far a wrist may bend, in radians.
+priv const WRISTS: f32 = 0.22
+
+/// One side's leg: thigh, shin, foot, toes; and the skin under it, told from the foot and from the toes.
+priv struct Limb { bones: [u64; 4], sole: [Vec<math.Vec3>; 2], upper: f32, lower: f32, rest: [math.Quat; 2] }
+/// Where a foot is: its ankle, how it and its toes are turned.
+@derive(Copy)
+priv struct Footing { at: math.Vec3, turn: math.Quat, toes: math.Quat }
+
+priv fn spot_of(at: Vec<math.Mat4>, b: u64) -> math.Vec3 { at[b].w_axis.truncate() }
+priv fn looks(m: model.Model, now: Vec<model.Stand>, bone: u64) -> math.Quat {
+    let q = now[bone].turn
+    let next = m.bones[bone].up
+    loop { let .Some(u) = next else { break }; q = now[u].turn.mul(q); next = m.bones[u].up }
+    q.normalize_or_identity()
+}
+priv fn look_to(m: model.Model, mut now: Vec<model.Stand>, bone: u64, to: math.Quat) {
+    let up = match m.bones[bone].up { .Some(u) => looks(m, now, u), .None => math.Quat.IDENTITY }
+    now[bone].turn = up.conjugate().mul(to).normalize_or_identity()
+}
+/// Turns a bone by this, seen from outside.
+priv fn tilt(m: model.Model, mut now: Vec<model.Stand>, bone: u64, by: math.Quat) { let q = looks(m, now, bone); look_to(m, mut now, bone, by.mul(q)) }
+
+priv fn limbs(m: model.Model, big: f32) -> Vec<Limb> fails { moves.Bad } {
+    let rest: Vec<model.Stand> = [b.rest for b in m.bones]
+    let (at, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    m.stand(rest, mut at, mut skin)
+    let out: Vec<Limb> = []
+    for s in ["_l", "_r"] {
+        let b = [bone(m, "thigh$s")?, bone(m, "calf$s")?, bone(m, "foot$s")?, bone(m, "ball$s")?]
+        let sole: [Vec<math.Vec3>; 2] = [[], []]
+        let least = 1.0e9f32
+        for round_ in 0u64..2 {
+            for p in m.parts {
+                if !p.bends { continue }
+                for i in 0..p.points.len() / model.POINT {
+                    let k = i * model.POINT
+                    let (foot, toes) = (0.0f32, 0.0f32)
+                    for e in 0u64..4 {
+                        let w = p.points[k + 36 + e].to_f32() / 255.0
+                        if p.points[k + 32 + e].to_u64() == b[2] { foot += w }
+                        if p.points[k + 32 + e].to_u64() == b[3] { toes += w }
+                    }
+                    if foot + toes < 0.6 { continue }
+                    let q = math.Vec3.new(number(p.points, k), number(p.points, k + 4), number(p.points, k + 8))
+                    if round_ == 0 { least = least.min(q.y); continue }
+                    // what lies high on the foot never touches the ground
+                    if q.y > least + 0.05 * big { continue }
+                    let on = if toes > foot { 1u64 } else { 0u64 }
+                    sole[on].push(looks(m, rest, b[2 + on]).conjugate().mul_vec3(q.sub(spot_of(at, b[2 + on]))))
+                }
+            }
+        }
+        if sole[0].is_empty() && sole[1].is_empty() { fail moves.Bad { why: "there is no skin under its foot$s" } }
+        out.push(Limb { bones: b, sole, upper: spot_of(at, b[0]).distance(spot_of(at, b[1])), lower: spot_of(at, b[1]).distance(spot_of(at, b[2])), rest: [looks(m, rest, b[2]), looks(m, rest, b[3])] })
+    }
+    out
+}
+/// How far the skin reaches below the ankle, and where the ball of the foot is from it.
+priv fn Limb.under(l: Limb, m: model.Model, f: Footing) -> (f32, math.Vec3) {
+    let ball = f.turn.mul_vec3(m.bones[l.bones[3]].rest.at)
+    let low = 1.0e9f32
+    for p in l.sole[0] { low = low.min(f.turn.mul_vec3(p).y) }
+    for p in l.sole[1] { low = low.min(ball.y + f.toes.mul_vec3(p).y) }
+    (-low, ball)
+}
+/// Turned this much of the way to how it stands.
+priv fn Limb.flatter(l: Limb, f: Footing, much: f32) -> Footing { Footing { at: f.at, turn: f.turn.slerp(l.rest[0], much).normalize_or_identity(), toes: f.toes.slerp(l.rest[1], much).normalize_or_identity() } }
+/// The leg reaches for the foot, its knee on the side where it was.
+priv fn Limb.reach(l: Limb, m: model.Model, mut now: Vec<model.Stand>, f: Footing) {
+    let (at, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    m.stand(now, mut at, mut skin)
+    let (h, k, a) = (spot_of(at, l.bones[0]), spot_of(at, l.bones[1]), spot_of(at, l.bones[2]))
+    let side = k.sub(h.lerp(a, 0.5)).normalize_or_zero().add(math.Vec3.Z.scale(0.5))
+    let knee = moves.bend(h, f.at, l.upper, l.lower, side)
+    let end = knee.add(f.at.sub(knee).normalize_or_zero().scale(l.lower))
+    let shin = math.Quat.from_rotation_arc(a.sub(k).normalize_or_zero(), end.sub(knee).normalize_or_zero()).mul(looks(m, now, l.bones[1]))
+    tilt(m, mut now, l.bones[0], math.Quat.from_rotation_arc(k.sub(h).normalize_or_zero(), knee.sub(h).normalize_or_zero()))
+    look_to(m, mut now, l.bones[1], shin)
+    look_to(m, mut now, l.bones[2], f.turn)
+    look_to(m, mut now, l.bones[3], f.toes)
+}
+
+/// The moment of the recording, as a share of its round, for this moment of ours: both have their feet down together, and it never goes by jerks.
+priv fn told_at(t: f32, stands: f32, airs: f32) -> f32 {
+    let step = stands + airs
+    let k = (t / step).floor()
+    let r = t - k * step
+    let (a, b) = ((OFF - DOWN) / stands, (0.5 - OFF + DOWN) / airs)
+    let knot = 2.0 * a * b / (a + b)
+    let (from, rise, u, long) = if r < stands { (0.0f32, OFF - DOWN, r / stands, stands) } else { (OFF - DOWN, 0.5 - OFF + DOWN, (r - stands) / airs, airs) }
+    let (v, w) = (u * u, u * u * u)
+    DOWN + 0.5 * k + from + rise * (3.0 * v - 2.0 * w) + knot * long * (w - 2.0 * v + u + w - v)
+}
+
+/// As much as the most near by, and led in and out softly; nothing at both ends.
+priv fn gently(of: [f32]) -> Vec<f32> {
+    let n = of.len()
+    let out: Vec<f32> = []
+    for i in 0..n {
+        let top = 0.0f32
+        for k in 0..n { if k + 4 >= i && k <= i + 4 { top = top.max(of[k]) } }
+        out.push(top)
+    }
+    for _ in 0u64..3 {
+        let was = out.clone()
+        for i in 0..n {
+            let sum = 0.0f32
+            for e in 0u64..7 { if i + e >= 3 && i + e < n + 3 { sum += was[i + e - 3] / 7.0 } }
+            out[i] = sum
+        }
+    }
+    [out[i] * moves.soft(0.0, 7.0, std.num.min(i, n - 1 - i).to_f32()) for i in 0..n]
+}
+
+/// much: 1 runs by its weight, 0 as the recording has it, only on feet that stand.
+pub fn Sheet.jog(sheet: Sheet, m: model.Model, scene: Scene, much: f32) -> Played fails { moves.Bad } {
+    let old = m.move_named(JOG) ?? fail moves.Bad { why: "${scene.name} is to be run as in $JOG, and the model has no such move" }
+    let f = moves.Frame.of(m, moves.Names {})?
+    let leg = f.leg
+    let size = leg / moves.RIG_LEG
+    let heavy = stout(leg, sheet.kilos) * much
+    let feet = limbs(m, size.max(1.0))?
+    let hips = f.hips
+    let back = [bone(m, "spine_01")?, bone(m, "spine_02")?, bone(m, "spine_03")?]
+    let (neck, head) = (bone(m, "neck_01")?, bone(m, "Head")?)
+    let hands = [bone(m, "hand_l")?, bone(m, "hand_r")?]
+    // whole pictures, so that no foot comes down between two of them
+    let hz = HZ.to_f32()
+    let stands = (mix(0.18, 0.217, heavy) * hz).round() / hz
+    let airs = (mix(0.27, 0.235, heavy) * hz).round() / hz
+    let step = stands + airs
+    let n = (2.0 * step * hz).round().to_u64()
+    let rises = FALLS * airs * 0.5
+    let sinks = mix(0.0, 0.035, heavy) * size.max(0.75)
+    let yaws = mix(9.0, 7.0, heavy) * DEGREES
+    let tau = std.f32.PI
+    // the recorded poses at their new moments, and what the weight does to the trunk
+    let all: Vec<Vec<model.Stand>> = []
+    let treads: [Vec<Footing>; 2] = [[], []]
+    let (at, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    let high: Vec<f32> = []
+    for i in 0..n {
+        let t = i.to_f32() / hz
+        let now: Vec<model.Stand> = []
+        m.pose(old, std.f32.rem_euclid(told_at(t, stands, airs), 1.0) * m.moves[old].seconds, mut now)
+        // a fist stays in line with its arm
+        for h in hands {
+            let q = m.bones[h].rest.turn.conjugate().mul(now[h].turn)
+            let bent = 2.0 * std.f32.atan2(math.Vec3.new(q.x, q.y, q.z).length(), q.w.abs())
+            if bent > WRISTS { now[h].turn = m.bones[h].rest.turn.slerp(now[h].turn, WRISTS / bent) }
+        }
+        // up and down it goes as its own weight has it
+        let above = match m.bones[hips].up { .Some(u) => looks(m, now, u), .None => math.Quat.IDENTITY }
+        m.stand(now, mut at, mut skin)
+        now[hips].at = now[hips].at.add(above.conjugate().mul_vec3(math.Vec3.Y.scale(f.at[hips].y - spot_of(at, hips).y)))
+        let r = std.f32.rem_euclid(t, step)
+        high.push(if r < stands { -rises * stands / tau * (tau * r / stands).sin() - sinks * std.f32.pow((tau * std.f32.pow(r / stands, 0.8)).sin(), 2.0) } else { let a = r - stands; rises * a - 0.5 * FALLS * a * a })
+        let legs: Vec<[math.Quat; 4]> = [[looks(m, now, l.bones[0]), looks(m, now, l.bones[1]), looks(m, now, l.bones[2]), looks(m, now, l.bones[3])] for l in feet]
+        // 1 as the left foot carries, -1 as the right one does; and the hips go ahead with the leg that reaches
+        let beat = tau * (t - 0.5 * stands) / step
+        let over = beat.cos()
+        let goes = (beat + tau * 0.5 * stands / step).cos()
+        let chest = looks(m, now, back[0])
+        tilt(m, mut now, hips, math.Quat.from_rotation_y(-yaws * goes).mul(math.Quat.from_rotation_z(-mix(1.5, 4.0, heavy) * DEGREES * over)))
+        look_to(m, mut now, back[0], math.Quat.from_rotation_y(-0.3 * yaws * goes).mul(chest))
+        // the chest falls on after the feet have caught the hips, and the head after it
+        let late = heavy * (1.0 + (2.0 * tau * (t - 0.75 * stands) / step).cos()) * 0.5
+        for b in back { tilt(m, mut now, b, math.Quat.from_rotation_x(2.2 * late * DEGREES).mul(math.Quat.from_rotation_z(-1.3 * heavy * over * DEGREES))) }
+        tilt(m, mut now, neck, math.Quat.from_rotation_x(-(2.5 * late) * DEGREES))
+        let nods = heavy * (1.0 + (2.0 * tau * (t - 1.1 * stands) / step).cos()) * 0.5
+        tilt(m, mut now, head, math.Quat.from_rotation_x((4.0 * nods - 2.0 * heavy) * DEGREES))
+        for s in 0u64..2 { for e in 0u64..4 { look_to(m, mut now, feet[s].bones[e], legs[s][e]) } }
+        m.stand(now, mut at, mut skin)
+        for s in 0u64..2 { treads[s].push(Footing { at: spot_of(at, feet[s].bones[2]), turn: legs[s][2], toes: legs[s][3] }) }
+        all.push(now)
+    }
+    // where each foot comes down and where it leaves, told from the hips
+    let count = (stands * hz).round().to_u64()
+    let half = (step * hz).round().to_u64()
+    let ends: [(math.Vec3, math.Vec3); 2] = [(math.Vec3.ZERO, math.Vec3.ZERO); 2]
+    for s in 0u64..2 {
+        let (a, b) = (treads[s][s * half % n], treads[s][(s * half + count) % n])
+        ends[s] = (a.at.add(feet[s].under(m, a).1), b.at.add(feet[s].under(m, b).1))
+    }
+    // broad hips run on a broader track, but only a little: thighs farther out push the fists aside
+    let wide = mix(0.5 * (ends[0].0.x - ends[1].0.x + ends[0].1.x - ends[1].1.x) * 0.5, sheet.walk.wide * leg * 0.8, 0.15 * heavy)
+    let (lands, leaves) = (0.5 * (ends[0].0.z + ends[1].0.z), 0.5 * (ends[0].1.z + ends[1].1.z))
+    let up = match m.bones[hips].up { .Some(u) => looks(m, all[0], u), .None => math.Quat.IDENTITY }
+    // as long a stride as the legs can hold without the hips going too low
+    let wants = mix(0.90, 0.82, heavy) * leg
+    let part = 1.0f32
+    let base = 0.0f32
+    let stood: Vec<(u64, u64, Footing)> = []
+    let hip_y = 0.0f32
+    for _ in 0u64..16 {
+        stood.clear()
+        base = 1.0e9
+        for s in 0u64..2 {
+            for i in 0..count + 1 {
+                let k = (s * half + i) % n
+                let u = i.to_f32() / count.to_f32()
+                let was = treads[s][k]
+                // a heavy one comes down on the whole foot
+                let flat = heavy * moves.soft(0.0, 0.25, u) * (1.0 - moves.soft(0.45, 0.85, u))
+                let foot = Footing { at: was.at, turn: was.turn.slerp(feet[s].rest[0], flat), toes: was.toes.slerp(feet[s].rest[1], flat.max(0.6 * moves.soft(0.0, 0.2, u) * (1.0 - moves.soft(0.8, 1.0, u)))) }
+                let (low, ball) = feet[s].under(m, foot)
+                let mid = 0.5 * (lands + leaves)
+                foot.at = math.Vec3.new((if s == 0 { wide } else { -wide }) - ball.x, low, mid + part * (lands - mid + (leaves - lands) * u) - ball.z)
+                m.stand(all[k], mut at, mut skin)
+                let h = spot_of(at, feet[s].bones[0])
+                let far = LONG * (feet[s].upper + feet[s].lower)
+                let d = foot.at.sub(h)
+                let may = low + (far * far - d.x * d.x - d.z * d.z).max(0.0).sqrt() - h.y - high[k]
+                base = base.min(may)
+                hip_y = h.y
+                stood.push((s, k, foot))
+            }
+        }
+        if hip_y + base >= wants + feet[0].under(m, Footing { at: math.Vec3.ZERO, turn: feet[0].rest[0], toes: feet[0].rest[1] }).0 { break }
+        part -= 0.04
+    }
+    let speed = part * (lands - leaves) / stands
+    for i in 0..n {
+        let lift = base + high[i]
+        all[i][hips].at = all[i][hips].at.add(up.conjugate().mul_vec3(math.Vec3.Y.scale(lift)))
+        for s in 0u64..2 { treads[s][i].at.y += lift }
+    }
+    // a foot in the air does as it was recorded, led out of the step before and into the next
+    for s in 0u64..2 {
+        let held = [x.2 for x in stood if x.0 == s]
+        let (first, last) = ((s * half) % n, (s * half + count) % n)
+        let (comes, left) = (treads[s][first], treads[s][last])
+        let long = n - count
+        let (a, b) = (held[count], held[0])
+        let flies: Vec<(Footing, f32, f32)> = []
+        let flat: Vec<f32> = []
+        for i in 0..long + 1 {
+            let k = (last + i) % n
+            let u = i.to_f32() / long.to_f32()
+            let (p, q) = (1.0 - moves.soft(0.0, 0.45, u), moves.soft(0.5, 1.0, u))
+            let t = treads[s][k]
+            let foot = Footing {
+                at: t.at.add(a.at.sub(left.at).scale(p)).add(b.at.sub(comes.at).scale(q)),
+                turn: a.turn.mul(left.turn.conjugate()).slerp(math.Quat.IDENTITY, 1.0 - p).mul(b.turn.mul(comes.turn.conjugate()).slerp(math.Quat.IDENTITY, 1.0 - q)).mul(t.turn).normalize_or_identity(),
+                toes: a.toes.mul(left.toes.conjugate()).slerp(math.Quat.IDENTITY, 1.0 - p).mul(b.toes.mul(comes.toes.conjugate()).slerp(math.Quat.IDENTITY, 1.0 - q)).mul(t.toes).normalize_or_identity(),
+            }
+            // a low body has no room to fold its leg as far as the recorded one: the heel stays clear of the hip, or the knee would flip over
+            m.stand(all[k], mut at, mut skin)
+            let h = spot_of(at, feet[s].bones[0])
+            let aside = (foot.at.x - h.x) * (foot.at.x - h.x) + (foot.at.z - h.z) * (foot.at.z - h.z)
+            let most = h.y - FOLDS * leg * std.f32.exp(-0.7 * aside / (FOLDS * FOLDS * leg * leg))
+            let clear = 0.05 * size * (tau * u).sin()
+            // and a long foot that hangs straight down lifts its toes instead
+            let (hangs, lifts) = (0.0f32, 0.0f32)
+            if feet[s].under(m, foot).0 + clear > most {
+                lifts = 1.0
+                for _ in 0u64..10 {
+                    let mid = 0.5 * (hangs + lifts)
+                    if feet[s].under(m, feet[s].flatter(foot, mid)).0 + clear > most { hangs = mid } else { lifts = mid }
+                }
+            }
+            flat.push(lifts)
+            flies.push((foot, most, clear))
+        }
+        // it begins to lift them early and lets go late
+        flat = gently(flat)
+        for i in 0..long + 1 {
+            let (was, most, clear) = flies[i]
+            let foot = feet[s].flatter(was, flat[i])
+            foot.at.y = foot.at.y.min(most).max(feet[s].under(m, foot).0 + clear)
+            feet[s].reach(m, mut all[(last + i) % n], foot)
+        }
+        for i in 0..count + 1 { feet[s].reach(m, mut all[(first + i) % n], held[i]) }
+    }
+    all.push(all[0].clone())
+    let times: Vec<f32> = [i.to_f32() / hz for i in 0..n + 1]
+    Played { made: model.Move { name: scene.name.clone(), seconds: n.to_f32() / hz, loops: true, hit: 0.0, tracks: tracks(all, times) }, fell: .None, speed, steps: 2, blows: [], bag: 0.0, flies: true, leaps: 0.25 }
+}
