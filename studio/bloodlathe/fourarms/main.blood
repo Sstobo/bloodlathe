@@ -171,30 +171,39 @@ fn tried(m: model.Model) -> Vec<str> {
     bad
 }
 
-pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad } {
+pub fn main() -> u8 {
+    // whatever goes wrong is said in words: uncaught, only the name of the failure is printed
     provide { std.sys.Host } {
-        let a = std.os.args()
-        if a.len() == 2 && a[0] == "check" {
-            let bad = tried(model.read(std.sys.Fs.read(a[1])?)?)
-            for s in bad { std.sys.Stdio.write_out("four arms: $s   NOT GOOD\n")? }
-            if bad.is_empty() { std.sys.Stdio.write_out("good  four arms: all there, each hand holds something, and nothing held goes into the floor\n")? }
-            return if bad.is_empty() { 0 } else { 2 }
+        try { command()? } catch {
+            model.Bad { why } => { std.sys.Stdio.eprintln("fourarms: $why"); 1u8 },
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("fourarms: can't read or write $path"); 1u8 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("fourarms: a number or a word it was given can't be read: ${std.os.args()}"); 1u8 },
+            std.Overflow => { std.sys.Stdio.eprintln("fourarms: a number it was given is too large: ${std.os.args()}"); 1u8 },
         }
-        if a.len() >= 3 && a[0] == "on" {
-            let (enamel, trim) = (v(0.68, 0.655, 0.61), v(0.72, 0.32, 0.16))
-            for w in a[3..] {
-                if w.starts_with("enamel=") { enamel = hex(w[7..]) ?? fail model.Bad { why: "a colour is written enamel=#rrggbb" }; continue }
-                if w.starts_with("trim=") { trim = hex(w[5..]) ?? fail model.Bad { why: "a colour is written trim=#rrggbb" }; continue }
-                fail model.Bad { why: "enamel=#rrggbb or trim=#rrggbb, not $w" }
-            }
-            let m = model.read(std.sys.Fs.read(a[1])?)?
-            let (said, worst) = finished(mut m, enamel, trim) catch { e => { std.sys.Stdio.eprintln("four arms: ${e.why}"); return 1 } }
-            for s in said { std.sys.Stdio.write_out("four arms, $s\n")? }
-            std.sys.Fs.write(a[2], m.write()?)?
-            // they keep 18 mm between them, so a little of that is no harm
-            return if worst > 0.01 { 2 } else { 0 }
-        }
-        std.sys.Stdio.eprintln("fourarms on BODY.glb OUT.glb [enamel=#rrggbb] [trim=#rrggbb] | fourarms check FILE.glb")
-        1
     }
+}
+priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad } {
+    let a = std.os.args()
+    if a.len() == 2 && a[0] == "check" {
+        let bad = tried(model.read(std.sys.Fs.read(a[1])?)?)
+        for s in bad { std.sys.Stdio.write_out("four arms: $s   NOT GOOD\n")? }
+        if bad.is_empty() { std.sys.Stdio.write_out("good  four arms: all there, each hand holds something, and nothing held goes into the floor\n")? }
+        return if bad.is_empty() { 0 } else { 2 }
+    }
+    if a.len() >= 3 && a[0] == "on" {
+        let (enamel, trim) = (v(0.68, 0.655, 0.61), v(0.72, 0.32, 0.16))
+        for w in a[3..] {
+            if w.starts_with("enamel=") { enamel = hex(w[7..]) ?? fail model.Bad { why: "a colour is written enamel=#rrggbb" }; continue }
+            if w.starts_with("trim=") { trim = hex(w[5..]) ?? fail model.Bad { why: "a colour is written trim=#rrggbb" }; continue }
+            fail model.Bad { why: "enamel=#rrggbb or trim=#rrggbb, not $w" }
+        }
+        let m = model.read(std.sys.Fs.read(a[1])?)?
+        let (said, worst) = finished(mut m, enamel, trim) catch { e => { std.sys.Stdio.eprintln("four arms: ${e.why}"); return 1 } }
+        for s in said { std.sys.Stdio.write_out("four arms, $s\n")? }
+        std.sys.Fs.write(a[2], m.write()?)?
+        // they keep 18 mm between them, so a little of that is no harm
+        return if worst > 0.01 { 2 } else { 0 }
+    }
+    std.sys.Stdio.eprintln("fourarms on BODY.glb OUT.glb [enamel=#rrggbb] [trim=#rrggbb] | fourarms check FILE.glb")
+    1
 }

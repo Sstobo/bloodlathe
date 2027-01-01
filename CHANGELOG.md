@@ -2,6 +2,10 @@
 
 Newest first.
 
+**1 January 2027**
+
+- **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
+
 **31 December 2026**
 
 - **Crisp armour and weapons.** Rims, rivets, straps and blades come out as hard as they were drawn, and skin stays as soft. The quick first model gains most: it lost nearly all of this before. Bracers and wrist straps now stay whole where the ready-made hand begins. Build yours again, no new drawing needed
