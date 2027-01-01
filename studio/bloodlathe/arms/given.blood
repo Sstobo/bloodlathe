@@ -246,6 +246,8 @@ priv fn elbows_in(mut m: model.Model, mut body: model.Part, paint: image.Image, 
 }
 /// No hand is longer than this share of the way from shoulder to fingertip. A person's is a quarter.
 const HANDED: f32 = 0.55
+/// How far past the elbow a hand as drawn begins at least, as a share of the forearm.
+const LEAST: f32 = 0.2
 /// A palm wider than this share of the height is no person's.
 const WIDE: f32 = 0.088
 
@@ -358,10 +360,13 @@ pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails {
         // where the ready-made skin begins
         let ends_at = if both is .Some(_) { both } else { ends[s] }
         let sleeved = ends_at is .Some(_)
-        let cut = match w.cut { .Some(t) => e + fore * t, .None => if ends_at is .Some(t) { e + fore * t } else { e + fore * (w.bare ?? 0.3) } }
+        // never on the far side of the elbow: there the two would part as soon as it bends
+        let cut = match w.cut { .Some(t) => e + fore * t, .None => if ends_at is .Some(t) { e + fore * (if wish.drawn { t.max(LEAST) } else { t }) } else { e + fore * (w.bare ?? 0.3) } }
         // as thick there as the figure is
         let there_now = skin.ring(cut + 0.006 * tall, cut + 0.022 * tall).thick
         let at = (cut + 0.014 * tall - e) / fore
+        // a sleeve that ends at the wrist is measured against the forearm, not against the root of a thick thumb
+        if w.shape != (Shape {}) { at = at.min(0.8) }
         let ready = Skin { x: [], y: [], z: [], c: [] }
         for i in 0..n { let p = spot(from, i); ready.x.push(p.x); ready.y.push(p.y); ready.z.push(p.z); ready.c.push(math.Vec3.ZERO) }
         let mid = their_low.x * sign + at * their_fore
