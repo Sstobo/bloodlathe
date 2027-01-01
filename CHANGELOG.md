@@ -4,6 +4,8 @@ Newest first.
 
 **1 January 2027**
 
+- **A build says whether its model is a good one.** It still ends with 0 as soon as there is a model, also one with faults. Now its last lines begin with `RESULT:` and say `good`, or which faults there are and what to do. `./bloodlathe result NAME` says it again and ends with 0 only if it is good, and `--json` is for programs. [More](AGENTS.md#4-build)
+- **`next` knows what went wrong.** After a build that stopped it gives the reason and a way out, in place of only telling you to build again
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
 - **Blue and violet hydras and snakes build.** The questions ask for an orange backdrop for them, but necks, tails, fins and mouths were only read on blue, so the build stopped. Orange and green work now as blue does. Your drawings are fine: build again
 - **Stings and claws stay out of the floor.** A crab or scorpion that reared up to strike pushed its tail into the ground, and its pincers when it lunged. Both are held clear now. Build yours again, no new drawing needed

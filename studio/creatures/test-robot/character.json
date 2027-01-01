@@ -1,9 +1,0 @@
-{
-  "name": "test-robot",
-  "kilos": 90.0,
-  "pace": 1.01,
-  "moves": [
-    {"name": "Stand", "loops": true, "steps": [{"stand": 4}]},
-    {"name": "Walk", "loops": true, "steps": [{"walk": 1.18}]}
-  ]
-}

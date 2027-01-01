@@ -1,6 +1,6 @@
 # Troubleshooting
 
-`./bloodlathe next NAME` says what a character needs now. `out/figure/NAME/spin.log` and `report.txt` say what the first step saw.
+`./bloodlathe next NAME` says what a character needs now, and if the last build stopped or found faults, why and what to do. `./bloodlathe result NAME` says only that, and all a build printed is in `out/steps/NAME.log`. `out/figure/NAME/spin.log` and `report.txt` say what the first step saw.
 
 `./bloodlathe watch NAME` says what a running build has just done, and which pictures show it.
 
