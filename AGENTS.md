@@ -68,7 +68,7 @@ The skeleton says which `BODY` it is:
 | `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
 | `prop` | A thing without bones: a car, a ship, a house, a chest. You measure it yourself from four drawings, so follow [Cars, ships, buildings](docs/props.md) in place of steps 3 to 6 |
 
-[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet, and no flat rays such as a manta: say so, and offer the nearest body.
+[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet, no second head on a person, and no flat rays such as a manta: say so, and offer the nearest body.
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
@@ -91,7 +91,9 @@ Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest b
 ./bloodlathe start NAME PICTURE.png "who it is, in one line" answers.json
 ```
 
-Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own.
+Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own. An answer that can't be made as it is gets the nearest that can, and `start` prints each such change under `CHANGED`: read them, and begin again with better answers if one is wrong, before anything is drawn.
+
+**You choose what it is made of.** One of the questions is `materials`: steel, painted metal, cloth, leather, skin, fur, scales and so on, each with its colour and its places. The build finds each on the finished model and lets it shine as that stuff does, and light goes into the skin. [How to choose well](#what-it-is-made-of).
 
 ### Only to test with: fast
 
@@ -130,7 +132,40 @@ Show each drawing to the user as it comes. [What a good one looks like](docs/dra
 
 One to three minutes. [Show every step](#show-every-step): the body beside its drawing comes first. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
 
+**Exit code 0 doesn't mean it is a good one.** The last thing every build prints begins with `RESULT:`, and `./bloodlathe result NAME` says it again:
+
+| `RESULT:` | It means | `result` ends with |
+|---|---|---|
+| `good` | No check found a fault. Whether it looks right, only your eyes can say | 0 |
+| `faults` | There is a model, and something about it isn't right: each fault with its step, and what to do | 2 |
+| `no bones` | A painted figure that can't move, and why | 2 |
+| `unfinished` | The model is there, its pieces aren't right | 3 |
+| `no model` | It stopped: at which step, why, and what to do | 1 |
+| `not known` | Built before there were results, or broken off | 4 |
+
+Show the user a model with faults all the same, **and tell them the faults in your own words.** Don't call it finished or ready for a game. For a program: `./bloodlathe result NAME --json`, or `result.json` beside the model.
+
 **The last step cuts it into the pieces it comes apart into** when something blows it up, [from its own body](docs/creatures.md#it-comes-apart), and checks them. A creature isn't finished without them. If they didn't pass, the build says `NOT FINISHED` and ends with 3: show the user the model all the same, tell them, mend what the lines above name, and run `./bloodlathe explode NAME`. That command also gives them to a character built before, in seconds and without a drawing.
+
+### What it is made of
+
+Every build ends by laying the materials on, and so does this, in seconds and without a drawing. You can do it again as often as you like:
+
+```sh
+./bloodlathe materials NAME              # asks, if nobody has said it yet. Without the ChatGPT app it prints the question for you to answer
+./bloodlathe materials NAME FILE.json    # takes your answer
+```
+
+```json
+{ "materials": [
+  { "name": "the breastplate", "made_of": "bare metal", "colour": "#77787a", "on": ["chest", "belly"], "shine": "usual" },
+  { "name": "her face and arms", "made_of": "skin", "colour": "#b57a58", "on": ["head", "neck", "arms", "hands"], "shine": "usual" } ] }
+```
+
+- **Look at `materials-seen.png` each time,** and show it to the user. Above it is as painted, below each material has a colour of its own. The build says which is which.
+- **Something in the wrong colour there?** Take its `colour` from the painted model and not from the first picture, and name its places exactly. Two that look alike, brown leather on brown hide, are told apart by their places alone.
+- **A `fast` one isn't asked.** Say it yourself afterwards, from its one drawing.
+- It stands in `studio/creatures/NAME/materials.json`. Change a line there and run the first command again. [All the words](docs/character-files.md#what-it-is-made-of).
 
 ## 5. Deliver
 

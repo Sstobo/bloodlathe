@@ -7,7 +7,7 @@ fn man(name: str, loops: bool) -> model.Model needs { std.sys.Fs } fails { model
     m
 }
 test "a person gets a second pair of arms, armed, that meets nothing, and only once" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         for (name, loops) in [("Sword_Idle", true), ("Sword_Attack", false), ("Walk_Loop", true)] {
             let m = man(name, loops)?
             let before = m.bones.len()
@@ -25,7 +25,7 @@ test "a person gets a second pair of arms, armed, that meets nothing, and only o
     }
 }
 test "every point of the new arms hangs on them alone, and their shoulders are closed" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         let m = man("Walk_Loop", true)?
         let first = m.bones.len()
         let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
@@ -43,7 +43,7 @@ test "every point of the new arms hangs on them alone, and their shoulders are c
     }
 }
 test "a plate on the ribs covers each joint, and hangs on the spine alone" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         let m = man("Walk_Loop", true)?
         let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
         let at = stands(m, resting(m))
@@ -102,10 +102,37 @@ fn stout(by: f32, name: str) -> model.Model needs { std.sys.Fs } fails { model.B
     m
 }
 test "weapons that got stuck on each other find another way round" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         // pushed apart from where they began, the sword and the shield of this one stay 32 mm in each other at 1.93 s
         let m = stout(1.6, "Sword_Heavy_Combo")?
         let (_, worst) = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
         assert(worst <= STUCK)
+    }
+}
+test "a shield that pushing alone doesn't free is held elsewhere, in a loop too, and the loop still closes" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let m = man("Walk_Loop", true)?
+        let _ = finished(mut m, math.Vec3.ONE, math.Vec3.ONE)?
+        let rest = stands(m, resting(m))
+        let arms = [arm_of(m, rest, 1.0, false, .Sword)?, arm_of(m, rest, -1.0, false, .Sword)?, arm_of(m, rest, 1.0, true, .Shield)?, arm_of(m, rest, -1.0, true, .Mace)?]
+        // so few rounds that pushing alone can't be enough
+        let rounds = 5u64
+        let body = [Rod { a: v(0.0, 0.7, 0.34), b: v(0.0, 1.5, 0.34), r: 0.16 }].to_vec()
+        for loops in [true, false] {
+            let (moments, want): (Vec<Moment>, Vec<[Want; 4]>) = ([], [])
+            for _i in 0u64..31 {
+                let from = [rest[a.bones[0]].at for a in arms]
+                let out: [Want; 4] = [Want { at: math.Vec3.ZERO, way: math.Vec3.Y, base: .None, pole: math.Vec3.Y, firm: 1.0 }; 4]
+                for h in 0u64..4 { out[h].at = from[h].add(v(0.45 * arms[h].side, if arms[h].low { -0.15 } else { 0.2 }, 0.0)); out[h].pole = v(0.3 * arms[h].side, -1.0, -0.3) }
+                out[2].at = v(0.0, from[2].y - 0.05, 0.24)
+                out[2].way = math.Vec3.Z
+                want.push(out)
+                moments.push(Moment { from: [from[0], from[1], from[2], from[3]], body: body.clone(), ahead: math.Vec3.Z })
+            }
+            let plain = want.clone()
+            assert(settled(arms, moments, mut plain, loops, rounds, 1.0).deep > 0.01)
+            assert(cleared(arms, moments, mut want, loops, rounds).deep <= STUCK)
+            if loops { assert(want[0][2].at.distance(want[30][2].at) < 0.005) }
+        }
     }
 }

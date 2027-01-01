@@ -19,7 +19,7 @@ want() { case $1 in segment) case $chain in *round=*) echo 12000:2048 ;; *) echo
 ways() { case $1 in tank|pod) echo --unturned --plain ;; *) echo --straight --unturned --level ;; esac; }
 all=; for n in segment skull claw leg tail tank pod; do [ ! -f "$me/source/$n.png" ] || all="$all $n"; done
 good=0
-for step in ${*:-spin light join check}; do from=$(date +%s); case $step in
+for step in ${*:-spin light join check}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   jobs=
   for n in ${ONLY:-$all}; do mkdir -p "$o/$n"; cp "$me/source/$n.png" "$o/$n/body.png"; cp "$me/source/$n.png" "$o/$n/body-paint.png"; rm -f "$o/$n/body-normal.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/$n/body-normal.png"

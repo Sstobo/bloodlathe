@@ -37,6 +37,7 @@ pub fn lean(mut m: model.Model, tight: bool = false) -> Vec<str> fails { image.E
             s.picture = once(s.picture, m.pictures, mut pictures, mut kept)
             s.normal = once(s.normal, m.pictures, mut pictures, mut kept)
             s.surface = once(s.surface, m.pictures, mut pictures, mut kept)
+            s.skin_picture = once(s.skin_picture, m.pictures, mut pictures, mut kept)
             s.glow_picture = once(s.glow_picture, m.pictures, mut pictures, mut kept)
             stuff[old] = .Some(materials.len())
             materials.push(move s)

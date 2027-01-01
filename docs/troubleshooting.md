@@ -1,6 +1,6 @@
 # Troubleshooting
 
-`./bloodlathe next NAME` says what a character needs now. `out/figure/NAME/spin.log` and `report.txt` say what the first step saw.
+`./bloodlathe next NAME` says what a character needs now, and if the last build stopped or found faults, why and what to do. `./bloodlathe result NAME` says only that, and all a build printed is in `out/steps/NAME.log`. `out/figure/NAME/spin.log` and `report.txt` say what the first step saw.
 
 `./bloodlathe watch NAME` says what a running build has just done, and which pictures show it.
 
@@ -11,10 +11,11 @@
 | `NOT GOOD: drawn again it would come out better` | A remark, and the build goes on. The sides of that drawing don't fit one shape. If it shows in the model, [order that one again](drawings.md#when-a-drawing-is-wrong) |
 | `no empty eye sockets` | The eyes were drawn, or the magenta is not `#FF00FF`. The quick model keeps them painted on. `better` needs the sheet drawn again |
 | `its bones did not come` | You have the painted figure, but it can't move. The lines above say why, most often arms that aren't stretched out in `body.png` |
-| `Blood needs Clang 16 or newer` | Install it, or name it in `BLOOD_CC` |
+| `Before it can go on, this is missing` | All that is missing, each with how to get it. You may not install programs? `sh tools/blood/clang-here.sh` puts Clang into your home folder, on Ubuntu and Debian |
 | `There is no ready-made Blood for MINGW…` | You are in Windows itself. [Do it inside Ubuntu in WSL](../README.md#windows-experimental) |
-| `Install Node 22 or newer first` | The Node of your Linux is too old: [how to get a newer one](../README.md#linux) |
+| `Node 22 or newer, and here is …` | The Node of your Linux is too old: [how to get a newer one](../README.md#linux) |
 | `The picture has to be a PNG` | Convert it. On a Mac: `sips -s format png IN --out OUT.png` |
+| `blood failure: model.Bad`, and nothing more | Your copy is from before 1 January 2027. Pull, and run it again: now it says the reason |
 | `has a brief already` | The name is taken. Use another, or remove `studio/creatures/NAME/` |
 | A line in `seen.txt` with NOT GOOD, WRONG or "falls" | [What is tested](movement.md#what-is-tested) |
 
@@ -30,6 +31,8 @@
 | Coarse hands, feet or folds | It is the quick first model. `./bloodlathe better NAME` |
 | Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal). Still too soft on a person: [`./bloodlathe closer NAME`](drawings.md#closer-still) |
 | Armour looks like cloth or soft lumps | `"armour": true` in `brief.json`, then delete `close/` and [sharpen again](drawings.md#closer-still) |
+| Everything shines alike, metal looks like plastic | Nobody said what it is made of. `./bloodlathe materials NAME` |
+| Cloth shines, or skin looks like steel | It was taken for something else: look at `materials-seen.png`, mend the colour or the places in [`materials.json`](character-files.md#what-it-is-made-of), then `./bloodlathe materials NAME` |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
 | Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
 | Hands too small or too large | Set `hand_percent` in `brief.json` |

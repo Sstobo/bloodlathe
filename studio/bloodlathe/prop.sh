@@ -11,7 +11,7 @@ done
 [ "${2:-}" != look ] || exec out/spin "$me/source/prop.png" --views
 rm -f "$o/prop.png" "$o/views.json" "$o/prop.glb"
 for f in prop.json views.json source/surface.png source/prop.png; do [ ! -f "$me/$f" ] || cp "$me/$f" "$o/"; done
-from=$(date +%s); code=0; out/spin "$o" --prop > "$o/seen.txt" || code=$?; cat "$o/seen.txt"; [ $code = 0 ] || exit 1
+node studio/bloodlathe/skill/scripts/steps.mjs at "$name" prop || true; from=$(date +%s); code=0; out/spin "$o" --prop > "$o/seen.txt" || code=$?; cat "$o/seen.txt"; [ $code = 0 ] || exit 1
 out/arms lean "$o/prop.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" | tee -a "$o/seen.txt"
 node studio/bloodlathe/skill/scripts/steps.mjs built "$name" prop "$from" "$o" || true
 echo "$o/$name.glb"; ! grep -q "NOT GOOD" "$o/seen.txt" || exit 2

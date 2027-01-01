@@ -10,6 +10,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `gear.json` | Hats, straps, tubes and other things that ride on a bone |
 | `source/wear.json` | A robe and long hair |
 | `source/fit.json` | A glass helmet, something on the back, something in the hand |
+| `materials.json` | [What it is made of](#what-it-is-made-of): metal, cloth, leather, skin |
 | `moves.txt` | Which ready-made moves it gets, one name a line |
 | `character.json` | [How it moves by itself](movement.md) |
 | `joints.json` | Only joints that were found in the wrong place: `[{"name": "thigh_l", "at": [0.09, 0.93, 0]}]`, in metres |
@@ -34,6 +35,20 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `sheets` | The words for the drawings. Explained at the top of [`sheets.mjs`](../studio/bloodlathe/skill/scripts/sheets.mjs) |
 
 `arms` takes more words: `man broad=1.3` for an ogre, `man broad=1.2 skin claws=3.5` to lay the drawn hide over the hand and give every finger a claw 3.5 cm long.
+
+## What it is made of
+
+`materials.json` holds one entry for everything that looks different. Change it and run `./bloodlathe materials NAME`: some seconds, no drawing.
+
+| Word | Meaning |
+|---|---|
+| `name` | For you, in the picture and in what the build says |
+| `made_of` | `skin`, `hide`, `scales`, `fur`, `hair`, `feathers`, `bone` (horn, claws and shell too), `bare metal`, `rusty metal`, `painted metal` (enamel, lacquer), `cloth`, `silk`, `leather`, `wood`, `stone`, `plants`, `glass`, `wet` (slime, blood) |
+| `colour` | As it is painted on the model, `#rrggbb`: the middle of it, not its brightest spot |
+| `on` | Its places: `head`, `neck`, `chest`, `belly`, `hips`, `upper arms`, `forearms`, `hands`, `thighs`, `shins`, `feet`, `tail`, `wings`, `fins`. `trunk` is chest, belly and hips, `arms` and `legs` are without hands and feet, `all` is everywhere. `pack` and `tool` are what it carries |
+| `shine` | `dull`, `usual` or `shiny`, for its kind |
+
+Each spot goes to the entry whose colour and place fit best. Places lean on the bones, so a little over the edge still counts. Without the file nothing is metal and everything shines alike, and only painted seams and grain are raised.
 
 ## Eyes
 
@@ -81,7 +96,7 @@ Only robes and coats with sleeves that open down the front work so far. They hav
 `source/fit.json` puts on a glass globe, one thing on the back or one tool in the hand. Each thing needs a drawing from eight sides, listed under `"pieces"` in `sheets`.
 
 ```json
-{"things": [{"name": "tool", "tall": 1.35, "on": "hand", "made_of": "metal", "grip": 0.13, "triangles": 700, "dots": 256}]}
+{"things": [{"name": "tool", "tall": 1.35, "on": "hand", "made_of": "metal", "grip": 0.13, "triangles": 2000, "dots": 512}]}
 ```
 
 `on` is `hand` or `back`. `grip` says how far up the hand holds it, from 0 to 1. `"shown": [-22, -13]` is for a lute, a sign or a shield: it stands upright with its front ahead, leaned to a side and forwards by so many degrees.

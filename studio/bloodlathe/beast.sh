@@ -19,7 +19,7 @@ good=0
 # wings come last: every step before them works on the body without
 [ "${1:-}" = look ] || [ ! -f "$o/$name-wingless.glb" ] || mv "$o/$name-wingless.glb" "$o/$name.glb"
 side=2048 press= heavy='kilobytes=8000 graphics=75'; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=14000 graphics=170'; }
-for step in ${*:-spin close dress light join check}; do from=$(date +%s); case $step in
+for step in ${*:-spin close dress light join check}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for n in trunk head; do for f in body body-paint; do cp "$me/source/$n.png" "$o/$n/$f.png"; done; rm -f "$o/$n/body-normal.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/$n/body-normal.png"; done
   [ ! -f "$me/source/eyes.json" ] || cp "$me/source/eyes.json" "$o/head/"
@@ -36,10 +36,11 @@ dress)
   for n in neck neck-normal tail tail-normal fin head; do rm -f "$o/$n.png"; [ ! -f "$me/source/$n.png" ] || cp "$me/source/$n.png" "$o/"; done
   out/kit dress "$o" "$necks" > "$o/care.txt" ;;
 light)
+  eyes=; for e in eye-left eye-right; do ! grep -aq "\"$e\"" "$o/head-heavy.glb" || eyes="$eyes $e:eye=$e:60:128"; done
   out/light "$o/trunk-heavy.glb" "$o/trunk.glb" body:skin=body:8000:$side > "$o/light-trunk.log" 2>&1 & a=$!
   # one head's triangles are paid for once a neck
-  # shellcheck disable=SC2046
-  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:2200:2048 eye-left:eye=eye-left:60:128 eye-right:eye=eye-right:60:128 > "$o/light-head.log" 2>&1 & b=$!
+  # shellcheck disable=SC2046,SC2086
+  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:2200:2048 $eyes > "$o/light-head.log" 2>&1 & b=$!
   wait $a || { tail -5 "$o/light-trunk.log" >&2; exit 1; }; wait $b || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
 # skin for a body, a neck, a tail and a head: half as much again in pictures as a man may have
 # shellcheck disable=SC2086

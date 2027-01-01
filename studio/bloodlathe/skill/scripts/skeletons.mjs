@@ -5,6 +5,8 @@
 //   … kind FOLDER                          the body a brief was written for
 // The list is library/parts/skeletons.json: name, body ("" for a person's), for what, and its moves.
 import { readFileSync } from 'node:fs'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+/// Says which answers couldn't be used as they were, and what became of them.
+export const tell_changed = (changed, folder) => { if (changed.length) console.log(`CHANGED, because it can't be made as it was answered:\n${changed.map(c => '  ' + c).join('\n')}\nIf that isn't what is wanted: remove ${folder}, mend the answers and begin again, before anything is drawn`) }
 export const SHEET = 'library/parts/skeletons.jpg', SKELETONS = JSON.parse(readFileSync(new URL('../../../../library/parts/skeletons.json', import.meta.url), 'utf8'))
 export const named = kind => SKELETONS.filter(s => s.body == kind).map(s => s.name)
 const text = SKELETONS.map(s => `${s.name}: ${s.for}`).join('. ')
