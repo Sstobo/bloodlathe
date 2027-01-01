@@ -14,7 +14,7 @@ priv struct Touch { at: math.Vec3, deep: f32, much: f32 }
 
 /// The body with the way the skin looks worked in. Also says how well skin and pictures agree, before and after.
 /// use: the sides whose outlines hold the body, one for each of `views`. eyes: the sides that say how the skin looks. loose and aside: outlines, already widened, that the body mustn't leave either.
-pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<View>, use: Vec<u64>, eyes: Vec<u64>, loose: Vec<View>, aside: Vec<Cam>, every: Vec<Cam>, half: f32, size: f32, coarse: bool = false) -> (Solid, str) needs { std.tasks.Tasks } {
+pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<View>, use: Vec<u64>, eyes: Vec<u64>, loose: Vec<View>, aside: Vec<Cam>, every: Vec<Cam>, half: f32, size: f32, coarse: bool = false) -> (Solid, str, Vec<Vec<math.Vec3>>) needs { std.tasks.Tasks } {
     let cams: Vec<Cam> = []
     for k in use { cams.push(every[k]) }
     let gaze: Vec<Cam> = []
@@ -82,7 +82,7 @@ pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<Vi
     }
     let m = shapes.mesh_of(s, rough.lo, hi, rough.step * 1.5).without_crumbs(0.002)
     text.push("in the end ${tenths(astray(shots(m, m.ups(), gaze, views[0].w, views[0].h), mine))} degrees apart\n")
-    (move s, move text)
+    (move s, move text, move mine)
 }
 
 /// The drawings with only their slim parts, such as claws, toes and ears: whatever is close to something thick is taken out.

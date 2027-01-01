@@ -41,7 +41,7 @@ priv fn roomy(out: str, name: str, twin: str) -> Option<image.Image> needs { std
 }
 
 /// The finished body as one of its sheets sees it.
-priv fn seen_from(m: shapes.Mesh, ups: Vec<math.Vec3>, s: Seat) -> (shapes.Mesh, Vec<math.Vec3>) {
+pub fn seen_from(m: shapes.Mesh, ups: Vec<math.Vec3>, s: Seat) -> (shapes.Mesh, Vec<math.Vec3>) {
     let near = m.clone()
     let ways = ups.clone()
     for q in 0..near.at.len() {
@@ -286,6 +286,11 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, image.Error, std.jso
             let from: Vec<Cam> = []
             for k in whole.use { from.push(cams[k]) }
             body.at = carved(body, whole.alike, from, 1.0, high / 400.0)
+        }
+        if slanted {
+            let (mid, far) = crisped(mut body, whole, field.limbs, high / 400.0)
+            text.push("edges: the skin moved ${tenths(mid)} dots in the middle and ${tenths(far)} at most to look as the twins say\n")
+            std.sys.Stdio.eprintln("edges: ${ms(clock)} ms")
         }
         let ups = body.ups()
         if hold < many {

@@ -50,7 +50,7 @@ flowchart TB
 - **One drawing owns each spot of skin.** Two drawings of a face never match to the pixel. Averaging them shows every nostril twice.
 - **Eyes are never painted on.** The drawings have empty magenta sockets. Each eye is a ball of its own under real lids, so it can turn.
 - **Hands and bare feet come ready-made.** They are the hardest part to draw the same way twice. They take on the character's own size and skin colour, and scales or claws if it has any.
-- **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth.
+- **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth. It is used twice: for the body as a whole, and once more on the finished skin, so that the edge of a plate comes out as hard as it was drawn.
 - **Checks make remarks.** They say what doesn't fit and go on, for a model with a fault is worth more than none. Only the pieces have to pass: without them the model is still there, but the build says it isn't finished and ends with 3.
 - **The pieces are cut, not drawn.** They come from the finished model and its skeleton, so they fit every body and need no list for each kind.
 

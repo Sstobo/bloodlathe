@@ -39,7 +39,7 @@ test "the way the skin looks makes the nose as wide as it is, not as wide as the
         let lo = shapes.v3(-95.0, -8.0, -115.0)
         let hi = shapes.v3(95.0, high + 8.0, 115.0)
         let (solid, alike) = body_of(views, cams, lo, hi, half, 2.5)
-        let (deep, _how) = shaped(solid, sheet(true), views, alike, [0, 1, 2, 3], [0, 1, 2, 3], [], [], cams, half, 0.4)
+        let (deep, _how, _looks) = shaped(solid, sheet(true), views, alike, [0, 1, 2, 3], [0, 1, 2, 3], [], [], cams, half, 0.4)
         let worst: f32 = 0.0
         // round the nose and over the cheeks, half way up
         for a in 0..13 {
