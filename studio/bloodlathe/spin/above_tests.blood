@@ -27,3 +27,12 @@ test "without good paint to take from, nothing is painted" {
     let q = Quilt.laid(20, 20, Vec.filled(800, math.Vec3.ZERO), Vec.filled(800, true), Vec.filled(800, true))
     assert q.all.len() == 0
 }
+
+test "a face is marked on the sides it looks towards, and nowhere else" {
+    let m = shapes.Mesh { at: [math.Vec3.new(0.0, 50.0, 10.0), math.Vec3.new(0.0, 20.0, 10.0)], tri: [] }
+    let ups = [math.Vec3.Z, math.Vec3.Z].to_vec()
+    let one = View { w: 100, h: 100, d: [], light: [] }
+    let (front, back) = (Cam { yaw: 0.0, cx: 50.0, cy: 90.0 }, Cam { yaw: std.f32.PI, cx: 50.0, cy: 90.0 })
+    let on = faces_in(m, ups, [true, false], [front, back], [one.clone(), one])
+    assert(on[0][40 * 100 + 50] && !on[0][70 * 100 + 50] && !on[1].any({ x => x }))
+}
