@@ -4,6 +4,9 @@ Newest first.
 
 **1 January 2027**
 
+- **Hands that fit the creature.** A stone giant had a person's hands, and so had a kobold. Now the length of the hand, its palm and how long and thick its fingers are come from your drawings. A giant gets a slab of a palm and thick blunt fingers, a small stout creature short stubby ones, and both take the colour of their own arms if there is no drawing of the hand. They still close to a fist and hold a weapon. People keep the hands they had. New characters have it by themselves, `fast` ones too. For an older one write `"hands": "drawn"` into its `brief.json` and build again. [More](docs/character-files.md)
+- **Huge fists stay out of the chest.** With short arms and a broad chest an arm could be thrown right round in a punch. Now it opens its elbow
+- **Scaly bodies take seconds, not minutes, to get their bones.** Every scale was tried as the tip of an arm
 - **Small bodies with large heads get their arms.** A kobold or a goblin with short arms stopped with `couldn't find a whole arm`, and one with long ears could get its arm bones in the ears. Now the real arms are found. If they are too short for the ready-made hands it keeps the ones you drew, with stiff fingers, and says so. Your drawings are fine: build again
 - **A first model is there even if no arm is found.** That stopped the build before anything was written. Now the painted figure is left, as for every other fault in the bones
 - **Setup says all that is missing at once,** with how to get it, before it installs anything. Without `sudo` it now works too on Ubuntu and Debian: `sh tools/blood/clang-here.sh` puts Clang into your home folder. [How](README.md#linux)

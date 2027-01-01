@@ -58,7 +58,11 @@ What was learned while making characters with this, for the agent that has to me
 ## Hands and feet
 
 - **They come ready-made, forearm included.** A drawn hand set onto a drawn arm always showed: a thin wrist, a step in colour, or a palm that was upside down.
-- **A hand is 11 % of the height** from wrist to fingertip, for men and women. The drawn hand only gives colour, scales and claws.
+- **A hand is 11 % of the height** from wrist to fingertip, for men and women, even if it was drawn with 15 in a glove. Only a hand that is no person's, wide or thick beyond doubt, gets the length it was drawn with.
+- **A creature's hand is the ready-made one, reshaped.** Its sheet says how wide wrist and palm are, how deep, and how long and thick the fingers, each beside the hand's own length. Without a sheet the width of the palm on the body decides between a giant's hand and a short stout one. Colour, scales and claws come from the sheet, or else from the skin of its own arm.
+- **Under a large hand the thumb passes for the wrist,** and the elbow comes too far out. So a hand is measured twice, from the wrist and by the width of its palm, and the elbow moves in.
+- **No hand is longer than 55 % of the whole arm.** With more the fists go through the chest in every blow. It keeps its width.
+- **A short arm with a huge fist opens its elbow.** Kept out of a broad chest by the shoulder alone, it was thrown right round, up to 170 degrees.
 - **Half of every turn of the palm belongs to the forearm.** Turn the hand bone alone and the wrist wrings like a sweet wrapper.
 - **The join is where the sleeve ends.** Sleeve ends are found by the change of colour together with the change of width. `cut=` in `arms` moves it.
 

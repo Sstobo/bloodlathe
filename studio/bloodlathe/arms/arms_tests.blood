@@ -275,3 +275,91 @@ test "of two straps one behind the other the one nearer the wrist stays on too" 
     let (at, sure) = s.cuff(0.0, 0.25, 1.8)
     assert sure > 0.25 && std.f32.abs(at - 0.17) < 0.01
 }
+
+test "a brute's hand and a stout one are as long as a person's, and the wrist goes on into the forearm as it did" {
+    provide { std.sys.Host } {
+        let arm = man()?
+        let root = Stood.of(arm).at[there(arm, "hand_l")?]
+        for name in ["brute", "stout"] {
+            let h = Shape.named(name) ?? fail Wrong { why: "no $name" }
+            let m = shaped(arm, h)?
+            let knuckle = there(arm, "middle_01_l")?
+            let (was, now) = (Stood.of(arm), Stood.of(m))
+            // short fingers: the reach past the knuckles shrinks by as much as was asked
+            let end = there(arm, "middle_04_leaf_l")?
+            let share = now.at[end].sub(now.at[knuckle]).length() / was.at[end].sub(was.at[knuckle]).length()
+            assert std.f32.abs(share - h.long) < 0.01
+            let wider = 0u64
+            for i in 0..arm.parts[0].points.len() / model.POINT {
+                let (p, q) = (spot(arm.parts[0], i), spot(m.parts[0], i))
+                if p.x < root.x - 0.06 { assert p.sub(q).length() < 0.001 }
+                if p.x > root.x + 0.05 && std.f32.abs(q.z - root.z) > std.f32.abs(p.z - root.z) + 0.004 { wider += 1 }
+            }
+            assert wider > 200
+            // on a figure it still ends where the drawn one did
+            let f = figure(arm)
+            let reach = f.parts[0].high.x
+            let _ = given(mut f, arm, Wish { hand: 0.14, shape: h })?
+            let p = f.parts[f.parts.find_index { p => p.name == "arms" } ?? 0].clone()
+            assert std.f32.abs(p.high.x - reach) < 0.002
+            assert std.f32.abs(reach - Stood.of(f).at[there(f, "hand_l")?].x - 0.14 * 1.81) < 0.002
+        }
+        assert Shape.named("paw") is .None
+    }
+}
+
+test "somebody with a person's hands gets a person's hands, whatever was asked of the drawing" {
+    provide { std.sys.Host } {
+        let arm = man()?
+        let (m, n) = (figure(arm), figure(arm))
+        let _ = given(mut m, arm, Wish { hand: 0.11 })?
+        let _ = given(mut n, arm, Wish { hand: 0.11, drawn: true })?
+        let (a, b) = (m.parts[m.parts.len() - 1].clone(), n.parts[n.parts.len() - 1].clone())
+        assert a.points.len() == b.points.len()
+        for i in 0..a.points.len() / model.POINT { assert spot(a, i).sub(spot(b, i)).length() < 0.0001 }
+    }
+}
+
+/// A hand as it is ordered, its back at the top left and its edge at the top right: forearm, wrist, palm with a thumb, and four fingers. All in dots, on a sheet of 1000.
+priv fn sheet_of(wrist: u64, palm: u64, deep: u64, split: u64, fat: u64) -> image.Image {
+    let pic = image.Image { w: 1000, h: 1000, pixels: [] }
+    for y in 0u64..1000 { for x in 0u64..1000 {
+        let on = false
+        if y >= 20 && y < 480 {
+            let half = if y < 140 { wrist + 10 } else if y < 180 { wrist } else { palm }
+            if x < 500 {
+                let off = if x > 250 { x - 250 } else { 250 - x }
+                on = if y < split { off * 2 <= half } else {
+                    // four fingers as far apart as the palm is wide
+                    let from = 250 - palm / 2
+                    x >= from && x < from + palm && (x - from) % (palm / 4) < fat
+                }
+                if y > 230 && y < 300 && x > 250 && x < 250 + palm / 2 + 40 { on = true }
+            } else {
+                let off = if x > 750 { x - 750 } else { 750 - x }
+                on = off * 2 <= if y < split { deep } else { fat }
+            }
+        }
+        let c: [u8; 4] = if on { [150, 120, 90, 255] } else { [20, 50, 210, 255] }
+        for v in c { pic.pixels.push(v) }
+    } }
+    pic
+}
+
+test "the shape of a hand is read off its drawing" {
+    let usual = Seen.of(sheet_of(96, 138, 84, 332, 33)) ?? fail Wrong { why: "nothing read" }
+    let (broad, same) = usual.shape()
+    assert broad == 1.0
+    assert same == (Shape {})
+    assert usual.strange() == 0.0
+    let fat = Seen.of(sheet_of(150, 240, 130, 370, 56)) ?? fail Wrong { why: "nothing read" }
+    let (thick, h) = fat.shape()
+    assert thick > 1.3
+    assert thick * h.wide > 1.4
+    assert thick * h.fat > 1.4
+    assert h.long < 0.9
+    assert fat.strange() == 1.0
+    // a mitten has no fingers to measure, and an empty sheet no hand
+    assert Seen.of(sheet_of(96, 138, 84, 481, 33)) is .None
+    assert Seen.of(sheet_of(0, 0, 0, 0, 0)) is .None
+}

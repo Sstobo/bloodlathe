@@ -5,7 +5,8 @@ namespace arms
 /// hand: from wrist to middle fingertip, as a share of the height; 0 keeps the figure's own. broad: how much thicker and wider than a person's the hand is; none: a person's, or thinner on a bare arm that is thinner.
 /// cut: where the ready-made skin begins, 0 at the elbow and 1 at the wrist; none: where the sleeve ends. bare: where it begins if there is no sleeve to be found; told, only a sleeve that reaches past the middle of the forearm counts, as a shirt's under a coat.
 /// skin: the drawing of a creature's hand, whose hide goes over the ready-made skin (hide.blood). metal: a machine, whose forearm looks unlike its hand. claws: how far they stand out of the fingers, metres; 0 is none.
-pub struct Wish { pub hand: f32 = 0.0, pub broad: Option<f32> = .None, pub cut: Option<f32> = .None, pub bare: Option<f32> = .None, pub skin: Option<image.Image> = .None, pub claws: f32 = 0.0, pub metal: bool = false }
+/// shape: another hand than a person's (shape.blood). drawn: length, thickness and shape are read off the drawings, and hand is what a person's would be (measure.blood).
+pub struct Wish { pub hand: f32 = 0.0, pub broad: Option<f32> = .None, pub cut: Option<f32> = .None, pub bare: Option<f32> = .None, pub skin: Option<image.Image> = .None, pub claws: f32 = 0.0, pub metal: bool = false, pub shape: Shape = Shape {}, pub drawn: bool = false }
 
 pub struct Told { pub text: str }
 
@@ -165,16 +166,152 @@ fn alike(left: Option<f32>, right: Option<f32>) -> (Option<f32>, str) {
     }
 }
 
-pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wrong, image.Error } {
-    let text = ""
+/// How wide the skin is from front to back near x.
+priv fn Skin.wide(s: Skin, x: f32, near: f32) -> f32 {
+    let (lo, hi) = (1.0e9f32, -1.0e9f32)
+    for i in 0..s.x.len() { if std.f32.abs(s.x[i] - x) < near { lo = lo.min(s.z[i]); hi = hi.max(s.z[i]) } }
+    if hi > lo { hi - lo } else { 0.0 }
+}
+
+/// The hands as the body wears them, all as shares of the height. long: from wrist to fingertip, claws and all. wide: the palm, as far in as a person's would lie. seems: how long it is by the wrist the skeleton has. room: how long a hand can be before the forearm is used up, with the elbow where it is, and far: with the elbow moved in.
+struct Worn { long: f32, seems: f32, wide: f32, room: f32, far: f32 }
+
+/// palm: how wide a palm is beside its hand, as the sheet shows it; none: nobody knows.
+/// The body's own fingers are thin and lose some of their length and width when it is shaped, and under a thick hand the thumb hides the wrist. So the hand is measured twice,
+/// from where the wrist seems to be and by the width of its palm, and the longer one counts: both lose, neither gains.
+priv fn Worn.of(m: model.Model, body: model.Part, paint: image.Image, tall: f32, palm: Option<f32>) -> Worn fails { Wrong } {
+    let s = Stood.of(m)
+    let out = Worn { long: 0.0, seems: 0.0, wide: 0.0, room: 1.0, far: 1.0 }
+    for k in 0u64..2 {
+        let sign: f32 = if k == 0 { 1.0 } else { -1.0 }
+        let elbow = s.at[there(m, "lowerarm${SIDES[k]}")?].x * sign
+        let (skin, _, _, tip) = own_arm(m, body, paint, SIDES[k], sign, s.at[there(m, "lowerarm${SIDES[k]}")?], tall)
+        let wide = skin.wide(tip - 0.11 * tall, 0.008 * tall) / tall
+        let long = (tip - s.at[there(m, "hand${SIDES[k]}")?].x * sign) / tall
+        out.seems += long * 0.5
+        let share = palm ?? (if wide > WIDE { 0.68 } else { 0.0 })
+        if share > 0.0 {
+            // the longest hand whose palm is as wide as the arm is there
+            for n in 0u64..30 {
+                let l = 0.08 + n.to_f32() * 0.005
+                if tip - l * tall * 0.75 < elbow { break }
+                if skin.wide(tip - l * tall * 0.75, 0.008 * tall) / tall < share * l * 0.97 { break }
+                long = long.max(l)
+            }
+        }
+        out.long += long * 0.5
+        out.wide += wide * 0.5
+        out.room = out.room.min((tip - elbow) / tall - 0.055)
+        out.far = out.far.min((tip - s.at[there(m, "upperarm${SIDES[k]}")?].x * sign) / tall - 0.055 / FORE)
+    }
+    out
+}
+/// How much of the way from shoulder to wrist is forearm, as the skeleton is laid in.
+const FORE: f32 = 0.485
+
+/// Under a large hand the skeleton took the thumb for the wrist, and so the elbow came too far out. It moves in to where it belongs between the shoulder and the real wrist, and the skin round it goes with it. hand: how long the hand is, as a share of the height.
+priv fn elbows_in(mut m: model.Model, mut body: model.Part, paint: image.Image, tall: f32, hand: f32) fails { Wrong } {
+    for k in 0u64..2 {
+        let side: view str = SIDES[k]
+        let sign: f32 = if k == 0 { 1.0 } else { -1.0 }
+        let s = Stood.of(m)
+        let (high, low, end) = (there(m, "upperarm$side")?, there(m, "lowerarm$side")?, there(m, "hand$side")?)
+        let (_, _, _, tip) = own_arm(m, body, paint, side, sign, s.at[low], tall)
+        let (from, old, line) = (s.at[high], s.at[low], s.at[end].sub(s.at[high]))
+        let share = ((tip - hand * tall) - from.x * sign) / (line.x * sign)
+        let to = from.add(line.scale(share * (1.0 - FORE)))
+        if to.x * sign >= old.x * sign || share <= 0.0 { continue }
+        m.bones[low].rest.at = s.turn[high].conjugate().mul_vec3(to.sub(from))
+        m.bones[low].undo = math.Mat4.from_rotation_translation(s.turn[low], to).try_inverse() ?? math.Mat4.IDENTITY
+        // the hand stays where it is until the ready-made one comes
+        m.bones[end].rest.at = s.turn[low].conjugate().mul_vec3(s.at[end].sub(to))
+        // what went with upper arm and forearm goes with them as before, only that much further in. Never more than half of the upper arm bends
+        let bend = (0.04 * tall).min((to.x - from.x) * sign * 0.5)
+        for i in 0..body.points.len() / model.POINT {
+            let o = Owner.of(body, i)
+            let arm = 0.0f32
+            for q in 0u64..4 { if o.bones[q] == high || o.bones[q] == low { arm += o.much[q] } }
+            let x = spot(body, i).x * sign
+            if arm <= 0.0 || x < to.x * sign - bend { continue }
+            let t = ((x - to.x * sign) / (2.0 * bend) + 0.5).max(0.0).min(1.0)
+            let now = Owner { bones: [high, low, 0, 0], much: [arm * (1.0 - t), arm * t, 0.0, 0.0] }
+            let n = 2u64
+            for q in 0u64..4 { if n < 4 && o.bones[q] != high && o.bones[q] != low && o.much[q] > 0.0 { now.bones[n] = o.bones[q]; now.much[n] = o.much[q]; n += 1 } }
+            let left = 255u64
+            for q in 1u64..4 { let b = (now.much[q] * 255.0).to_u64(); left -= b; body.points[i * model.POINT + 36 + q] = b.to_u8() }
+            body.points[i * model.POINT + 36] = left.to_u8()
+            for q in 0u64..4 { body.points[i * model.POINT + 32 + q] = now.bones[q].to_u8() }
+        }
+    }
+}
+/// No hand is longer than this share of the way from shoulder to fingertip. A person's is a quarter.
+const HANDED: f32 = 0.55
+/// A palm wider than this share of the height is no person's.
+const WIDE: f32 = 0.088
+
+/// The wish with what the drawings say filled in, and words for it.
+/// People are drawn with hands of 11 to 15 % of their height in their gloves, and look right with 11: so a hand like a person's stays as long as it was told, unless it was drawn far longer or shorter.
+priv fn Wish.as_drawn(w: Wish, m: model.Model, body: model.Part, paint: image.Image, tall: f32) -> (Wish, str, bool) fails { Wrong } {
+    let out = w.clone()
+    let seen: Option<Seen> = if w.skin is .Some(sheet) { Seen.of(sheet) } else { .None }
+    let hand = Worn.of(m, body, paint, tall, if seen is .Some(s) { .Some(s.palm) } else { .None })?
+    let usual = if w.hand > 0.0 { w.hand } else { 0.11 }
+    let bare = hand.long - w.claws / tall
+    let much = ((hand.long - 0.15) / 0.03).max(0.0).min(1.0)
+    let text = "the hand was drawn ${tenth(hand.long * 100.0)} % of the height long"
+    if seen is .Some(s) {
+        let s = s.bare(w.claws / tall / bare.max(0.05))
+        let (broad, shape) = s.shape()
+        // who looked at the picture may have said how thick its arms are. A wrist like a person's on the sheet leaves that as it is, and a thick one only adds to it
+        out.broad = .Some(if w.broad is .Some(told) { if broad == 1.0 { told } else if told > 1.0 { told.max(broad) } else { broad } } else { broad })
+        out.shape = shape
+        much = much.max(s.strange())
+        text.push(", its palm ${tenth(s.palm / USUAL.palm)} times as wide as a person's, its fingers ${tenth(s.fat / USUAL.fat)} times as thick and ${tenth(s.fingers / USUAL.fingers)} times as long")
+    } else if hand.wide > WIDE {
+        let name = if hand.long > 0.165 { "brute" } else { "stout" }
+        out.shape = Shape.named(name) ?? Shape {}
+        if w.broad is .None { out.broad = .Some(if name == "brute" { 1.5 } else { 1.25 }) }
+        much = 1.0
+        text.push(" and much wider than a person's, so it gets a $name one")
+    }
+    out.hand = (if bare < 0.09 { bare } else { usual + (bare - usual).max(0.0) * much }).min(hand.room.max(hand.far)).max(0.06)
+    // an arm that is mostly hand can't reach past its own chest, and every blow would go through it. The hand gets shorter then, and stays as wide as it was drawn
+    let most = (hand.far + 0.055 / FORE) * HANDED
+    if out.hand > most {
+        out.broad = .Some((out.broad ?? 1.0) * (out.hand / most).min(1.35))
+        out.hand = most
+        text.push("; it gets ${tenth(most * 100.0)} % and keeps its width, so that the arm can still move")
+    }
+    let inward = out.hand > hand.room || out.hand > hand.seems + 0.025
+    if inward { text.push("; its elbows move in, for the wrist lies further in than it seemed") }
+    text.push("\n")
+    (out, text, inward)
+}
+
+pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails { Wrong, image.Error } {
     let which = m.parts.find_index { p => p.name == "body" } ?? 0
     let body = m.parts[which].clone()
     let sheet = m.materials[body.material].picture ?? fail Wrong { why: "its body has no paint" }
     let paint = image.decode(m.pictures[sheet], image.Caps.default())?
+    let (w, text, inward) = if wish.drawn { wish.as_drawn(m, body, paint, body.high.y - body.low.y)? } else { (wish.clone(), "", false) }
+    // a creature's hand without a sheet of its own wears the hide of its arm
+    let (top, palm): (Option<Hide>, Option<Hide>) = (.None, .None)
+    if wish.drawn && w.skin is .None && w.shape != (Shape {}) {
+        let (elbow, high) = (Stood.of(m).at[there(m, "lowerarm_l")?], body.high.y - body.low.y)
+        let (_, _, is_arm, tip) = own_arm(m, body, paint, "_l", 1.0, elbow, high)
+        // the hand that is taken off again got hardly any of the sheet, a ball as wide as this round its middle (figure.sh): the piece comes from behind it
+        let s = Stood.of(m)
+        let end = (tip - w.hand * high * 0.45).min((s.at[there(m, "hand_l")?].x + s.at[m.bone("middle_02_l") ?? there(m, "hand_l")?].x) * 0.5 - 0.085 * high)
+        top = Hide.worn(body, paint, is_arm, false, end - 0.12 * high, end)
+        palm = Hide.worn(body, paint, is_arm, true, end - 0.12 * high, end)
+    }
+    if inward { elbows_in(mut m, mut body, paint, body.high.y - body.low.y, w.hand)? }
+    let arm = if w.shape == (Shape {}) { plain.clone() } else { shaped(plain, w.shape)? }
     let mine = Stood.of(m)
     let theirs = Stood.of(arm)
     let from = arm.parts[0].clone()
     let n = from.points.len() / model.POINT
+    let usual = plain.parts[0].high.x
     let tall = body.high.y - body.low.y
     let piece = model.Part { name: "arms", points: [], order: [], count: 0, material: m.materials.len(), bends: true, on: .None, lies: math.Mat4.IDENTITY, low: math.Vec3.ZERO, high: math.Vec3.ZERO }
     let gone: Vec<bool> = Vec.filled(body.count / 3, false)
@@ -209,6 +346,8 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
         let their_long = their_tip - their_hand.x * sign
         let long = if w.hand > 0.0 { w.hand * tall } else { tip - mine.at[hand].x * sign }
         let size = long / their_long
+        // short fingers leave the hand as long as it was asked for, and the palm grows along it, not in thickness
+        let across = long / (usual - their_hand.x * sign)
         let e = elbow.x * sign
         let fore = tip - long - e
         let their_fore = (their_hand.x - their_low.x) * sign
@@ -227,7 +366,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
         for i in 0..n { let p = spot(from, i); ready.x.push(p.x); ready.y.push(p.y); ready.z.push(p.z); ready.c.push(math.Vec3.ZERO) }
         let mid = their_low.x * sign + at * their_fore
         let their_thick = ready.ring(mid - 0.02, mid + 0.02).thick
-        let girth = if their_thick > 0.0 && there_now > 0.0 { (there_now / their_thick * 1.03).max(size * 0.35).min(size * 2.0) } else { size }
+        let girth = if their_thick > 0.0 && there_now > 0.0 { (there_now / their_thick * 1.03).max(across * 0.35).min(across * 2.0) } else { across }
         // a drawn forearm sags or bends off the straight line: the ready-made one moves just as far as it takes to lie inside its end
         let (own_lo, own_hi, new_lo, new_hi) = (math.Vec2.splat(1.0e9), math.Vec2.splat(-1.0e9), math.Vec2.splat(1.0e9), math.Vec2.splat(-1.0e9))
         for i in 0..skin.x.len() {
@@ -259,7 +398,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
         }
         wrist = wrist.add(aside)
         // a thick hand on a starved arm looks like a glove
-        let broad = w.broad ?? (if sleeved { 1.0 } else { (girth / size).max(0.7).min(1.0) })
+        let broad = w.broad ?? (if sleeved { 1.0 } else { (girth / across).max(0.7).min(1.0) })
         for i in 0..arms.len() { if skin.x[i] > cut + 0.012 * tall { bare.push(skin.c[i]) } }
         for t in 0..body.count / 3 {
             let (a, b, c) = (corner(body, t * 3), corner(body, t * 3 + 1), corner(body, t * 3 + 2))
@@ -302,7 +441,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
             if i == low || !own[i] || m.bones[i].name.starts_with("upperarm") { continue }
             let k = there(arm, m.bones[i].name)?
             let d = theirs.at[k].sub(their_hand)
-            place[i] = wrist.add(math.Vec3.new(d.x, d.y * broad, d.z * broad).scale(size))
+            place[i] = wrist.add(math.Vec3.new(d.x * size, d.y * broad * across, d.z * broad * across))
             turn[i] = theirs.turn[k]
             let up = m.bones[i].up ?? 0
             m.bones[i].rest = model.Stand { turn: turn[up].conjugate().mul(turn[i]), at: turn[up].conjugate().mul_vec3(place[i].sub(place[up])) }
@@ -319,9 +458,9 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
             p.x = p.x * sign
             let q = p.sub(their_hand)
             let t = 1.0 + q.x * sign / their_fore
-            let g = if t >= 1.0 { size * broad } else {
+            let g = if t >= 1.0 { across * broad } else {
                 let u = ((t - at) / (1.0 - at)).max(0.0).min(1.0)
-                girth + (size * broad - girth) * u
+                girth + (across * broad - girth) * u
             }
             let axis = if t >= 1.0 { math.Vec3.new(q.x, 0.0, 0.0).scale(size) } else { way.scale((t - 1.0) * fore / their_fore) }
             let line = if t >= 1.0 { math.Vec3.new(q.x, 0.0, 0.0) } else { way.scale(t - 1.0) }
@@ -372,7 +511,7 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
                 piece.count += 3
             }
         }
-        text.push("arm$side: hand ${tenth(long / tall * 100.0)} % of the height, forearm ${tenth(fore / tall * 100.0)} %, ${tenth(girth / size)} times a usual girth; begins ${if sleeved { "in the sleeve" } else { "on bare skin" }} ${tenth((cut - e) * 100.0)} cm past the elbow${if aside.length() > 0.001 { ", moved by ${tenth(aside.length() * 100.0)} cm to lie inside it" } else { "" }}\n")
+        text.push("arm$side: hand ${tenth(long / tall * 100.0)} % of the height, forearm ${tenth(fore / tall * 100.0)} %, ${tenth(girth / across)} times a usual girth; begins ${if sleeved { "in the sleeve" } else { "on bare skin" }} ${tenth((cut - e) * 100.0)} cm past the elbow${if aside.length() > 0.001 { ", moved by ${tenth(aside.length() * 100.0)} cm to lie inside it" } else { "" }}\n")
     }
     faced(mut piece)
     measured(mut piece)
@@ -394,6 +533,8 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
         let long = from.high.x - theirs.at[hand].x
         hidden_under(mut look, from, Hide.of(sheet, false, long, w.metal)?, Hide.of(sheet, true, long, w.metal)?)
         claw = claw_colour(sheet)
+    } else if top is .Some(top) && palm is .Some(palm) {
+        hidden_under(mut look, from, top, palm)
     } else { for i in 0..look.pixels.len() / 4 {
         look.pixels[i * 4] = byte_of(light_of(look.pixels[i * 4]) * by.x)
         look.pixels[i * 4 + 1] = byte_of(light_of(look.pixels[i * 4 + 1]) * by.y)

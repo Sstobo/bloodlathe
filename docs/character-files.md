@@ -27,6 +27,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `fights` | `"recorded"` leaves attacks as they were recorded, for a game that doesn't follow their [path](in-your-game.md#bones). Left out: feet stand and step, and a heavy weapon is swung heavily |
 | `swings` | How heavily it swings what is in its hand, 0 to 1. 0: as quickly as with a light sword. Left out, the size and reach of the thing decide |
 | `hand_percent` | Wrist to fingertip in hundredths of the height. 11 for every person |
+| `hands` | What kind of hand. `drawn`, as new characters have it: length, thickness, palm and fingers as in the drawings, and a person's hand stays as long as `hand_percent` says. `brute`: a giant's, with a slab of a palm and thick blunt fingers. `stout`: short and thick, for a kobold or a dwarf. `person`. With these three the length is `hand_percent`, and `broad=` in `arms` makes the whole hand thicker. Left out, it is `person`. Afterwards build again |
 | `kind` | `human`, `dwarf`, `goblin-big` and so on. The build then says which proportions are off |
 | `spin` | Words for the first step. `--straight --unturned` if it is missing |
 | `even` | For a machine whose arms or feet came out flat. [How](notes.md#machines) |

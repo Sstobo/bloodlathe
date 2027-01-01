@@ -6,7 +6,7 @@ const plain = { who: 'the smith', identity: 'A smith.', his: 'her', arms: 'woman
 const of = more => written({ ...structuredClone(plain), ...more }, { sha: 'x', line: 'a smith' })
 
 test('somebody plain needs neither cloth nor pieces of her own', () => {
-  const w = of({}); assert.equal(w.wear, null); assert.equal(w.gear, null); assert.equal(w.brief.arms, 'woman'); assert.equal(w.brief.sheets.foot, 'A boot.'); assert.deepEqual(w.eyes.iris, [1, 1, 1]); assert.match(w.brief.sheets.head, /Short and red/)
+  const w = of({}); assert.equal(w.wear, null); assert.equal(w.gear, null); assert.equal(w.brief.arms, 'woman'); assert.equal(w.brief.hands, 'drawn'); assert.equal(of({ arms: 'own' }).brief.hands, undefined); assert.equal(w.brief.sheets.foot, 'A boot.'); assert.deepEqual(w.eyes.iris, [1, 1, 1]); assert.match(w.brief.sheets.head, /Short and red/)
 })
 test('robe, long hair, bare feet and a thing in the hand', () => {
   const w = of({ tall: 2, thick_arms: .65, barefoot: true, held: ['a staff'], hair: { ...plain.hair, kind: 'long', shortest: 2, longest: 1 }, robe: { ...plain.robe, worn: true, looks: 'Blue velvet.', sleeves: 'elbow', open: 'wide', collar: 'tall' } })
