@@ -72,6 +72,8 @@ fn head_dressed(dir: str, neck: Strip, tip: math.Vec2) needs { std.sys.Fs, std.s
     let all: Vec<shapes.Extra> = [heavy("body", move head, move hue, "skin")]
     let care = ""
     for name in ["eye-left", "eye-right"] {
+        // a head with one eye or none is still a head: no reason to have no model at all
+        if !file.parts.any({ q => q.name == name }) { std.sys.Stdio.eprintln("no empty eye socket for $name in head.png, so the head is built without it   NOT GOOD"); continue }
         let (ball, own) = taken(file, name)?
         for i in 0..ball.at.len() { ball.at[i] = ball.at[i].sub(mid).scale(size) }
         let (lo, hi) = block(ball.at)

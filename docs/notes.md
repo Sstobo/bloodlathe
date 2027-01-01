@@ -33,6 +33,7 @@ What was learned while making characters with this, for the agent that has to me
 - **A stare** comes from white above the iris. An opening is about 0.42 of the distance between the pupils wide, and a third of that high.
 - **The socket seen from the side never falls on the one seen from the front.** The straight side that shows the eye widest owns it.
 - **On an animal it depends.** The front of a long body is drawn at another size than its side, so a T. rex and a shark each got four eyes. Heights and widths are compared as shares of each outline now, and whoever shows the eye wider keeps it: the profile of a shark, the front of a wolf.
+- **Two cheeks are two eyes.** Large sockets on a slim head lie so near to each other that they were taken for one seen twice. Which way each looks tells them apart. And a ball that reaches past the middle of such a head comes out through the brow, so the opening is made smaller first.
 - **Ragged lids** have too few triangles. White slivers mean the lid lies too close to the ball.
 
 ## Mouths

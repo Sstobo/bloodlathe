@@ -36,10 +36,11 @@ dress)
   for n in neck neck-normal tail tail-normal fin head; do rm -f "$o/$n.png"; [ ! -f "$me/source/$n.png" ] || cp "$me/source/$n.png" "$o/"; done
   out/kit dress "$o" "$necks" > "$o/care.txt" ;;
 light)
+  eyes=; for e in eye-left eye-right; do ! grep -aq "\"$e\"" "$o/head-heavy.glb" || eyes="$eyes $e:eye=$e:60:128"; done
   out/light "$o/trunk-heavy.glb" "$o/trunk.glb" body:skin=body:8000:$side > "$o/light-trunk.log" 2>&1 & a=$!
   # one head's triangles are paid for once a neck
-  # shellcheck disable=SC2046
-  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:2200:2048 eye-left:eye=eye-left:60:128 eye-right:eye=eye-right:60:128 > "$o/light-head.log" 2>&1 & b=$!
+  # shellcheck disable=SC2046,SC2086
+  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:2200:2048 $eyes > "$o/light-head.log" 2>&1 & b=$!
   wait $a || { tail -5 "$o/light-trunk.log" >&2; exit 1; }; wait $b || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
 # skin for a body, a neck, a tail and a head: half as much again in pictures as a man may have
 # shellcheck disable=SC2086
