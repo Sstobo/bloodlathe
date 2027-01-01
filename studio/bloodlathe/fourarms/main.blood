@@ -35,7 +35,7 @@ fn Arm.turns(a: Arm, p: Pose) -> [math.Quat; 3] {
 /// What is held may meet something by so much, in metres.
 priv const TOO_DEEP: f32 = 0.01
 /// The new body, and for each move what still meets. Second: how deep the worst of it goes, in metres.
-fn finished(mut m: model.Model, enamel: math.Vec3, trim: math.Vec3) -> (Vec<str>, f32) fails { model.Bad } {
+fn finished(mut m: model.Model, enamel: math.Vec3, trim: math.Vec3) -> (Vec<str>, f32) needs { std.tasks.Tasks } fails { model.Bad } {
     if m.bone("upperarm_low_l") is .Some(_) { fail model.Bad { why: "it has four arms already" } }
     if m.bones.len() + 6 > 255 { fail model.Bad { why: "too many bones for two more arms: ${m.bones.len()}" } }
     for n in ["hand_l", "hand_r"] {
@@ -175,7 +175,7 @@ fn tried(m: model.Model) -> Vec<str> {
 
 pub fn main() -> u8 {
     // whatever goes wrong is said in words: uncaught, only the name of the failure is printed
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
         try { command()? } catch {
             model.Bad { why } => { std.sys.Stdio.eprintln("fourarms: $why"); 1u8 },
             std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("fourarms: can't read or write $path"); 1u8 },
@@ -184,7 +184,7 @@ pub fn main() -> u8 {
         }
     }
 }
-priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad } {
+priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad } {
     let a = std.os.args()
     if a.len() == 2 && a[0] == "check" {
         let bad = tried(model.read(std.sys.Fs.read(a[1])?)?)
