@@ -96,7 +96,9 @@ priv fn Skin.short_arm(s: Skin, far: Vec<f64>, leg: Vec<bool>, middle: f64, side
     if best is .Some(b) { .Some(all[b].clone()) } else { .None }
 }
 
-pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
+pub fn Skin.stands(s: Skin) -> Found fails { Unknown } { s.stands_seen([])? }
+/// eyes: the middles of its eyes, if it has some. They tell where the head is when a hunch, a shell or a tree on the back rises above it.
+pub fn Skin.stands_seen(s: Skin, eyes: Vec<sinew.V>) -> Found fails { Unknown } {
     let n = s.at.len()
     let f = Found { joints: [], tall: 0.0, notes: [] }
     let high: Vec<f64> = [p.y for p in s.at]
@@ -258,6 +260,21 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
         }
     }
     f.put("crown", s.at[top_at])
+    if eyes.len() == 2 {
+        let level = (f.place("upperarm_l")?.y + f.place("upperarm_r")?.y) * 0.5
+        let eye = mix(eyes[0], eyes[1], 0.5)
+        let apart = eyes[0].sub(eyes[1]).long()
+        // anybody's eyes are a tenth of his height above his shoulders. Where they are no higher than these, the top of the body isn't the head's: that goes with the back, and the neck runs ahead to the head
+        if eye.y < level + 0.04 * tall && high[crown] > eye.y + 3.0 * apart {
+            let back = (f.place("upperarm_l")?.z + f.place("upperarm_r")?.z) * 0.5
+            f.put("neck_01", sinew.v(middle, level.min(eye.y), back))
+            f.put("Head", sinew.v(middle, eye.y - apart, (eye.z - 1.8 * apart).max(back + 0.2 * (eye.z - back))))
+            f.put("crown", sinew.v(middle, eye.y + 0.9 * apart, eye.z + 0.3 * apart))
+            f.put("hump", s.at[crown])
+            f.notes = [n.clone() for n in f.notes if !n.starts_with("no neck")]
+            f.notes.push("its back rises above its head: head and neck are placed by its eyes")
+        }
+    }
 
     // the spine, on the middle of the trunk
     let neck_at = f.place("neck_01")?

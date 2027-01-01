@@ -22,7 +22,8 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `tall` | Height in metres, without hat and hair. Required |
 | `kilos` | Weight. Guessed from the height if it is missing |
 | `arms` | Whose ready-made hands. Required: `man`, `woman`, or `own` for hooves and paws |
-| `feet` | `man`, `woman` or `own`. Bare feet follow `arms` by themselves |
+| `feet` | `man`, `woman` or `own`. Bare feet follow `arms` by themselves, but under legs more than twice as thick as a person's they stay as they were drawn |
+| `shape` | What makes its shape its own. [More](#shape) |
 | `wings` | `bat` or `feathers`, with `span=` in metres, `size=` and `colours=` behind it if you like. [More](creatures.md#wings) |
 | `fights` | `"recorded"` leaves attacks as they were recorded, for a game that doesn't follow their [path](in-your-game.md#bones). Left out: feet stand and step, and a heavy weapon is swung heavily |
 | `swings` | How heavily it swings what is in its hand, 0 to 1. 0: as quickly as with a light sword. Left out, the size and reach of the thing decide |
@@ -35,6 +36,18 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `sheets` | The words for the drawings. Explained at the top of [`sheets.mjs`](../studio/bloodlathe/skill/scripts/sheets.mjs) |
 
 `arms` takes more words: `man broad=1.3` for an ogre, `man broad=1.2 skin claws=3.5` to lay the drawn hide over the hand and give every finger a claw 3.5 cm long.
+
+## Shape
+
+`"shape"` in `brief.json` holds what the drawing of the body must not lose. It is written from the questions, and only what isn't ordinary is there. Change it before the body is drawn.
+
+| Word | Meaning |
+|---|---|
+| `build` | Proportions measured in your picture, each a few words: `"the whole figure is only 4.2 times as high as its own head"` |
+| `stance` | How it always carries itself, if not upright: a hunch, a low head, bent knees. Without it the order asks for an upright figure |
+| `back` | What rises from back and shoulders, where, how far and how high beside the head |
+| `keep` | Three to six things by which everybody knows it |
+| `feet` | `large` or `huge`: then they are drawn, not ready-made |
 
 ## What it is made of
 

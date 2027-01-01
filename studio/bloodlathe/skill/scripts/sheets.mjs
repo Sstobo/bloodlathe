@@ -18,6 +18,7 @@
 //   hat      a piece shaped alone, on eight sides. Also any other name under "pieces": { "hat": "..." }
 //   flats    { "robe": "..." } clothes that become real cloth, not skin. Ordered as robe-front and robe-back, spread out as the figure's arms are, so each spot of cloth finds its colour straight behind it. No twin
 //   feet     "bare": the figure gets ready-made feet (figure.sh), so no foot is drawn. With "feet": "own" in the brief itself they are drawn all the same, and told which toe is where: without that, half the views came out mirrored
+//   toes     true for feet that are drawn and have a person's five toes: told the same way
 //   ears     "wide" for ears that stand out to the sides, as a goblin's: the wording that worked on the first try
 //   magenta  false for a creature without eyes
 //   backdrop "orange #d06a10" for one that is violet or blue itself, or its own colour is taken for the backdrop. Then nothing on it may be orange or bright red
@@ -25,7 +26,7 @@
 //            Nothing hides anything that way, and nothing has to be uncoiled. trunk and head on eight sides; neck and tail as three rows, from above, from the side, from below; fin flat from the side
 //            A snake ("snake" in the brief, snake.sh) has { head, middle, tail }: middle is a straight length of its body, evenly thick, used again and again
 //   prop     { front, parts, materials } for a thing without bones (prop.sh): two sheets, prop with its four views and surface with its four materials
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { basename, join, resolve } from 'node:path'; import { steps } from './steps.mjs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { spawn, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { basename, join, resolve } from 'node:path'; import { steps } from './steps.mjs'; import { guarded, posed, seen, words as shape } from './shape.mjs'
 const stop = t => { console.error(t); process.exit(1) }, words_in = process.argv.slice(2), dry = words_in.includes('--dry'), where = words_in.indexOf('--push'), branch = where < 0 ? null : words_in[where + 1], [folder, ...asked] = words_in.filter((a, i) => a != '--dry' && (where < 0 || i != where && i != where + 1)), all = asked.includes('all')
 if (!folder || !asked.length) stop('sheets.mjs FOLDER bodies|rest|twins|NAME... [--dry]')
 const brief = JSON.parse(readFileSync(join(folder, 'brief.json'), 'utf8')), s = brief.sheets ?? stop('Write "sheets" into the brief first: see the top of this file'), file = n => join(folder, 'source', n + '.png')
@@ -71,13 +72,13 @@ const things = s.prop && {
 const words = n => {
   if (things) return things[n] ? things[n]() : stop(`A prop has no "${n}"`)
   if (beast) return beasts[n] ? beasts[n]() : stop(`A beast has no "${n}"`)
-  if (brief.animal && n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole animal from nose to tail${brief.swims ? '' : ' and down to its feet'}, nobody on it or beside it. ${s.body} ${brief.swims ? (bites ? afloat.replace(', mouth closed', '') + ' ' + agape : afloat) : brief.on_two ? on_two : square} ${sockets} ${even}`, [master]]
+  if (brief.animal && n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole animal from nose to tail${brief.swims ? '' : ' and down to its feet'}, nobody on it or beside it. ${s.body}${seen(folder).again() && ' ' + shape(null, seen(folder).again())} ${brief.swims ? (bites ? afloat.replace(', mouth closed', '') + ' ' + agape : afloat) : brief.on_two ? on_two : square} ${sockets} ${even}`, [master]]
   if (brief.animal && n == 'head') return ['2:1', `${eight} The figure is ONLY THE HEAD of ${s.who} with the front half of its neck. ${same} ${s.head} The head is level, looking straight forward${bites ? '. Even if the attached picture shows its mouth shut, ' + agape : ', mouth closed.'} The neck goes from the head back and down as on the animal, and ends there in one straight clean cut, square to the way the head looks, so that exact profile shows the cut only as an edge; the cut face plain and flat. ${sockets} ${even}`, [master]]
   if (n == 'body' && dreamt) return ['2:1', `${eight} The figure is ${s.who}: think it up from these words, the whole person from head to toe, and draw the very same face, build and clothes in all eight views. ${pose} ${s.off} ${plain} ${even}`, []]
-  if (n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole person from head to toe, same face, same build, same clothes. ${pose} ${s.sides ?? ''} ${s.off ?? ''} ${brief.fast ? plain : sockets} ${even}`, [master]]
+  if (n == 'body') return ['2:1', `${eight} The figure is ${s.who} of the attached picture, the whole person from head to toe, same face, same build, same clothes. ${[shape(brief.shape, seen(folder).again()), posed(pose, brief.shape)].filter(Boolean).join(' ')} ${s.sides ?? ''} ${s.off ?? ''} ${brief.fast ? plain : sockets} ${even}`, [master]]
   if (n == 'head') return ['2:1', `${eight} The figure is ONLY the head and neck of ${s.who}. ${same} ${s.head} ${brief.fast ? '' : s.off ?? ''} ${s.ears === 'wide' ? 'THE EARS STAND STRAIGHT OUT TO THE SIDES, level, never swept back. In both exact profiles the near ear points STRAIGHT AT THE VIEWER, so it is seen end-on, very much foreshortened, as a small upright leaf shape no wider than a third of the skull. ' : ''}Mouth closed, looking straight ahead. ${sockets} ${even}`, near]
   if (n == 'hand' || n == 'hand-right') return ['1:1', `${four} The thing is ONLY ${n == 'hand' ? 'the LEFT hand' : 'the RIGHT hand, but DRAWN AS A LEFT HAND,'} of ${s.who}. ${same} ${s[n]} ${hands} ${even}`, near]
-  if (n == 'foot' || n == 'foot-right') return ['2:1', `${eight} The figure is ONLY ${n == 'foot' ? 'the LEFT foot' : 'the RIGHT foot, but DRAWN AS A LEFT FOOT,'} of ${s.who}. ${same} ${s[n]} ${s.feet == 'bare' ? toes : ''} The sole stands flat, the toes point forward. Cut off straight and level at the top. ${even}`, near]
+  if (n == 'foot' || n == 'foot-right') return ['2:1', `${eight} The figure is ONLY ${n == 'foot' ? 'the LEFT foot' : 'the RIGHT foot, but DRAWN AS A LEFT FOOT,'} of ${s.who}. ${same} ${s[n]} ${s.feet == 'bare' || s.toes ? toes : ''} The sole stands flat, the toes point forward. Cut off straight and level at the top. ${even}`, near]
   if (pieces[n]) return ['2:1', `${eight} The figure is ONLY one thing, with nobody wearing or holding it: ${pieces[n]} ${same} ${even}`, [master]]
   const [, cloth, face] = n.match(/^(.+)-(front|back)$/) ?? []
   if (flats[cloth]) return ['1:1', `One single garment, with nobody wearing it, spread out flat like a costume in a museum's catalogue, seen exactly from ${face == 'front' ? 'the FRONT, its two front edges hanging straight down side by side in the middle and just touching, so that no lining shows below the collar' : 'BEHIND: one whole unbroken back without any opening, the same garment as on the second attached picture, exactly the same outline, size and place'}. It is ${flats[cloth]}. BOTH SLEEVES ARE STRETCHED STRAIGHT OUT TO THE SIDES, level at shoulder height, so the garment makes a wide T; the wide sleeve ends hang down. Smooth cloth, only faint soft folds. It fills the picture with 4% margin on every side, nothing cut off, left and right half the same outline. No body, no hands, no hanger. ${even}`, face == 'front' ? [master] : [master, file(cloth + '-front')]]
@@ -95,17 +96,22 @@ const push = n => line = line.then(() => { if (!branch) return
 })
 const under_way = {}, tell = steps(basename(resolve(folder))), to_come = dry ? [] : [...new Set(wanted)].filter(n => !existsSync(file(n))); let there = 0
 if (to_come.length) tell.say(`Drawing ${to_come.length} pictures now, about a minute each, some side by side: ${to_come.join(', ')}`)
+// the backdrop isn't always blue
+const on_backdrop = told => { const [other] = /^(orange|green)/.exec(s.backdrop) ?? []; return other ? told.replaceAll('clear blue', 'clear ' + other).replaceAll('wide empty blue', 'wide empty ' + other) : told }
+// all else is made from the body, so it is held against the first picture before anything is drawn from it. A fast one is only to test with
+const guard = async draw => { if (dreamt || brief.fast || beast || brief.chain) return
+  const { answer, findCodex } = await import('../../../../tools/art/chatgpt.mjs'), codex = findCodex(); if (!codex) return
+  await guarded(folder, { brief, master, draw: async () => { const from = Date.now(), c = await draw(on_backdrop(words('body')[1])); console.log(`${new Date(from).toISOString().slice(11, 19)} body, once more: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); return !c }, look: (images, prompt, schema) => answer({ codex, images, prompt, schema }), say: (t, pictures = []) => { console.log(t); tell.say(t, pictures.map(f => resolve(f))) } }) }
 const one = n => under_way[n] ??= (async () => {
   if (existsSync(file(n))) return 0
   const [aspect, told, refs] = n.endsWith('-normal') ? [/^hand/.test(n) ? '1:1' : '2:1', slants, [file(n.slice(0, -7))]] : words(n)
-  // the backdrop isn't always blue
-  const [other] = /^(orange|green)/.exec(s.backdrop) ?? [], text = other ? told.replaceAll('clear blue', 'clear ' + other).replaceAll('wide empty blue', 'wide empty ' + other) : told;
+  const text = on_backdrop(told);
   if (dry) { console.log(`== ${n} ${aspect}  ${refs.join(' ')}\n${text}\n`); return 0 }
   // what it is drawn from may be on its way in this same run
   for (const m of wanted) if (m != n && refs.includes(file(m))) await one(m)
   const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); tell.say(`The drawing ${n} did not come: the one it is made from is missing`); return 1 }
   mkdirSync(join(folder, 'source'), { recursive: true }); const from = Date.now()
-  const c = await new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${text} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done))
-  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); tell.say(c ? `The drawing ${n} did not come` : `Drawing ${++there} of ${to_come.length} is there: ${n}`, c ? [] : [resolve(file(n))]); if (!c) await push(n); return c ?? 1
+  const draw = (said = text) => new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${said} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done)), c = await draw()
+  console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); tell.say(c ? `The drawing ${n} did not come` : `Drawing ${++there} of ${to_come.length} is there: ${n}`, c ? [] : [resolve(file(n))]); if (!c && n == 'body') await guard(draw); if (!c) await push(n); return c ?? 1
 })()
 const ends = await Promise.all(wanted.map(one)); await line; process.exitCode = ends.some(Boolean) ? 1 : 0

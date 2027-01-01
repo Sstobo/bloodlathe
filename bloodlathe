@@ -21,6 +21,7 @@
 #   ./bloodlathe questions [BODY]                        the questions about a picture, as a JSON schema
 #   ./bloodlathe start NAME PICTURE.png "who it is" ANSWERS.json
 #   ./bloodlathe orders NAME [SHEET ...]                 the words for each drawing that is still missing
+#   ./bloodlathe shape NAME                              has the drawing of the body kept the shape of the picture? Ask before you draw the rest from it
 #   ./bloodlathe build NAME                              a quick first model from them, in one to three minutes
 #
 # When you have it, and only if you want more:
@@ -145,6 +146,8 @@ start)
   shape=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).shape ?? ""' "$(path "$4")")
   case $shape in animal|fish|beast|snake|crawler|chain|prop) node $scripts/bodies.mjs "$shape" "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")" ;; *) node $scripts/brief.mjs "studio/creatures/$1" "$(path "$2")" "$3" --answers "$(path "$4")" ;; esac; exec ./bloodlathe next "$1" ;;
 orders) known "${1:-}"; name=$1; shift; [ $# -gt 0 ] || set -- quick; exec node $scripts/sheets.mjs "studio/creatures/$name" "$@" --dry ;;
+shape) known "${1:-}"; case $(body "$1") in figure|animal|fish) ;; *) stop "Only of a person, an animal or a fish is the whole body drawn first. The parts of this one are drawn by themselves" ;; esac
+  me=studio/creatures/$1; case ${2:-} in '') exec node $scripts/shape.mjs look "$me" ;; good) exec node $scripts/shape.mjs good "$me" ;; *) exec node $scripts/shape.mjs again "$me" "$2" ${3:+--anyway} ;; esac ;;
 check) ready; known "${1:-}"; exec studio/bloodlathe/"$(tool "$1")" "$1" look ;;
 build) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || [ -f "studio/creatures/$1/prop.json" ] || stop "Measure it first: studio/creatures/$1/prop.json, see docs/props.md"
   told "$1"; keep "$1"; name=$1; begun; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
@@ -209,6 +212,9 @@ next)
   known "${1:-}"; left=$(missing "$1"); o=$(place "$1")
   if [ -n "$left" ]; then
     echo "Drawings still missing in studio/creatures/$1/source/:"; for n in $left; do echo "  $n.png"; done
+    me=studio/creatures/$1
+    if [ "$left" != "${left#body}" ] && [ "$left" != body ] && ! grep -q '^ *"fast": *true' "$me/brief.json"; then echo "The body first, alone: ./bloodlathe orders $1 body. All the others are drawn from it. Then: ./bloodlathe shape $1"
+    elif [ -f "$me/source/body.png" ] && [ ! -f "$me/source/shape.json" ] && [ ! -f "$me/source/head.png" ] && case $(body "$1") in figure|animal|fish) true ;; *) false ;; esac; then echo "Before you draw them: has the body kept the shape of the picture? ./bloodlathe shape $1"; fi
     echo "Their words: ./bloodlathe orders $1"
   elif [ "$(body "$1")" = prop ] && [ ! -f "studio/creatures/$1/prop.json" ]; then
     echo "The drawings are there. Where each view stands, to measure by: ./bloodlathe check $1"; echo "Then write studio/creatures/$1/prop.json, piece by piece: docs/props.md"
@@ -218,7 +224,7 @@ next)
     echo "The drawings are there. Build it:"; echo "  ./bloodlathe build $1"; [ -n "$(missing "$1" all)" ] || [ "$(body "$1")" = prop ] || grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json" || echo "  or, slower and finer: ./bloodlathe better $1"
   else
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
-    for f in fit.png eyes-close.png head-painted.png gear-seen.png materials-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
+    for f in shape-beside.png fit.png eyes-close.png head-painted.png gear-seen.png materials-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
     if grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json"; then echo "This is a fast one, only to test with. For a fine one begin anew, from a picture: ./bloodlathe make NAME PICTURE.png \"who it is\""
     elif [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
     else case $(body "$1") in chain|snake|fish|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"

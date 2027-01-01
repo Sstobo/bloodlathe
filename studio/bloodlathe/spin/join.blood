@@ -188,7 +188,7 @@ pub fn seated(solid: Solid, tall: f32, part: Made, kind: Kind, other: bool, hand
         let (best, least) = (s, 1.0e9f32)
         for i in 0u64..81 {
             let t = s
-            t.at.z = (i.to_f32() - 40.0) / 40.0 * 0.5 * high * s.size
+            t.at.z = s.at.z + (i.to_f32() - 40.0) / 40.0 * 0.5 * high * s.size
             let off = amiss(body, part, kind, mine, theirs, t)
             if off < least { least = off; best = t }
         }

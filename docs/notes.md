@@ -29,6 +29,11 @@ What was learned while making characters with this, for the agent that has to me
 - **When you compare a model with its drawing,** line up each view first by a small shift. Three pixels off look like a wrong shape. Then score body, head, hands and feet apart: one number for all hides a bad hand.
 - **If front and side disagree about the far arm,** believe the front.
 
+- **Most of a shape is lost in the words, not in the build.** The body that is carved keeps to its drawing within a few hundredths. But the order asked for a figure standing upright with its head up, and so a turtle's towering shell came out as a low one behind a long neck. Now the questions ask for stance, back and proportions, and the order says them.
+- **The highest thing isn't always the head.** With a hump, a shell or a tree stump on the back, the eyes of the drawing say where the head sits (`low_seat` in `spin`) and where its bones go (`stands_seen` in `weight`). What rises behind gets a bone of its own, `hump`, held by the back.
+- **An image maker shortens long arms to fit its cell,** even when it is told a length. The order says to draw the whole figure smaller instead.
+- **Legs are set straight under the hips,** so a model's legs never lie on those of its drawing. `shape.mjs` compares how thick they are at each height, and not where they stand.
+
 ## Paint
 
 - **Dots to the centimetre decide sharpness.** On the body sheet a person has about 2, on the head sheet far more. A larger texture adds nothing. `./bloodlathe sharpen` has it drawn again at about 10.
@@ -62,6 +67,7 @@ What was learned while making characters with this, for the agent that has to me
 - **They come ready-made, forearm included.** A drawn hand set onto a drawn arm always showed: a thin wrist, a step in colour, or a palm that was upside down.
 - **A hand is 11 % of the height** from wrist to fingertip, for men and women. The drawn hand only gives colour, scales and claws.
 - **Half of every turn of the palm belongs to the forearm.** Turn the hand bone alone and the wrist wrings like a sweet wrapper.
+- **A person's feet end where a giant's legs begin.** Ready-made feet are at most 17 % of the height long and as wide as a person's. A lava giant had drawn ones of about 20 %, and lost two thirds of their outline. So whoever has shins more than twice as thick as a person's keeps its own.
 - **The join is where the sleeve ends.** Sleeve ends are found by the change of colour together with the change of width. `cut=` in `arms` moves it.
 
 ## Machines

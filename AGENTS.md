@@ -123,6 +123,17 @@ This prints, for each drawing the quick first model needs, usually four or five,
 
 Show each drawing to the user as it comes. [What a good one looks like](docs/drawings.md#look-at-each-drawing).
 
+**The body first, alone, and look at it before you go on.** All the others are made from it, so what it has lost is lost in all of them. On a Mac with the ChatGPT app `make` does this by itself. Everywhere else:
+
+```sh
+./bloodlathe orders NAME body            # have this one drawn
+./bloodlathe shape NAME                  # what to look at, beside the first picture
+./bloodlathe shape NAME good             # it is the same creature: go on with ./bloodlathe orders NAME
+./bloodlathe shape NAME "the shell stands half a head higher than the crown, and shows from the front"    # something is plainly lost
+```
+
+The last one puts the drawing away and writes your words into its order, so say what to draw, with its size. Do it once at most: every drawing costs the user. Small differences are fine.
+
 ## 4. Build
 
 ```sh
@@ -198,7 +209,7 @@ The last step for anything that goes into a game, once the user is happy with it
 ## Rules
 
 - Never paint eyes on the skin, except on a `fast` one. The drawings have empty magenta sockets, and real eyeballs go in.
-- Hands and bare feet come ready-made. Don't shape them.
+- Hands and ordinary bare feet come ready-made. Don't shape them. Large, stony, furry or clawed feet are drawn with the body and stay as they are.
 - Settings of one character live in `studio/creatures/NAME/`. Don't change the tools for one character.
 - `out/` can be deleted. All of it is built again, except the earlier builds in `out/kept/`.
 

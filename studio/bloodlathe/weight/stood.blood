@@ -106,6 +106,8 @@ pub fn stood(body: model.Model, f: Found, rig: model.Model, dress: Dress) -> mod
         if name.starts_with("hand") && known.lookup("middle_01$side") is .Some(_) { continue }
         rods.push(Rod { bone: i, from: f.place(name)?, to: f.place(next)? })
     }
+    // what rises above a low head goes with the back
+    if known.lookup("hump") is .Some(top) { rods.push(Rod { bone: number_of.lookup("spine_03") ?? fail Unknown { name: "spine_03" }, from: f.place("spine_03")?, to: top }) }
     // the palm up to every knuckle, and three bones in each finger
     for side in ["_l", "_r"] {
         let hand = number_of.lookup("hand$side") ?? 0

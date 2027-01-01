@@ -170,6 +170,19 @@ test "a barefooted figure keeps its ankles, stands on the floor and hangs on its
         }
     }
 }
+/// The same body with its legs swollen: a person's feet would be a child's under them.
+test "a figure with the legs of a giant keeps the feet it was drawn with" {
+    provide { std.sys.Host } {
+        let foot = model.read(std.sys.Fs.read("studio/bloodlathe/parts/feet/man.glb")?)?
+        let m = figure(foot)
+        let parts = m.parts.len()
+        assert footed(mut m, foot, Tread { most: 100.0 })?.text.contains("ready-made ones in their place")
+        let n = figure(foot)
+        let count = n.parts[0].count
+        assert footed(mut n, foot, Tread { most: 0.01 })?.text.contains("keeps the feet it was drawn with")
+        assert n.parts.len() == parts && n.parts[0].count == count
+    }
+}
 priv fn length_below(p: model.Part, y: f32) -> f32 {
     let (heel, toe) = (1.0e9f32, -1.0e9f32)
     for i in 0..p.points.len() / model.POINT { if spot(p, i).y < y { heel = heel.min(spot(p, i).z); toe = toe.max(spot(p, i).z) } }

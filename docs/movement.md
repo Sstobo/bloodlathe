@@ -42,6 +42,7 @@ Everything has a default for a strong person at ease, so write only what is spec
 | small and quick, a slow giant | `pace`: 1 for a person's legs, 2 for legs a quarter as long, 0.9 for a goblin of 3 m |
 | slower, more tired | Lower `quick` of the joints. `springs` 8 to 9 in `walk` sinks into each step |
 | looser, floppier | `damp` 0.3 and `holds` 0.1 to 0.5 |
+| stands broader or narrower | `wide` in `walk`: half the way between its feet, in lengths of its leg. 0.12 is a person. The first sheet gives broad hips more by itself |
 | bent, proud | `turn` of `spine_01` to `spine_03`, `neck_01` and `Head`. `stoop` in `walk` |
 | limps | `left` and `right` in `walk` that differ: `takes`, `share`, `lift`, `tip`, `stamp` |
 | restless | `sways` |

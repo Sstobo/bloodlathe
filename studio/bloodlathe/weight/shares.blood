@@ -9,6 +9,8 @@ pub struct Kin { pub name: str, pub what: str, pub tall: f64, pub shoulders: Vec
 /// name, measured, least, most. Pairs of limbs are measured apart, so that one short arm shows.
 pub fn Found.shares(f: Found, k: Kin) -> Vec<(str, f64, f64, f64)> fails { Unknown } {
     let crown = f.place("crown")?
+    // what stands highest, if that isn't the head
+    let top = try { f.place("hump")? } catch { Unknown { .. } => crown }
     let out: Vec<(str, f64, f64, f64)> = []
     let say = 100.0 / f.tall
     out.push(("shoulders", f.place("upperarm_l")?.sub(f.place("upperarm_r")?).long() * say, k.shoulders[0], k.shoulders[1]))
@@ -16,7 +18,7 @@ pub fn Found.shares(f: Found, k: Kin) -> Vec<(str, f64, f64, f64)> fails { Unkno
         let (shoulder, elbow, wrist, tip) = (f.place("upperarm_$side")?, f.place("lowerarm_$side")?, f.place("hand_$side")?, f.place("fingers_$side")?)
         out.push(("arm_$side", (elbow.sub(shoulder).long() + wrist.sub(elbow).long() + tip.sub(wrist).long()) * say, k.arm[0], k.arm[1]))
         out.push(("hand_$side", tip.sub(wrist).long() * say, k.hand[0], k.hand[1]))
-        out.push(("leg_$side", (f.place("thigh_$side")?.y - crown.y) * say + 100.0, k.leg[0], k.leg[1]))
+        out.push(("leg_$side", (f.place("thigh_$side")?.y - top.y) * say + 100.0, k.leg[0], k.leg[1]))
         out.push(("foot_$side", f.place("ball_leaf_$side")?.sub(f.place("foot_$side")?).long() * say, k.foot[0], k.foot[1]))
     }
     out.push(("head", (crown.y - f.place("Head")?.y) * say, k.head[0], k.head[1]))

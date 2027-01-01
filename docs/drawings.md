@@ -22,7 +22,7 @@ Give it at least 1774 × 887 for the wide sheets and 1254 × 1254 for the square
 | **ChatGPT Images**, through the ChatGPT app on a Mac, or `codex` on Linux and in WSL (not tried there with a real drawing yet) | Everything in this repository was drawn with it. `./bloodlathe make` orders by itself. It uses the image allowance of your plan and no API key. A sheet takes about a minute, and they run side by side |
 | **Any other** | Untested. `./bloodlathe orders` prints words that are not tied to one maker. Try `body` first and look at it: if the eight views hold together, the rest usually does |
 
-The quick first model of a person takes four pictures: `body`, `head` and the twin of each. Gloves, scales or fur on the hands add one, a hat, a pack or a tool one each, a robe two. `./bloodlathe better NAME` asks for the rest later: hands, feet and the other twins.
+The quick first model of a person takes four pictures: `body`, `head` and the twin of each. Gloves, scales or fur on the hands add one, a hat, a pack or a tool one each, a robe two. If the body comes out as another creature, it is drawn once more, and only it: one picture, in place of a whole set made from a wrong one. `./bloodlathe better NAME` asks for the rest later: hands, feet and the other twins.
 
 **Your agent needs eyes too.** Its model has to be able to look at pictures, both to describe your character and to judge the drawings. No other AI model is used.
 
@@ -33,7 +33,7 @@ The quick first model of a person takes four pictures: `body`, `head` and the tw
 | `master.png` | any | The picture you started with, eyes and all |
 | `body.png` | 2:1 | The whole figure from eight sides, arms straight out, without hat or tools |
 | `head.png` | 2:1 | The head alone from eight sides, larger |
-| `foot.png` | 2:1 | A left shoe or boot. Not needed for bare feet |
+| `foot.png` | 2:1 | A left shoe or boot. Not needed for a person's bare feet |
 | `hand.png` | 1:1 | A left hand from four sides. Only for gloves, scales, fur or paws |
 | `hat.png` and other pieces | 2:1 | Things that are shaped by themselves |
 | `robe-front.png`, `robe-back.png` | 1:1 | A loose robe, spread out flat with nobody in it |
@@ -60,6 +60,15 @@ If a model came out wrong and you want to know which drawing did it, measure the
 ```
 
 It says how much of each sheet fits no common shape. Up to 5 % is fine. Above 7 % it says NOT GOOD, and which side spoils it if one does. It is a remark: nothing stops a build.
+
+## Is it still the same creature
+
+A painter who is asked for a figure standing upright with its arms out draws an ordinary one: hunched backs straighten, heads rise out of the shoulders, shells sink out of sight, feet shrink. Everything else is made from that drawing, so the workflow guards it twice:
+
+1. **Before anything is drawn from the body,** it is held against your first picture: bulk, posture, head, back, legs and feet. Looking makes no picture. Only if something is plainly lost is this one drawing made again, with the loss in its order, and the better of the two stays. Never a third time. By hand: `./bloodlathe shape NAME`.
+2. **After the build,** the model is held against the drawing by its outlines, which takes a second and no picture. Look at `shape-beside.png`: above the drawing, in the middle the model, below in red what is missing and in blue what is too much. What is far off is listed under `RESULT:`, with a way out that needs no new drawing where there is one.
+
+What makes its shape its own stands under `"shape"` in `brief.json` and goes into the order: `build`, `stance`, `back` and `keep`. [What each means](character-files.md#shape).
 
 ## When a drawing is wrong
 

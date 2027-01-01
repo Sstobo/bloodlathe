@@ -48,3 +48,35 @@ test "what reaches the trunk by itself stays" {
     let _ = body.shed(headed(0.0))
     assert(body.at(there) < 0.0)
 }
+
+/// Balls, each with its middle and how large it is, as a form and as the front of a sheet with two sockets so far apart, around this height.
+priv fn balls(of: Vec<(math.Vec3, f32)>, high: f32, apart: f32, eye: f32) -> (Made, image.Image) {
+    let s = Solid { lo: math.Vec3.new(-60.0, -10.0, -70.0), step: 2.0, nx: 60, ny: 65, nz: 75, v: [] }
+    s.v = [of.fold(1.0e9f32) { m, b => m.min(s.spot(o % s.nx, o / s.nx % s.ny, o / (s.nx * s.ny)).distance(b.0) - b.1) } for o in 0..s.nx * s.ny * s.nz]
+    let c = Cam { yaw: 0.0, cx: 60.0, cy: 115.0 }
+    let (d, dots): (Vec<f32>, Vec<u8>) = ([], [])
+    for y in 0u64..130 { for x in 0u64..480 {
+        let (u, v) = ((x % 120).to_f32() - c.cx, c.cy - y.to_f32())
+        let on = of.fold(1.0e9f32) { m, b => m.min(std.f32.hypot(u - b.0.x, v - b.0.y) - b.1) }
+        if x < 120 { d.push(on) }
+        let socket = x < 120 && (u.abs() - apart * 0.5).abs() < 3.0 && (v - eye).abs() < 3.0
+        for b in if socket { [255u8, 0, 255, 255] } else if on < 0.0 { [110u8, 110, 90, 255] } else { [20u8, 60, 220, 255] } { dots.push(b) }
+    } }
+    // the lower row of the sheet
+    for _y in 0u64..130 { for _x in 0u64..480 { for b in [20u8, 60, 220, 255] { dots.push(b) } } }
+    let view = View { w: 120, h: 130, light: Vec.filled(120 * 130, 0.5f32), d: move d }
+    (Made { solid: move s, views: [view], alike: [], cams: [c], use: [], lo: math.Vec3.new(-50.0, 0.0, -60.0), hi: math.Vec3.new(50.0, high, 60.0), high, text: "" }, image.Image { w: 480, h: 260, pixels: move dots })
+}
+priv fn seat(y: f32, z: f32) -> Seat { Seat { at: math.Vec3.new(0.0, y, z), size: 0.4, x: math.Vec3.X, y: math.Vec3.Y, z: math.Vec3.Z } }
+test "a head below the hump is put where its eyes are drawn, and one on top stays" {
+    provide { std.tasks.PoolTasks } {
+        let (body, sheet) = balls([(math.Vec3.new(0.0, 45.0, -25.0), 32.0), (math.Vec3.new(0.0, 85.0, -25.0), 20.0), (math.Vec3.new(0.0, 45.0, 20.0), 18.0)], 105.0, 14.0, 48.0)
+        let (head, face) = balls([(math.Vec3.new(0.0, 45.0, 0.0), 45.0)], 90.0, 35.0, 52.5)
+        // the skins found it on the hump
+        let .Some(low) = low_seat(body, head, sheet, face, seat(67.0, -25.0)) else { assert(false); return }
+        let middle = low.on(math.Vec3.new(0.0, 45.0, 0.0))
+        assert(middle.distance(math.Vec3.new(0.0, 45.0, 20.0)) < 4.0 && (low.size - 0.4).abs() < 0.06)
+        // where it is right already, nothing is done
+        assert(low_seat(body, head, sheet, face, seat(27.0, 20.0)) is .None)
+    }
+}

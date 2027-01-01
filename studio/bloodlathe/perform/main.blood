@@ -84,12 +84,17 @@ priv fn Sheet.stroll(sheet: Sheet) -> Scene {
 
 /// A leg swings like a pendulum: four times as long, it takes twice the time. So a small one trips along and a giant strides, and both cover the ground their legs allow.
 pub fn first_sheet(name: str, kilos: f32, m: model.Model) -> str fails { moves.Bad } {
-    let slow = (moves.Frame.of(m, moves.Names {})?.leg / moves.RIG_LEG).sqrt()
+    let f = moves.Frame.of(m, moves.Names {})?
+    let slow = (f.leg / moves.RIG_LEG).sqrt()
+    // a person's feet stand nearly under his middle. Broad hips on short legs would squat with crossed feet: theirs stay under the hips
+    let (a, b) = (m.bone("thigh_l") ?? fail moves.Bad { why: "it has no thigh_l" }, m.bone("thigh_r") ?? fail moves.Bad { why: "it has no thigh_r" })
+    let hips = (f.at[a].x - f.at[b].x).abs() * 0.5 / f.leg
+    let wide = if hips > 0.17 { "\n  \"walk\": {\"wide\": ${hundredths((hips * 0.9).min(0.5))}}," } else { "" }
     """
     {
       "name": "$name",
       "kilos": $kilos,
-      "pace": ${hundredths(1.0 / slow)},
+      "pace": ${hundredths(1.0 / slow)},$wide
       "moves": [
         {"name": "Stand", "loops": true, "steps": [{"stand": 4}]},
         {"name": "Walk", "loops": true, "steps": [{"walk": ${hundredths(1.2 * slow)}}]}
