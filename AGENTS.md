@@ -68,7 +68,7 @@ The skeleton says which `BODY` it is:
 | `chain` | A long body of segments, each with a pair of legs: a centipede, of shell or steel |
 | `prop` | A thing without bones: a car, a ship, a house, a chest. You measure it yourself from four drawings, so follow [Cars, ships, buildings](docs/props.md) in place of steps 3 to 6 |
 
-[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet, and no flat rays such as a manta: say so, and offer the nearest body.
+[More about creatures](docs/creatures.md). No arms like tentacles and nothing that drives on bones yet, no second head on a person, and no flat rays such as a manta: say so, and offer the nearest body.
 
 **Wings** aren't drawn. The questions ask whether it has some, `bat` or `feathers`, and the build puts them on. `./bloodlathe wings NAME bat` gives them to one that is finished. [More](docs/creatures.md#wings).
 
@@ -91,7 +91,7 @@ Leave `BODY` out here and ChatGPT looks at the skeletons and picks the closest b
 ./bloodlathe start NAME PICTURE.png "who it is, in one line" answers.json
 ```
 
-Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own.
+Your answers go straight into the words for the drawings. Write plain, exact English. LEFT and RIGHT are always the character's own. An answer that can't be made as it is gets the nearest that can, and `start` prints each such change under `CHANGED`: read them, and begin again with better answers if one is wrong, before anything is drawn.
 
 ### Only to test with: fast
 
