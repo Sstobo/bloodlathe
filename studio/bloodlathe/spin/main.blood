@@ -46,7 +46,7 @@ priv fn roomy(out: str, name: str, twin: str) -> Option<image.Image> needs { std
 }
 
 /// The finished body as one of its sheets sees it.
-priv fn seen_from(m: shapes.Mesh, ups: Vec<math.Vec3>, s: Seat) -> (shapes.Mesh, Vec<math.Vec3>) {
+pub fn seen_from(m: shapes.Mesh, ups: Vec<math.Vec3>, s: Seat) -> (shapes.Mesh, Vec<math.Vec3>) {
     let near = m.clone()
     let ways = ups.clone()
     for q in 0..near.at.len() {
@@ -113,6 +113,19 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     }
     if a.len()==2 && a[1]=="--views" { return try_views(a[0]) catch { Unreadable { why } => { std.sys.Stdio.write_out("$why   NOT GOOD\n")?; 2u8 }, _ => ? } }
     if a.len()==2 && a[1]=="--prop" { return write_prop(a[0]) catch { Unreadable { why } => { std.sys.Stdio.eprintln(why); 1u8 }, _ => ? } }
+    if a.len() >= 5 && a[1] == "--finer" {
+        let sheet = picture(a[0])?
+        let views = views_of(sheet) catch { Unreadable { why } => { std.sys.Stdio.eprintln(why); return 1 } }
+        let like: Vec<Example> = []
+        for i in 0..(a.len() - 3) / 2 {
+            let p = picture(a[3 + i * 2])?
+            let seen = shown_in(p, views_of(p) catch { Unreadable { .. } => [] })
+            like.push(Example { p: move p, inside: move seen, times: std.num.parse_f64(a[4 + i * 2])?.to_f32() })
+        }
+        std.sys.Fs.write(a[2], image.png_encode(grown(sheet, views, like))?)?
+        return 0
+    }
+    let first = ""
     let tall: f32 = 2.0
     let hand: f32 = 0.0
     let hold: u64 = 99
@@ -132,6 +145,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     let i: u64 = 1
     while i < a.len() {
         let word: view str = a[i]
+        if word == "--like" && i + 1 < a.len() { first = a[i + 1].clone() }
         if word == "--ordered" { trust = true }
         if word == "--no-eyes" { blind = true }
         if word == "--straight" { straight = true }
@@ -305,6 +319,11 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
         for k in whole.use { from.push(cams[k]) }
         body.at = carved(body, whole.alike, from, 1.0, high / 400.0)
     }
+    if slanted {
+        let (mid, far) = crisped(mut body, whole, field.limbs, high / 400.0)
+        text.push("edges: the skin moved ${tenths(mid)} dots in the middle and ${tenths(far)} at most to look as the twins say\n")
+        std.sys.Stdio.eprintln("edges: ${ms(clock)} ms")
+    }
     let ups = body.ups()
     if hold < many {
         let plain = match_of(shot(body, ups, cams[hold], views[hold].w, views[hold].h), views[hold])
@@ -334,8 +353,41 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     }
     text.push("mean match ${share(sum / (if hold < many { many - 1 } else { many }).to_f32())}\n")
     std.sys.Fs.write("$out/body-beside.png", board.file()?)?
+    // its eight sides are small: what the finer drawing of the head shows of the same stuff is carried over
+    let sheet: Option<image.Image> = .None
+    let (few, order) = (body.at.len(), body.tri.clone())
+    let grew = false
+    let (wide, narrow): (Vec<math.Vec3>, Vec<math.Vec3>) = ([], [])
+    if roomy(out, "body", "-paint")? is .Some(paint) {
+        let like: Vec<Example> = []
+        for l in field.limbs {
+            if l.kind != Kind.Head || l.seat.size <= 0.0 { continue }
+            if roomy(out, "head", "-paint")? is .Some(near) { let own = eyes_healed(near, l.made.views); like.push(Example { inside: shown_in(own, l.made.views), p: move own, times: 1.0 / l.seat.size }) }
+        }
+        // and the picture it all began with, if it is large enough. Nobody knows how it stands there, so it counts as filling most of the height
+        if first.len() > 0 { if if_there(first)? is .Some(p) { like.push(Example { times: p.h.to_f32() * 0.85 / high, inside: shown_in(p, []), p: move p }) } }
+        let fine = grown(eyes_healed(paint, views), views, like)
+        std.sys.Stdio.eprintln("its paint is ${fine.w / paint.w} times as fine now, ${ms(clock)} ms")
+        if fine.w > paint.w {
+            grew = true
+            std.sys.Fs.write("$out/body-grown.png", image.png_encode(fine)?)?
+            if quick {
+                let all: Vec<bool> = Vec.filled(body.at.len(), true)
+                // the head's drawing looks twice as closely, so there only half as far round
+                let t = ties_of(body)
+                let near_by = at_large_of(body.ups(), t, 175)
+                wide = finer(shapes.Mesh { at: at_large_of(near_by, t, 525), tri: body.tri.clone() }, all.clone()).at.clone()
+                narrow = finer(shapes.Mesh { at: move near_by, tri: body.tri.clone() }, all.clone()).at.clone()
+                body = finer(body, all)
+            }
+        }
+        sheet = .Some(move fine)
+    }
     // the head carries the finest paint: twice as many points as its form needs
-    for l in field.limbs { if l.kind == Kind.Head { body = finer(body, [l.share(p) > 0.5 for p in body.at]) } }
+    for l in field.limbs {
+        if l.kind != Kind.Head || (grew && quick) { continue }
+        body = finer(body, [l.share(p) > 0.5 for p in body.at])
+    }
     ups = body.ups()
     let hollow: Vec<bool> = Vec.filled(body.at.len(), false)
     let balls: Vec<shapes.Extra> = []
@@ -395,7 +447,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     ties = ties_of(body)
     let tint: Vec<math.Vec3> = Vec.filled(body.at.len(), math.Vec3.splat(0.4))
     let skin = Coat { c: [], sure: [], seen: [] }
-    if roomy(out, "body", "-paint")? is .Some(paint) { skin = coat_except(body, ups, cams, views, eyes_healed(paint, views), high * 0.01, hold) }
+    if sheet is .Some(paint) { skin = coat_except(body, ups, cams, views, paint, high * 0.01, hold, move wide) }
     for n in 0..field.limbs.len() {
         let l: view Limb = field.limbs[n]
         let name: view str = names[n]
@@ -415,7 +467,9 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
         if own_sheet { sheet = names[n].clone() }
         if roomy(out, sheet, "-paint")? is .Some(paint) {
             if skin.c.len() > 0 {
-                let own = coat_of(near, ways, l.made.cams, l.made.views, eyes_healed(paint, l.made.views), l.made.high * 0.02)
+                let slow: Vec<math.Vec3> = []
+                if narrow.len() > 0 { slow = seen_from(body, narrow, l.seat).1 }
+                let own = coat_of(near, ways, l.made.cams, l.made.views, eyes_healed(paint, l.made.views), l.made.high * 0.02, move slow)
                 for q in 0..body.at.len() {
                     let t = l.share(body.at[q])
                     if t <= 0.0 { continue }
@@ -480,6 +534,12 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     for b in 0..balls.len() { for i in 0..balls[b].at.len() { balls[b].at[i] = balls[b].at[i].sub(math.Vec3.X.scale(aside)).scale(size) } }
     let at: Vec<math.Vec3> = []
     for p in body.at { at.push(p.sub(math.Vec3.X.scale(aside)).scale(size)) }
+    // without the points that only hold paint: the thin model is made from this one, many times as fast
+    if std.sys.Fs.exists("$out/body-shape.glb")? { std.sys.Fs.remove("$out/body-shape.glb")? }
+    if grew {
+        let plain = shapes.Extra { name: "body", at: at[0..few].to_vec(), face: ups[0..few].to_vec(), uv: Vec.filled(few, math.Vec2.ZERO), tint: tint[0..few].to_vec(), tri: move order }
+        std.sys.Fs.write("$out/body-shape.glb", shapes.glb_with([], [plain])?)?
+    }
     let uv: Vec<math.Vec2> = Vec.filled(at.len(), math.Vec2.new(0.0, 0.0))
     let extras: Vec<shapes.Extra> = [shapes.Extra { name: "body", at: move at, face: move ups, uv: move uv, tint: move tint, tri: body.tri.clone() }]
     for b in balls { extras.push(b.clone()) }

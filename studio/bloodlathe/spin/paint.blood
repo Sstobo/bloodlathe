@@ -29,8 +29,8 @@ priv fn hue_at(p: image.Image, x: f32, y: f32) -> math.Vec3 {
 }
 
 /// m stands as its sheet sees it. reach: how much deeper than the nearest skin a point may lie and still count as seen.
-pub fn coat_of(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32) -> Coat needs { std.tasks.Tasks } {
-    coat_except(m, ups, cams, views, paint, reach, 99)
+pub fn coat_of(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, move at_large: Vec<math.Vec3> = []) -> Coat needs { std.tasks.Tasks } {
+    coat_except(m, ups, cams, views, paint, reach, 99, move at_large)
 }
 
 /// The cell of side k, softened until no feature is left: only this may be mixed between sides, so that they meet without an edge.
@@ -73,8 +73,16 @@ priv fn unspilled(paint: image.Image, views: Vec<View>, across: u64) -> image.Im
 @derive(Copy)
 priv struct Look { x: f32, y: f32, much: f32 }
 
+/// The way the skin looks at large, without its own small slopes.
+pub fn at_large_of(ups: Vec<math.Vec3>, ties: Ties, rounds: u64) -> Vec<math.Vec3> needs { std.tasks.Tasks } {
+    let broad = ups.clone()
+    for _go in 0..rounds { broad = eased(broad, ties, 1.0) }
+    broad
+}
+
+/// at_large: the same from a coarser skin, if it is known already. It takes long on a fine one.
 /// Preserve the original tile indices while excluding the check view from all colour samples.
-pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, hold: u64) -> Coat needs { std.tasks.Tasks } {
+pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, hold: u64, move at_large: Vec<math.Vec3> = []) -> Coat needs { std.tasks.Tasks } {
     let w = views[0].w
     let h = views[0].h
     let many = cams.len()
@@ -87,8 +95,8 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
     let fy = paint.h.to_f32() / (h * 2).to_f32()
     // who owns a spot goes by the way the skin looks at large. By its own small slopes a nostril would go to the side view
     let ties = ties_of(m)
-    let broad = ups.clone()
-    for _go in 0..700 { broad = eased(broad, ties, 1.0) }
+    let broad = move at_large
+    if broad.len() != n { broad = at_large_of(ups, ties, 700) }
     let cut = false
     for v in views { if v.bare.len() > 0 { cut = true } }
     let looks: Vec<Look> = Vec.filled(n * many, Look { x: 0.0, y: 0.0, much: 0.0 })

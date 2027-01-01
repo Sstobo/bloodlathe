@@ -148,6 +148,7 @@ fn borrowed(mut to: model.Model, from: model.Model) -> u64 {
         m.picture = further(s.picture, pics)
         m.normal = further(s.normal, pics)
         m.surface = further(s.surface, pics)
+        m.skin_picture = further(s.skin_picture, pics)
         to.materials.push(move m)
     }
     first

@@ -12,6 +12,13 @@ What was learned while making characters with this, for the agent that has to me
 - **One drawing owns each spot of skin,** for shape and for paint. Two drawings of a face never line up to the dot. An average shows every nostril twice.
 - **The slanted sides are the least true.** An image maker rarely turns a head by exactly 45°. `--straight` lets the front, back and profiles rule, and is the first thing to try on a doubled nose.
 - **A normal map is what gives relief.** An outline can't say that a chest is hollow or a plate has a rim. Without its twin one dragoon had three mouths and a centipede's plates were a smooth lump.
+- **Softness comes from the drawing, not from the texture.** Eight sides on one sheet leave a person under 2 dots to the centimetre, his head on its own sheet has 5 times as many, and every later step keeps nearly all of it. A larger texture alone changes nothing. So `grow.blood` in `spin` finds for each spot of the small drawing the place in the finer ones that would look the same if it were drawn as small, and takes the fine detail from there. An example under 2.5 times as fine teaches nothing.
+- **A grain too fine for the texture has to fade, not grow.** Made as large as a few dots, the weave of a shirt became a sack.
+- **Tried against the small step where two drawings meet, as in a belt:** reading patch by patch how far one drawing has slipped against the other, and letting each give way by half. At 2 dots to the centimetre the patches agree on nothing, and the step stayed.
+- **The stage needs some ten pictures before it is sharp.** One taken after three looks soft, and says nothing about the model.
+- **Cubes round every edge off, whatever their size.** The quick build's are 2 cm on a person, and plates, rims and straps drowned in them. So the last word on the shape isn't the solid's: `crisp.blood` in `spin` turns each small triangle of the finished skin the way the twin looks there, and the points go where those triangles meet. That takes two seconds.
+- **From the twin only what is narrow.** Over wide patches its colours drift, and the solid is right. And a hard edge is drawn two or three dots wide: it is drawn together to a line, on a finer grid than the dots, or it would run in stairs.
+- **A ready-made arm stays inside its sleeve in every direction,** not only by its girth: a strapped or dented sleeve is never round, and the arm hung out below it as a flap. The sleeve itself is cut straight through with its own paint up to the edge.
 - **No sheet shows the top.** A game camera looks down on exactly that. The build looks at each body from above and lays patches of its own drawings there. Look at the model from up there yourself. The patches come from the upper part of a drawing only: a T. rex once had its pale belly on its back.
 - **Two thin arms before a chest look like one** in both profiles, and the front hides them against the body. On two legs, that lump is taken off and set in twice, left and right.
 - **Fine tips get lost.** Fingertips, a long nose, horns: what both profiles show standing out in the middle is kept from the slanted sides. Thin rods are measured by themselves.
@@ -25,6 +32,9 @@ What was learned while making characters with this, for the agent that has to me
 - **Dots to the centimetre decide sharpness.** On the body sheet a person has about 2, on the head sheet far more. A larger texture adds nothing. `./bloodlathe sharpen` has it drawn again at about 10.
 - **The game model gets its triangles and its texture where people look.** Face and hands have a `care` ball each in `light`. On one head that took it from 7 to 16 dots a centimetre on the same sheet.
 - **Dark isn't always deep.** The shade between arm and chest looks like a crease. That is why the relief comes from directions and not from brightness.
+- **Without relief everything is plastic.** The normal map of a quick model leaned 3° on average, that of a sharpened one 9 to 22°: light slid over cloth and hide as over one smooth shell. A model from `fast` has no twin at all. So painted seams and cracks are raised now, and each stuff gets its own grain, made in the space of the body so that no edge of the sheet shows (`stuff`). A finely drawn sheet keeps its own relief and gets a third of it.
+- **Painted steel is too dark to be metal.** A painter puts the shadows in, and metal shows nothing but its colour. So it is brightened by a quarter and kept at 0.85.
+- **Two stuffs of one colour** are told apart by their places alone. On one turtle the rusty iron came out as `#65534b` and the brown hide as `#655041`.
 - **What an arm hides in a side view** has no drawing. It takes the nearest cloth at the same height, never the colour of the arm.
 
 ## Eyes

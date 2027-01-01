@@ -31,6 +31,8 @@
 | Coarse hands, feet or folds | It is the quick first model. `./bloodlathe better NAME` |
 | Blurred clothes, sharp face | The body sheet has too few dots. `./bloodlathe sharpen NAME`, after `better`: [why, and how](drawings.md#sharp-cloth-hide-and-metal). Still too soft on a person: [`./bloodlathe closer NAME`](drawings.md#closer-still) |
 | Armour looks like cloth or soft lumps | `"armour": true` in `brief.json`, then delete `close/` and [sharpen again](drawings.md#closer-still) |
+| Everything shines alike, metal looks like plastic | Nobody said what it is made of. `./bloodlathe materials NAME` |
+| Cloth shines, or skin looks like steel | It was taken for something else: look at `materials-seen.png`, mend the colour or the places in [`materials.json`](character-files.md#what-it-is-made-of), then `./bloodlathe materials NAME` |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
 | Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
 | Hands too small or too large | Set `hand_percent` in `brief.json` |

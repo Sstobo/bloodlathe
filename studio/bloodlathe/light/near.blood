@@ -191,6 +191,21 @@ pub fn Cells.blocked(g: Cells, h: Heavy, from: math.Vec3, dir: math.Vec3, far: f
     false
 }
 
+/// How far it is through the body, from a spot on its skin inwards along `dir`, to where that comes out again; `far` if it doesn't within that.
+pub fn Cells.through(g: Cells, h: Heavy, from: math.Vec3, dir: math.Vec3, far: f32) -> f32 {
+    let w = g.walk(from, dir, far)
+    let least = far
+    while w.t <= w.far && w.t * g.size <= least {
+        let c = w.step(g)
+        if c == NONE { continue }
+        for i in g.first[c]..g.first[c + 1] {
+            let (d, _u, _v, front) = meets(h, g.list[i.to_u64()].to_u64(), from, dir)
+            if d > 0.0 && d < least && !front { least = d }
+        }
+    }
+    least
+}
+
 /// How much open sky a spot sees, 0 to 1, from `rays` looks spread evenly over the half ball above it.
 pub fn Cells.sky(g: Cells, h: Heavy, p: math.Vec3, up: math.Vec3, far: f32, rays: u64) -> f32 {
     let side = (if std.f32.abs(up.y) < 0.9 { math.Vec3.Y } else { math.Vec3.X }).cross(up).normalize_or_zero()

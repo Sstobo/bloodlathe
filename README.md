@@ -174,6 +174,10 @@ Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshl
 
 The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
+- **Crisp armour and weapons.** Rims, rivets, straps and blades come out as hard as they were drawn, and skin stays as soft. The quick first model gains most: it lost nearly all of this before. Build yours again, no new drawing needed
+- **Steel shines, cloth doesn't, and light goes into skin.** Your agent says what everything is made of, and every build gives each its own shine, its own grain and a normal map you can see. For one you have: `./bloodlathe materials NAME`. [How](AGENTS.md#what-it-is-made-of)
+
+  <img src="materials-preview.jpg" width="640" alt="A blacksmith from behind and his apron from close by, each twice. Left, as it was: smooth like plastic. Right, as it is now: light in the skin, pebbled leather, woven cloth"><br><sub>Left of each pair: before. Right: now.</sub>
 - **Blow it up, and it comes apart** into its own heads, limbs and chunks, whatever it is. Every build makes the pieces. For one you have: `./bloodlathe explode NAME`. [More](docs/creatures.md#it-comes-apart)
 - **Fights that fit the fighter.** What a character holds stays above the floor and goes round the body, feet stand or step in place of sliding, and a heavy weapon is swung heavily. A game can go from one move to the next without skating. Build yours again. [What a game has to do](docs/in-your-game.md#bones)
 

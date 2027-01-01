@@ -61,6 +61,31 @@ c.step(m, seconds)                               // for each picture: then c.now
 
 `act` is a move of the figure and `path` its [path](#bones); a walk gets one from [`moves.json`](../library/parts/humanoid/moves.json), from nothing to its `metres`. It is written in Blood, for the human skeleton, and takes about 0.06 ms for each 1/120 s on one processor core. No game has used it yet, only the tests and the films. A game in another language would have to compile it to WebAssembly, which nobody has tried, or fade as before.
 
+## Metal, cloth and skin
+
+Every material has the usual glTF maps, so any engine shows steel as metal and cloth as dull without your help: colour, normal map, and one picture with roughness in green and metalness in blue.
+
+**Skin needs a word from you,** for glTF has no common way to say it. Light goes into skin, spreads, and comes out beside where it went in, red the farthest. An engine calls that subsurface scattering and has to be told where. So what light goes into is a mesh of its own, called `NAME-skin` (`body-skin`), and its material says more in its `extras`:
+
+```json
+{ "skin": 0.25, "skin_colour": [1, 0.4, 0.24], "skin_map": { "index": 7 } }
+```
+
+| | |
+|---|---|
+| `skin` | How much light goes in. A person's skin 0.25, thick hide 0.1, 0 for none |
+| `skin_colour` | How far red, green and blue get, 1 the farthest |
+| `skin_map` | A texture of the same file, on the same UVs. Red: here is skin. Green: how thin the body is here, 1 in an ear or a web, 0 where no light comes through |
+
+| Engine | Where it goes |
+|---|---|
+| Godot 4 | `subsurf_scatter_enabled` with the map as its texture (red), `subsurf_scatter_strength` from `skin`, and `subsurf_scatter_skin_mode` for people |
+| Unity, HDRP | A Lit material of the type Subsurface Scattering with a skin profile. Red is its subsurface mask, green its thickness map turned round (1 minus green) |
+| Unreal | The shading model Subsurface Profile, with red as the opacity |
+| three.js | `await gltf.parser.getDependency('texture', material.userData.skin_map.index)`. Green is the thickness of `MeshSSSNodeMaterial`, or write a shader of your own |
+
+Who does nothing gets ordinary skin, as before. A part that is all skin keeps its name. The stage shows skin this way already.
+
 ## Robes and long hair
 
 These are saved as parts named `cloth-`, `lining-` and `hair-`, and are meant to be simulated while the game runs. The solver is in [`engine/physics/cloth`](../engine/physics/cloth), written in Blood, and compiles to WebAssembly. Other engines need their own cloth on these parts. `NAME-bare.glb` is the character without them.

@@ -86,6 +86,14 @@ test "a thin ball draws the heavy one's colours" {
     }
 }
 
+test "care may ask for more of the sheet than of the shape" {
+    let cares: Vec<Care> = [Care { at: math.Vec3.ZERO, r: 1.0, times: 8.0, sheet: 3.0 }]
+    let at: Vec<math.Vec3> = [shapes.v3(0.5, 0.0, 0.0), shapes.v3(2.0, 0.0, 0.0)]
+    let (shape, sheet) = (cared(at, cares, false), cared(at, cares, true))
+    assert shape[0] == 8.0 && shape[1] == 1.0
+    assert sheet[0] == 3.0 && sheet[1] == 1.0
+}
+
 test "skin under care gets more dots for the same stretch, and no patch lies on another" {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let h = ball(50, 0.5, 0.0, false)

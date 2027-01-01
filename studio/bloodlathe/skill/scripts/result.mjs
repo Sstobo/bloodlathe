@@ -74,7 +74,7 @@ export function told(r, log) {
 export function lying(name, folder, root = '.') {
   const f = join(folder, 'result.json'); if (!existsSync(f)) return null
   const r = JSON.parse(readFileSync(f, 'utf8')); if (r.model && age(r.model) > age(f)) return null
-  const newest = d => existsSync(d) ? Math.max(0, ...readdirSync(d, { withFileTypes: true }).map(e => e.isDirectory() ? newest(join(d, e.name)) : e.name == 'character.json' ? 0 : age(join(d, e.name)))) : 0
+  const newest = d => existsSync(d) ? Math.max(0, ...readdirSync(d, { withFileTypes: true }).map(e => e.isDirectory() ? newest(join(d, e.name)) : ['character.json', 'materials.json'].includes(e.name) ? 0 : age(join(d, e.name)))) : 0
   return { ...r, stale: newest(join(root, 'studio/creatures', name)) > age(f) }
 }
 export const CODES = { good: 0, 'no-model': 1, faults: 2, 'no-bones': 2, unfinished: 3, unknown: 4 }

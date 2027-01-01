@@ -15,6 +15,7 @@ Follow [AGENTS.md](../../../AGENTS.md) at the root of this repository, from step
 |---|---|
 | You order or judge drawings | [Drawings](../../../docs/drawings.md) |
 | The character has a hat, robe, long hair, tool, claws or unusual eyes | [A character's files](../../../docs/character-files.md) |
+| Metal, cloth, leather or skin should shine as they do | [What it is made of](../../../AGENTS.md#what-it-is-made-of) |
 | It isn't a person: wings, four legs, fins, long necks, many legs or none | [Creatures](../../../docs/creatures.md) |
 | It has no bones: a car, a ship, a building, a chest | [Cars, ships, buildings](../../../docs/props.md) |
 | It should move in its own way | [Movement](../../../docs/movement.md) |

@@ -381,6 +381,7 @@ fn carried(mut m: model.Model, thing: model.Model, on: u64, lies: math.Mat4) fai
         c.picture = later(s.picture, pictures)
         c.normal = later(s.normal, pictures)
         c.surface = later(s.surface, pictures)
+        c.skin_picture = later(s.skin_picture, pictures)
         c.glow_picture = later(s.glow_picture, pictures)
         m.materials.push(move c)
     }
