@@ -14,13 +14,14 @@ test('make that goes on into build keeps its list, a new command begins a new on
   s.begin(process.pid); s.say('two'); assert.match(s.news(), /^two/) })
 test('an end without a model, and one nobody told', async t => {
   const [, s] = at(t); s.begin(process.pid); s.end(1); assert.match(s.news(), /without a model, with code 1/)
-  s.begin(spawnSync('true').pid); assert.match(await s.watch(5, 0), /stopped without a word/) })
+  const gone = () => spawnSync(process.execPath, ['-e', '']).pid
+  s.begin(gone()); assert.match(await s.watch(5, 0), /stopped without a word/) })
 test('run alone, a script writes no list', async t => { const [, s] = at(t); s.say('x'); s.end(0); assert.match(await s.watch(1, 0), /Nothing is being made/) })
 test('a step that only begins is no news', t => { const [, s] = at(t); s.begin(process.pid); s.at('light'); assert.equal(s.news(), null); s.say('light: done'); assert.match(s.news(), /^light: done/) })
 test('whoever watches hears why there is no model', t => { const [, s] = at(t); s.begin(process.pid); s.end(1, '', 'RESULT: no model. It stopped at dress'); assert.match(s.news(), /without a model, with code 1.*\nRESULT: no model/) })
 
 test('one who cannot see the process goes by its sign of life', async t => {
-  const [root, s] = at(t), beat = join(root, 'out/steps/mo.alive'), gone = spawnSync('true').pid; s.begin(gone); writeFileSync(beat, ''); assert.match(await s.watch(0, 0), /Still at work/)
+  const [root, s] = at(t), beat = join(root, 'out/steps/mo.alive'), gone = spawnSync(process.execPath, ['-e', '']).pid; s.begin(gone); writeFileSync(beat, ''); assert.match(await s.watch(0, 0), /Still at work/)
   // its number belongs to another one now, but its sign is long gone
   s.begin(process.pid); utimesSync(beat, 5, 5); assert.match(await s.watch(20, 0), /stopped without a word/) })
 test('a long step says which one it is and how long it has been at it', async t => { const [, s] = at(t); s.begin(process.pid); s.at('light'); assert.match(await s.watch(0, 0), /Still at work at light \(slimming it for a game\), for \d s/); s.built('light', 0, 'o'); s.news(); assert.doesNotMatch(await s.watch(0, 0), /light/) })

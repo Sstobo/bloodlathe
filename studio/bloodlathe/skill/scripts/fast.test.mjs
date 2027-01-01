@@ -17,7 +17,7 @@ test('one drawing is ordered, of the whole body, and it speaks of a picture only
   assert.equal(run('fast.mjs', join(d, 'b'), 'a tired miller', join(d, 'p.png')).status, 0); const b = run('sheets.mjs', join(d, 'b'), 'quick', '--dry').stdout; assert.match(b, /master\.png/); assert.match(b, /attached picture/)
   assert.equal(run('fast.mjs', join(d, 'c'), 'a miller in blue').status, 0); const c = run('sheets.mjs', join(d, 'c'), 'quick', '--dry').stdout; assert.match(c, /clear green between/); assert.doesNotMatch(c, /blue between|blue backdrop/)
   // with its face: a second drawing after the first, large enough for sockets
-  assert.equal(run('fast.mjs', join(d, 'e'), 'a tired miller', 'face').status, 0); const e = run('sheets.mjs', join(d, 'e'), 'quick', '--dry').stdout; assert.deepEqual(e.match(/^== \S+/gm), ['== body', '== head']); assert.match(e.split('== head')[1], /source\/body\.png[^]*FF00FF/); assert.doesNotMatch(e.split('== head')[1], /undefined|Exactly two arms|null/)
+  assert.equal(run('fast.mjs', join(d, 'e'), 'a tired miller', 'face').status, 0); const e = run('sheets.mjs', join(d, 'e'), 'quick', '--dry').stdout; assert.deepEqual(e.match(/^== \S+/gm), ['== body', '== head']); assert.match(e.split('== head')[1].replaceAll('\\', '/'), /source\/body\.png[^]*FF00FF/); assert.doesNotMatch(e.split('== head')[1], /undefined|Exactly two arms|null/)
   // figure.sh reads these with two spaces in front
   assert.match(readFileSync(join(d, 'a/brief.json'), 'utf8'), /^ {2}"fast": true/m)
 })
