@@ -1,0 +1,35 @@
+{
+  "identity": "the emerald and brass survey automaton",
+  "tall": 1.94,
+  "kilos": 172,
+  "kind": "human",
+  "hand_percent": 11,
+  "arms": "man skin metal=1",
+  "feet": "own",
+  "spin": "--straight --unturned --no-eyes --plates",
+  "machine": true,
+  "figure": "the emerald and brass survey automaton",
+  "references": {
+    "master": "source/master.png",
+    "master_sha256": "e1974a53bfa769ce54808b4f06e03995766c254f203808e2dc2cdb6ddfd0681c"
+  },
+  "sheets": {
+    "who": "the emerald and brass survey automaton",
+    "sides": "Hard domed green pauldrons, single large compass rose on chest, slim mechanical limbs and gold pistons. Both arms and legs match. Short fitted waist ending above hips.",
+    "off": "No hanging coat tails, no cape, no skirt.",
+    "head": "The entire brass projector head with one big round amber lamp facing front, domed crown and lateral telescope on ITS LEFT (picture right from front), mechanical neck. Include neck cut level at base without shoulders.",
+    "hand": "Mechanical segmented brass hand with turned brass fingers and emerald forearm plating.",
+    "foot": "Articulated brass walking boot with a green shin guard to mid shin.",
+    "magenta": false
+  },
+  "construction": {
+    "one_body": "Hard domed green pauldrons, single large compass rose on chest, slim mechanical limbs and gold pistons. Both arms and legs match. Short fitted waist ending above hips.",
+    "separate_meshes": "Opaque dial face with separate scope, lens and antenna.",
+    "hidden_or_guessed": "Rear surfaces, soles and undersides inferred from the selected three-quarter design. No hanging coat tails, no cape, no skirt.",
+    "must_move": "Idle, talk, walk and recover balance. Check both turns and falls.",
+    "seen_from": "Full figure and a face close-up. Check the silhouette against the master and the diagonal views.",
+    "rig": "CC0 Quaternius humanoid, Y up, forward +Z, metres. Reuse man skin metal=1 forearms and drawn boots.",
+    "test": "Rigid joints and single lens"
+  },
+  "rights": "Original artwork, made with ChatGPT Images for Bloodlathe."
+}

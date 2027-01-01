@@ -4,6 +4,7 @@ Newest first.
 
 **1 January 2027**
 
+- **The brass robot to build yourself.** Its picture, all its drawings and its settings are here, with what you should see at the end. It needs no image maker, so it also shows whether your setup works: [`examples/brass-robot`](examples/brass-robot)
 - **Robots of flat plates get their bones.** A build could stop with `skin at the crotch` not found, after the fine model had found all its joints: the slim one has points at the corners of its plates only, and the search looked between them. Now it looks further out, and where it still finds nothing the slim model stands on the joints of the fine one. Build yours again, no new drawing needed
 - **Great boots no longer hide the legs.** Where a boot is much wider than the leg that comes out of it, the search took its top for the end of the leg and stopped with `a place where the legs part` not found. Your drawings are fine: build again
 - **Left and right unlike each other?** What to write for a robot with a cannon on one arm, or with two different boots: [Machines](docs/notes.md#machines)
