@@ -14,7 +14,7 @@ priv struct Touch { at: math.Vec3, deep: f32, much: f32 }
 
 /// The body with the way the skin looks worked in. Also says how well skin and pictures agree, before and after.
 /// use: the sides whose outlines hold the body, one for each of `views`. eyes: the sides that say how the skin looks. loose and aside: outlines, already widened, that the body mustn't leave either.
-pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<View>, use: Vec<u64>, eyes: Vec<u64>, loose: Vec<View>, aside: Vec<Cam>, every: Vec<Cam>, half: f32, size: f32, coarse: bool = false) -> (Solid, str, Vec<Vec<math.Vec3>>) needs { std.tasks.Tasks } {
+pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<View>, use: Vec<u64>, eyes: Vec<u64>, loose: Vec<View>, aside: Vec<Cam>, every: Vec<Cam>, half: f32, size: f32, coarse: bool = false, tips: bool = false) -> (Solid, str, Vec<Vec<math.Vec3>>) needs { std.tasks.Tasks } {
     let cams: Vec<Cam> = []
     for k in use { cams.push(every[k]) }
     let gaze: Vec<Cam> = []
@@ -43,8 +43,9 @@ pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<Vi
         let step = rough.step * big
         let bound = room_of(views, cams, rough.lo, hi, step)
         if loose.len() > 0 {
-            let room = room_of(loose, aside, rough.lo, hi, step)
+            let room = room_of(loose, aside, rough.lo, hi, step, if tips { 100.0f32 } else { 20.0 })
             room.spared(drawn, every, size * 16.0)
+            if tips { room.yielding(bound, slim(views, size * 400.0 / 60.0), cams, half, size * 80.0) }
             bound.within(room)
         }
         bound.with(gaps(bound, bound, views, cams, half, 6.0, 3.0, 0.35))
@@ -86,7 +87,7 @@ pub fn shaped(rough: Solid, second: image.Image, drawn: Vec<View>, views: Vec<Vi
 }
 
 /// The drawings with only their slim parts, such as claws, toes and ears: whatever is close to something thick is taken out.
-priv fn slim(views: Vec<View>, size: f32) -> Vec<View> {
+pub fn slim(views: Vec<View>, size: f32) -> Vec<View> {
     let out: Vec<View> = []
     for v in views {
         let core: Vec<f32> = Vec.with_capacity(v.d.len())

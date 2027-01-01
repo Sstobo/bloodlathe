@@ -584,7 +584,11 @@ pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails {
         look.pixels[i * 4 + 2] = byte_of(light_of(look.pixels[i * 4 + 2]) * by.z)
     } }
     if own_paint is .Some(o) { run_on(mut look, piece, seams[0], o.0, o.1, tall) }
-    if seams.len() > 0 { tinted(mut piece, look, seams, tall) }
+    if seams.len() > 0 {
+        tinted(mut piece, look, seams, tall)
+        // what the cut took off leaves its points behind
+        only(mut piece, [t for t in 0..piece.count / 3])
+    }
     let own = arm.materials[0].clone()
     own.name = "arms"
     let start = m.pictures.len()

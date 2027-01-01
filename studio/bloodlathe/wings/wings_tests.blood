@@ -53,3 +53,12 @@ test "an animal's wings grow out of its back, whichever bone holds the hump" {
     // but not out of its head
     assert(back_on("Head") < 0.1)
 }
+test "wings are as wide as the first picture shows, and still fold beside the body" {
+    for wide in [9.0f32, 14.0] {
+        let m = block()
+        let said = winged(mut m, true, 1.0, .None, .Some(wide))?
+        assert(said.contains("$wide m across"))
+        let (bad, _) = tried(m)
+        if !bad.is_empty() { fail model.Bad { why: bad[0].clone() } }
+    }
+}

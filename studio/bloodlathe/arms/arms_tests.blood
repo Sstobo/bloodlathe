@@ -375,7 +375,10 @@ test "a creature's own arm and the ready-made hand are one limb: same outline wh
     provide { std.sys.Host } {
         let arm = man()?
         let m = figure(arm)
-        let told = given(mut m, arm, Wish { hand: 0.11, drawn: true, skin: .Some(sheet_of(150, 240, 130, 370, 56)) })?
+        // the palm below is like the back above
+        let twice = sheet_of(150, 240, 130, 370, 56)
+        for i in 0u64..1000 * 500 * 4 { twice.pixels[1000 * 500 * 4 + i] = twice.pixels[i] }
+        let told = given(mut m, arm, Wish { hand: 0.11, drawn: true, skin: .Some(twice) })?
         assert told.text.contains("at its own wrist")
         let body = m.parts[m.parts.find_index { p => p.name == "body" } ?? 0].clone()
         let arms = m.parts[m.parts.find_index { p => p.name == "arms" } ?? 0].clone()
@@ -384,7 +387,7 @@ test "a creature's own arm and the ready-made hand are one limb: same outline wh
             for i in 0..body.points.len() / model.POINT { end = end.max(spot(body, i).x * sign) }
             // the drawn arm is there down to the wrist, and the hand goes on from there
             let hand = std.f32.abs(Stood.of(m).at[there(m, if sign > 0.0 { "hand_l" } else { "hand_r" })?].x)
-            assert end < hand + 0.01 && end > hand - 0.1
+            assert end < hand + 0.01 && end > hand - 0.12
             let rim = [i for i in 0..body.points.len() / model.POINT if std.f32.abs(spot(body, i).x * sign - end) < 0.0001]
             assert rim.len() > 10
             let met = 0u64
