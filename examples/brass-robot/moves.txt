@@ -1,0 +1,2 @@
+Idle_Loop
+Idle_Talking_Loop

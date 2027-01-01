@@ -134,6 +134,8 @@ With any other image maker, your agent gets the exact words for each drawing.
 | Linux | Yes, from nothing on Ubuntu 26.04 and 24.04 and Debian 13, with a simple test drawing. On Ubuntu 24.04 also with a real character | Not yet |
 | Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing. Not yet on somebody's own Windows 10 or 11 PC | Not yet |
 
+**Want to try yours first?** [Build the brass robot](examples/brass-robot) from the picture at the top. Its drawings are all here, so it needs no image maker.
+
 Something doesn't work? [Tell us in an issue](https://github.com/Sstobo/bloodlathe/issues), with your system and the last lines it printed.
 
 ## Docs
@@ -169,7 +171,7 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 Next, and it may change:
 
-- **Fights seen live.** The stage in your browser plays every move on the spot. It should follow the path of an attack and go smoothly from one move to the next, as a game can now.
+- **From one move to the next in the stage.** In your browser one move still jumps into another. It should go over smoothly, as a game can now.
 - **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.

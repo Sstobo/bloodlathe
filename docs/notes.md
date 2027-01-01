@@ -75,6 +75,9 @@ What was learned while making characters with this, for the agent that has to me
 The questions ask whether it is one. Then every plate goes with its strongest bone, so nothing bends but the joints.
 
 - **Arms that came out flat,** or one foot with a spike and the other without: no drawing shows an arm from above. Put `"even": "mid=0.05 arms=0.74 legs=1.6 feet=0.30"` into `brief.json`, in metres of the body as it was shaped. `mid` is its middle, `arms` from where outwards there is only arm, `legs` and `feet` the height below which there are only those. Arms become as deep as they are high, legs as deep as in the profile.
+- **Arms that differ,** such as a cannon on one side and a blade on the other: `"arms": "own"` in `brief.json`. Each keeps the shape and the paint of the body sheet, as long as there is no `"hand"` in `"sheets"` and no `hand.png` in `source/`: that one alone goes on both arms. For finer ones keep it, and add `"hand-right"`. The ready-made hands take the paint of `hand.png` on both sides.
+- **Boots that differ:** describe the right one as `"foot-right"` in `"sheets"`, beside `"foot"`. It is ordered as a left one and mirrored into place. One foot sheet alone goes on both legs. The quick build takes both from the body sheet.
+- **A blue part on the blue backdrop is cut away,** even if it is only one boot: that leg then ends too high. Set `"backdrop"` in `"sheets"` to a colour that is nowhere on it, before anything is drawn.
 - **Aerials and gun barrels** are measured as straight rods from the front and one profile. `report.txt` names each.
 - **`"triangles": 80000`** is for somebody seen up close the whole game.
 

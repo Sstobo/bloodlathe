@@ -103,11 +103,12 @@ priv fn command() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Unkno
             for p in body.parts { parts.push(p.clone()) }
             body.parts = parts
         }
-        let found = skin(body, dress.under).stands_seen(eyes_of(body))?
+        let given: Vec<Kept> = if kept != "" && std.sys.Fs.exists(kept)? { std.json.decode<Vec<Kept>>(std.sys.Fs.read_text(kept)?)? } else { [] }
+        let found = skin(body, dress.under).stands_with([j.name.clone() for j in given], eyes_of(body))?
         for note in found.notes { std.sys.Stdio.write_out("note: $note\n")? }
-        if kept != "" && std.sys.Fs.exists(kept)? {
+        if given.len() > 0 {
             let far: f64 = 0.0
-            for j in std.json.decode<Vec<Kept>>(std.sys.Fs.read_text(kept)?)? {
+            for j in given {
                 let at = sinew.v(j.at[0], j.at[1], j.at[2])
                 // the slim model is too coarse to tell every finger: what it can't find itself it still gets
                 if found.joints.any({ k => k.0 == j.name }) { far = far.max(at.sub(found.place(j.name)?).long()) }
