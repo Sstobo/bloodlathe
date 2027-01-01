@@ -31,11 +31,13 @@ priv fn Skin.ring(s: Skin, from: f32, to: f32) -> Ring {
 priv const REACH: f32 = 0.14
 
 /// Where a sleeve ends: the colour changes and the arm gets thinner at once. How sure that is, too.
+/// Of several that are nearly as plain, as with two straps one behind the other, the one nearest the wrist: what was drawn stays on.
 /// Only as far up as the ready-made arm reaches: a sleeve that ends higher leaves the elbow bare, and the arm would hang below it with a gap between.
 fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
     let long = wrist - elbow
     let wide = tall * 0.014
-    let (best, much) = (0.0f32, 0.0f32)
+    let found: Vec<(f32, f32)> = []
+    let most = 0.0f32
     for i in 0u64..160 {
         let x = elbow - 0.5 * long + 1.4 * long * i.to_f32() / 160.0
         if x < elbow - REACH * long { continue }
@@ -45,9 +47,47 @@ fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
         let step = std.f32.abs(a.warm - b.warm) + std.f32.abs(a.cool - b.cool)
         let thin = std.f32.ln(a.thick / b.thick)
         if step < 0.12 || thin < 0.02 { continue }
-        if step + thin > much { much = step + thin; best = x }
+        found.push((x, step + thin))
+        most = most.max(step + thin)
     }
+    // the last of them, and the plainest spot of that edge
+    let last = -1.0e9f32
+    for (x, sure) in found { if sure >= most * 0.6 { last = x } }
+    let (best, much) = (0.0f32, 0.0f32)
+    for (x, sure) in found { if x > last - wide * 1.5 && sure > much { much = sure; best = x } }
     (best, much)
+}
+
+/// How far out the figure's own skin lies in one direction from the line (y, z), near x: the nearest of what is there, because the arm has to fit under all of it. none: nothing there.
+fn Skin.round(s: Skin, x: f32, line: math.Vec2, to: math.Vec2, near: f32) -> Option<f32> {
+    let least = 1.0e9f32
+    for i in 0..s.x.len() {
+        if std.f32.abs(s.x[i] - x) > near { continue }
+        let d = math.Vec2.new(s.y[i], s.z[i]).sub(line)
+        let long = d.length()
+        if long > 1.0e-5 && d.dot(to) > 0.88 * long * to.length() { least = least.min(long) }
+    }
+    if least < 1.0e8 { .Some(least) } else { .None }
+}
+
+/// A point t of the way from one to another, in every respect.
+priv fn between_points(p: model.Part, a: u64, b: u64, t: f32) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for v in p.points[a * model.POINT..(a + 1) * model.POINT] { out.push(v) }
+    let places = [0u64, 4, 8, 12, 16, 20, 24, 28]
+    for k in places { put(mut out, k, number(p.points, a * model.POINT + k) * (1.0 - t) + number(p.points, b * model.POINT + k) * t) }
+    // where it was when painted, unless a colour stands there
+    if p.points[a * model.POINT + 55] != 1 { for k in [40u64, 44, 48] { put(mut out, k, number(p.points, a * model.POINT + k) * (1.0 - t) + number(p.points, b * model.POINT + k) * t) } }
+    let o = Owner.of(p, a).with(Owner.of(p, b), t)
+    let left = 255u64
+    for k in 1u64..4 {
+        let w = (o.much[k] * 255.0).to_u64()
+        left -= w
+        out[36 + k] = w.to_u8()
+    }
+    out[36] = left.to_u8()
+    for k in 0u64..4 { out[32 + k] = o.bones[k].to_u8() }
+    out
 }
 
 /// How far a stretch from a to b has to move to lie inside the one from low to high; one that is wider goes to the middle.
@@ -228,18 +268,31 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
             if !(past[0] || past[1] || past[2]) { continue }
             gone[t] = true
             if past[0] && past[1] && past[2] { continue }
-            // the edge of the sleeve: what reaches past it is folded inwards, against the arm, and wears the cloth's colour
-            let cloth = if !past[0] { a } else if !past[1] { b } else { c }
-            for (i, over) in [(a, past[0]), (b, past[1]), (c, past[2])] {
-                let base = hem.len()
-                for v in body.points[i * model.POINT..(i + 1) * model.POINT] { hem.push(v) }
-                if !over { continue }
-                let p = spot(body, i)
-                let mid = elbow.add(way.scale((cut - e) / their_fore)).add(aside)
-                put(mut hem, base, cut * sign)
-                put(mut hem, base + 4, mid.y + (p.y - mid.y) * 0.85)
-                put(mut hem, base + 8, mid.z + (p.z - mid.z) * 0.85)
-                for k in 24u64..32 { hem[base + k] = body.points[cloth * model.POINT + k] }
+            // the edge of the sleeve: cut straight through, with its own paint up to the edge, and turned in there against the arm
+            let round: Vec<Vec<u8>> = []
+            // the two ends of the cut, first where the skin comes back, then where it leaves: so the lip joins it the right way round
+            let rim: Vec<Vec<u8>> = [[], []]
+            for (i, j, over, next) in [(a, b, past[0], past[1]), (b, c, past[1], past[2]), (c, a, past[2], past[0])] {
+                if !over { round.push(between_points(body, i, i, 0.0)) }
+                if over == next { continue }
+                let (x0, x1) = (spot(body, i).x * sign, spot(body, j).x * sign)
+                let edge = between_points(body, i, j, ((cut - x0) / (x1 - x0)).max(0.0).min(1.0))
+                round.push(edge.clone())
+                let end: u64 = if over { 0 } else { 1 }
+                rim[end] = move edge
+            }
+            for k in 1..round.len() - 1 { for v in [0u64, k, k + 1] { for q in round[v] { hem.push(q) } } }
+            let mid = elbow.add(way.scale((cut - e) / their_fore)).add(aside)
+            for (end, deep) in [(0u64, 0.0f32), (1, 0.0), (1, 0.5), (0, 0.0), (1, 0.5), (0, 0.5)] {
+                let q = rim[end].clone()
+                // further in it also runs back up the sleeve, so that it looks hollow and not like a lid
+                put(mut q, 0, number(rim[end], 0) - sign * deep * 0.03 * tall)
+                put(mut q, 4, number(rim[end], 4) + (mid.y - number(rim[end], 4)) * deep)
+                put(mut q, 8, number(rim[end], 8) + (mid.z - number(rim[end], 8)) * deep)
+                put(mut q, 12, sign)
+                put(mut q, 16, 0.0)
+                put(mut q, 20, 0.0)
+                for v in q { hem.push(v) }
             }
         }
         // bones: the hand and its fingers stand as they do in the ready-made arm
@@ -277,6 +330,17 @@ pub fn given(mut m: model.Model, arm: model.Model, w: Wish) -> Told fails { Wron
             if sleeved && x < cut { g = g * (1.0 - 0.35 * ((cut - x) / hidden).min(1.0)) }
             let off = q.sub(line)
             let to = wrist.add(axis).add(math.Vec3.new(off.x * size, off.y * g, off.z * g))
+            // under the sleeve it stays inside it whatever the sleeve's shape, and comes back to its own girth outside
+            let out = 1.0 - ((x - cut) / hidden).max(0.0).min(1.0)
+            if sleeved && out > 0.0 {
+                let (line_y, line_z) = (wrist.y + axis.y, wrist.z + axis.z)
+                let d = math.Vec2.new(off.y * g, off.z * g)
+                if skin.round(x.min(cut - 0.006 * tall), math.Vec2.new(line_y, line_z), d, 0.01 * tall) is .Some(room) {
+                    let less = (room * 0.9 / d.length().max(1.0e-6)).min(1.0)
+                    let f = 1.0 + (less - 1.0) * out
+                    to = wrist.add(axis).add(math.Vec3.new(off.x * size, off.y * g * f, off.z * g * f))
+                }
+            }
             if to.x * sign < cut - hidden { kept.push(.None); continue }
             kept.push(.Some(count))
             count += 1

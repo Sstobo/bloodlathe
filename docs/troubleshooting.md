@@ -15,6 +15,7 @@
 | `There is no ready-made Blood for MINGW…` | You are in Windows itself. [Do it inside Ubuntu in WSL](../README.md#windows-experimental) |
 | `Install Node 22 or newer first` | The Node of your Linux is too old: [how to get a newer one](../README.md#linux) |
 | `The picture has to be a PNG` | Convert it. On a Mac: `sips -s format png IN --out OUT.png` |
+| `blood failure: model.Bad`, and nothing more | Your copy is from before 1 January 2027. Pull, and run it again: now it says the reason |
 | `has a brief already` | The name is taken. Use another, or remove `studio/creatures/NAME/` |
 | A line in `seen.txt` with NOT GOOD, WRONG or "falls" | [What is tested](movement.md#what-is-tested) |
 

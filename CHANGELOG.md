@@ -4,12 +4,14 @@ Newest first.
 
 **1 January 2027**
 
+- **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
 - **Steel shines, cloth doesn't.** Your agent now says what each thing is made of, 18 stuffs from bare metal to fur, and every build finds them on the model and gives each its own shine. Look at `materials-seen.png`, and change it in seconds without a drawing: `./bloodlathe materials NAME`. It works on creatures you have already. [How](AGENTS.md#what-it-is-made-of)
 - **Skin that light goes into.** What is skin is a mesh of its own, with a map that says where and how thin, for subsurface scattering in your engine. The stage shows it. [Godot, Unity, Unreal, three.js](docs/in-your-game.md#metal-cloth-and-skin)
 - **Normal maps you can see.** Quick and `fast` models were nearly smooth. Painted seams and cracks are raised now, and leather, cloth, hide and metal get a grain of their own. `./bloodlathe materials NAME` adds it to an older one
 
 **31 December 2026**
 
+- **Crisp armour and weapons.** Rims, rivets, straps and blades come out as hard as they were drawn, and skin stays as soft. The quick first model gains most: it lost nearly all of this before. Bracers and wrist straps now stay whole where the ready-made hand begins. Build yours again, no new drawing needed
 - **Blow it up, and it comes apart.** Hit any creature with a meteor in the stage and it falls into its own pieces, a hydra into all its heads, with raw flesh where it was cut. Every build now makes these pieces and checks them. One you have already: `./bloodlathe explode NAME`, some seconds and no drawing. [More](docs/creatures.md#it-comes-apart)
 - **One pair of horns.** A bull or a stag could end up with two, one behind the other, where its horns were drawn larger on the body than on the head. Now only the finely drawn ones stay. Horns and ears also move with the head, and stay on it when it is blown up. Build yours again, no new drawing needed
 - **Wings on a humped back.** On an animal with a hump they could grow out of its sides. Now they always start at the top of the back

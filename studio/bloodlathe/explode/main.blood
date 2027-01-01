@@ -7,23 +7,35 @@ namespace explode
 
 struct Piece { what: str, bone: u64, head: bool, held: bool, up: Option<u64>, flesh: Flesh, box: Lump, room: f32 }
 
-pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+pub fn main() -> u8 {
+    // whatever goes wrong is said in words: uncaught, only the name of the failure is printed
     provide { std.sys.Host } {
-        let a = std.os.args()
-        if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]"); return 1 }
-        let (kilos, most, side, steel) = (0.0f32, 60000u64, 1024u64, false)
-        for w in a[2..] {
-            let of = w.split("=")
-            if of.len() != 2 { fail model.Bad { why: "What is $w?" } }
-            if of[0] == "kilos" { kilos = std.num.parse_f64(of[1])?.to_f32() } else if of[0] == "inside" { steel = of[1] == "steel" } else if of[0] == "triangles" { most = std.num.parse_u64(of[1])? } else if of[0] == "picture" { side = std.num.parse_u64(of[1])? } else { fail model.Bad { why: "What is ${of[0]}?" } }
+        try { command()? } catch {
+            model.Bad { why } => { std.sys.Stdio.eprintln("explode: $why"); 1u8 },
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("explode: can't read or write $path"); 1u8 },
+            image.Error.PixelLimit { w, h } => { std.sys.Stdio.eprintln("explode: a picture of $w x $h dots is too large"); 1u8 },
+            image.Error.Malformed => { std.sys.Stdio.eprintln("explode: a picture is broken and can't be read"); 1u8 },
+            image.Error.Unsupported => { std.sys.Stdio.eprintln("explode: a picture is of a kind that can't be read: save it as an ordinary PNG"); 1u8 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("explode: a number or a word it was given can't be read: ${std.os.args()}"); 1u8 },
+            std.Overflow => { std.sys.Stdio.eprintln("explode: a number it was given is too large: ${std.os.args()}"); 1u8 },
         }
-        let m = model.read(std.sys.Fs.read(a[0])?)?
-        let (out, said, wrong) = exploded(move m, kilos, steel, most, side)?
-        std.sys.Fs.write(a[1], out)?
-        std.sys.Stdio.eprintln(said)
-        for w in wrong { std.sys.Stdio.eprintln("  not right: $w") }
-        if wrong.len() > 0 { return 2 }
     }
+}
+priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+    let a = std.os.args()
+    if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]"); return 1 }
+    let (kilos, most, side, steel) = (0.0f32, 60000u64, 1024u64, false)
+    for w in a[2..] {
+        let of = w.split("=")
+        if of.len() != 2 { fail model.Bad { why: "What is $w?" } }
+        if of[0] == "kilos" { kilos = std.num.parse_f64(of[1])?.to_f32() } else if of[0] == "inside" { steel = of[1] == "steel" } else if of[0] == "triangles" { most = std.num.parse_u64(of[1])? } else if of[0] == "picture" { side = std.num.parse_u64(of[1])? } else { fail model.Bad { why: "What is ${of[0]}?" } }
+    }
+    let m = model.read(std.sys.Fs.read(a[0])?)?
+    let (out, said, wrong) = exploded(move m, kilos, steel, most, side)?
+    std.sys.Fs.write(a[1], out)?
+    std.sys.Stdio.eprintln(said)
+    for w in wrong { std.sys.Stdio.eprintln("  not right: $w") }
+    if wrong.len() > 0 { return 2 }
     0
 }
 
