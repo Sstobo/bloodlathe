@@ -99,6 +99,8 @@ The Node that comes with Ubuntu 24.04 and Debian 13 is too old. There, run this 
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt install -y nodejs
 ```
 
+**Without `sudo`,** on Ubuntu and Debian: `sh tools/blood/clang-here.sh` puts Clang into your home folder, 400 MB of it. Node has a ready-made archive that runs from there too. `git`, `curl` and `perl` have to be there already. `./bloodlathe setup` lists everything that is missing.
+
 Other distributions should work with the same programs from their own package manager. Nobody has tried them yet.
 
 ### Windows (experimental)
