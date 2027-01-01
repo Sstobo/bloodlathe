@@ -359,8 +359,12 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
             let sides = views.clone()
             for l in field.limbs { if l.kind == Kind.Head { sides = l.made.views.clone() } }
             given_up(mut open, sheet.w.to_u64(), sides)
+            if paired_up(mut open, sheet, from, wide, tall_of) { text.push("One profile shows no socket: that eye is the other one, mirrored.\n") }
         }
-        let eyes = sockets_of(sheet, from, shots(near, ways, from, wide, tall_of), open)
+        let seen = shots(near, ways, from, wide, tall_of)
+        let eyes = sockets_of(sheet, from, seen, open)
+        let part = room_made(mut open, sheet.w.to_u64(), from, eyes)
+        if part < 1.0 { eyes = sockets_of(sheet, from, seen, open); text.push("The sockets are too large for so slim a head: made ${share(part)} as wide.\n") }
         // a person's pupil lies above the middle of the opening: 3.5 mm under the upper lid and 5.2 over the lower
         if look.high > 0.0 { for e in mut eyes { e.lift = e.high * 0.1; e.at = e.at.add(math.Vec3.Y.scale(e.lift)) } }
         let lids = near.at.clone()

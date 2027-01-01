@@ -13,6 +13,7 @@ Newest first.
 - **Blue and violet hydras and snakes build.** The questions ask for an orange backdrop for them, but necks, tails, fins and mouths were only read on blue, so the build stopped. Orange and green work now as blue does. Your drawings are fine: build again
 - **Stings and claws stay out of the floor.** A crab or scorpion that reared up to strike pushed its tail into the ground, and its pincers when it lunged. Both are held clear now. Build yours again, no new drawing needed
 - **Long centipedes no longer fail a check they pass.** With more than about 12 segments, the check said the feet slide by metres. They slide by about a centimetre: the check was wrong, not the walk
+- **Every head gets its two eyes.** A hydra or a snake with large eyes on a slim head came out with one, and then the build stopped. Now both are found, and made to fit if they are too large for the head. A side drawn without its eye gets the other one, mirrored, and a head drawn without eyes is built without. Your drawings are fine: build again
 
 **31 December 2026**
 

@@ -27,7 +27,7 @@ export function read(log) {
 
 // what to do about it: the first that fits. `sheet` is a drawing that may have to be made again
 const ADVICE = [
-  [/no piece called eye-|no empty eye sockets/, n => `An eye wasn't found. Look at studio/creatures/${n}/source/, the drawing with the head: BOTH eyes have to be empty openings of flat magenta #FF00FF, in the front view and each in its own side view. If one isn't: ./bloodlathe orders ${n} head`],
+  [/no piece called eye-|no empty eye socket/, n => `An eye wasn't found. Look at studio/creatures/${n}/source/, the drawing with the head: BOTH eyes have to be empty openings of flat magenta #FF00FF, in the front view and each in its own side view. If one isn't: ./bloodlathe orders ${n} head`],
   [/couldn't find (a whole arm|an arm|the place where an arm|a pair of legs|a place where the legs|skin at the crotch|a head|two legs|four legs|a back)/, (n, k) => `Its bones need a body whose limbs can be told apart. Look at body-beside.png and at source/body.png: ${/arm/.test(k) ? 'both arms stretched out, free of the body, and not very short' : /head/.test(k) ? 'the head clear of everything else' : 'the legs apart, with air between them'}. If the drawing isn't like that: ./bloodlathe orders ${n} body. If it is, another drawing won't help: a body like this is more than it can do yet. Tell the user`],
   [/is broken, or no ordinary PNG|picture is (broken|of a kind)|is too large, with/, n => `Save that picture again as an ordinary PNG: the one of that name in studio/creatures/${n}/source/`],
   [/can't read or write .*\.png/, n => `A drawing is missing: ./bloodlathe orders ${n}`],

@@ -125,6 +125,66 @@ test "two empty sockets get two balls under their lids, and no magenta is left" 
     }
 }
 
+/// The doll with one socket so wide on each cheek, and none in front. both: on the far cheek too.
+priv fn cheeks(wide: u64, both: bool) -> image.Image needs { std.tasks.Tasks } {
+    let p = sheet(false)
+    for (x0, y0, there) in [(300u64, 0u64, true), (300, 300, both)] {
+        if !there { continue }
+        for j in 0..24u64 { for i in 0..wide {
+            let k = ((y0 + 118 + j) * 600 + x0 + 150 - wide / 2 + i) * 4
+            p.pixels[k] = 255
+            p.pixels[k + 1] = 0
+            p.pixels[k + 2] = 255
+        } }
+    }
+    p
+}
+
+test "large sockets on both cheeks of a slim head are two eyes, not one" {
+    provide { std.tasks.PoolTasks } {
+        // wider than the head is thick between them: seen by how near they lie, they would be one
+        for wide in [30u64, 70, 110] {
+            let pic = cheeks(wide, true)
+            let views = views_of(grown_over(pic)) catch { _ => { assert false; return } }
+            let cams = ordered(views)
+            let m = shapes.mesh_of(Doll {}, shapes.v3(-90.0, -6.0, -90.0), shapes.v3(90.0, 170.0, 115.0), 2.0)
+            let faces = shots(m, m.ups(), cams, 300, 300)
+            let open = marked(pic)
+            let eyes = sockets_of(pic, cams, faces, open)
+            let part = room_made(mut open, 600, cams, eyes)
+            assert (part == 1.0) == (wide < 110)
+            // and then neither ball reaches over the middle
+            eyes = sockets_of(pic, cams, faces, open)
+            assert eyes.len() == 2
+            assert eyes[0].at.distance(eyes[1].at) > (eyes[0].size + eyes[1].size) * 0.97
+            assert eyes[0].at.x * eyes[1].at.x < 0.0 && eyes[0].ahead.dot(eyes[1].ahead) < -0.99
+        }
+    }
+}
+
+test "a profile drawn without its socket gets the other one's, mirrored, unless the front shows a single eye" {
+    provide { std.tasks.PoolTasks } {
+        for single in [false, true] {
+            let pic = cheeks(30, false)
+            if single { for j in 0..24u64 { for i in 0..30u64 { let k = ((118 + j) * 600 + 100 + i) * 4; pic.pixels[k] = 255; pic.pixels[k + 1] = 0; pic.pixels[k + 2] = 255 } } }
+            let views = views_of(grown_over(pic)) catch { _ => { assert false; return } }
+            let cams = ordered(views)
+            let open = marked(pic)
+            // as if a profile owned it
+            for i in 0..open.len() { if i % 600 < 300 && i / 600 < 300 { open[i] = false } }
+            assert paired_up(mut open, pic, cams, 300, 300) == !single
+            let m = shapes.mesh_of(Doll {}, shapes.v3(-90.0, -6.0, -90.0), shapes.v3(90.0, 170.0, 115.0), 2.0)
+            let eyes = sockets_of(pic, cams, shots(m, m.ups(), cams, 300, 300), open)
+            assert eyes.len() == if single { 1 } else { 2 }
+            if !single {
+                assert std.f32.abs(eyes[0].at.y - eyes[1].at.y) < 2.0 && std.f32.abs(eyes[0].at.z - eyes[1].at.z) < 3.0
+                // a second time there is nothing left to add
+                assert !paired_up(mut open, pic, cams, 300, 300)
+            }
+        }
+    }
+}
+
 test "a person's iris fills two fifths of the opening, and the lid throws a shadow on the ball" {
     let (ball, hue) = eyeball(Eye {}, 1.72, 0.69)
     let (iris, lit, dark) = (0.0f32, 0.0f32, 0.0f32)
