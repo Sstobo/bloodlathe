@@ -5,6 +5,7 @@ Newest first.
 **1 January 2027**
 
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
+- **Blue and violet hydras and snakes build.** The questions ask for an orange backdrop for them, but necks, tails, fins and mouths were only read on blue, so the build stopped. Orange and green work now as blue does. Your drawings are fine: build again
 
 **31 December 2026**
 
