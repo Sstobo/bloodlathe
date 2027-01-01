@@ -13,7 +13,7 @@ for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model testing/limbs/slither testing/limbs/snake.blood -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
 good=0
-for step in ${*:-spin dress light join check}; do from=$(date +%s); case $step in
+for step in ${*:-spin dress light join check}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for f in body body-paint; do cp "$me/source/head.png" "$o/head/$f.png"; done; rm -f "$o/head/body-normal.png"; [ ! -f "$me/source/head-normal.png" ] || cp "$me/source/head-normal.png" "$o/head/body-normal.png"
   [ ! -f "$me/source/eyes.json" ] || cp "$me/source/eyes.json" "$o/head/"

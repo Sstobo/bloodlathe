@@ -32,6 +32,8 @@ fn Arm.turns(a: Arm, p: Pose) -> [math.Quat; 3] {
     [upper, math.Quat.from_axis_angle(axis, twist * 0.7).mul(fore), p.hand]
 }
 
+/// What is held may meet something by so much, in metres.
+priv const TOO_DEEP: f32 = 0.01
 /// The new body, and for each move what still meets. Second: how deep the worst of it goes, in metres.
 fn finished(mut m: model.Model, enamel: math.Vec3, trim: math.Vec3) -> (Vec<str>, f32) fails { model.Bad } {
     if m.bone("upperarm_low_l") is .Some(_) { fail model.Bad { why: "it has four arms already" } }
@@ -121,7 +123,7 @@ fn finished(mut m: model.Model, enamel: math.Vec3, trim: math.Vec3) -> (Vec<str>
         }
         let left = cleared(arms, moments, mut want, loops, 240)
         worst = worst.max(left.deep)
-        said.push("$name: ${if left.deep > 0.0 { "${(left.deep * 1000.0).round()} mm of ${left.what} at ${(left.moment.to_f32() / 60.0 * 100.0).round() / 100.0} s" } else { "nothing meets" }}")
+        said.push("$name: ${if left.deep > 0.0 { "${(left.deep * 1000.0).round()} mm of ${left.what} at ${(left.moment.to_f32() / 60.0 * 100.0).round() / 100.0} s${if left.deep > TOO_DEEP { "   NOT GOOD" } else { "" }}" } else { "nothing meets" }}")
         // back into the bones
         let turns: Vec<Vec<math.Quat>> = [[] for _i in 0u64..12]
         let times: Vec<f32> = []
@@ -202,7 +204,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails {
         for s in said { std.sys.Stdio.write_out("four arms, $s\n")? }
         std.sys.Fs.write(a[2], m.write()?)?
         // they keep 18 mm between them, so a little of that is no harm
-        return if worst > 0.01 { 2 } else { 0 }
+        return if worst > TOO_DEEP { 2 } else { 0 }
     }
     std.sys.Stdio.eprintln("fourarms on BODY.glb OUT.glb [enamel=#rrggbb] [trim=#rrggbb] | fourarms check FILE.glb")
     1

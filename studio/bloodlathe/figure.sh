@@ -54,7 +54,7 @@ side=2048 press= heavy=; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-phot
 near=; for n in chest upper-back belt seat knees shoulders; do [ ! -f "$me/close/$n.png" ] || near=yes; done; [ -z "$near" ] || heavy='kilobytes=12000 graphics=130'
 # who is seen from close by the whole game may weigh more: "triangles" in brief.json
 more=$(sed -n 's/^ *"triangles": *\([0-9]*\).*/\1/p' "$me/brief.json" | head -1); [ -z "$more" ] || heavy="$heavy triangles=$more kilobytes=$([ -n "$near" ] && echo 13000 || echo 11000)"
-for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); case $step in
+for step in ${*:-spin close light stand arms move wear fit}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for f in "$me"/source/body.png "$me"/source/head.png "$me"/source/hand.png "$me"/source/foot.png "$me"/source/hand-right.png "$me"/source/foot-right.png; do
     n=$(basename "$f" .png); rm -f "$o/$n.png" "$o/$n-paint.png" "$o/$n-normal.png"; [ -f "$f" ] || continue

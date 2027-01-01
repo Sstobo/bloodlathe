@@ -130,6 +130,19 @@ Show each drawing to the user as it comes. [What a good one looks like](docs/dra
 
 One to three minutes. [Show every step](#show-every-step): the body beside its drawing comes first. It always leaves a model if it can: without a head drawing that fits it uses the head on the body, and if the bones don't come you still get the painted figure. Exit code 0 means there is a model. 1 means there is none, and the last lines say why.
 
+**Exit code 0 doesn't mean it is a good one.** The last thing every build prints begins with `RESULT:`, and `./bloodlathe result NAME` says it again:
+
+| `RESULT:` | It means | `result` ends with |
+|---|---|---|
+| `good` | No check found a fault. Whether it looks right, only your eyes can say | 0 |
+| `faults` | There is a model, and something about it isn't right: each fault with its step, and what to do | 2 |
+| `no bones` | A painted figure that can't move, and why | 2 |
+| `unfinished` | The model is there, its pieces aren't right | 3 |
+| `no model` | It stopped: at which step, why, and what to do | 1 |
+| `not known` | Built before there were results, or broken off | 4 |
+
+Show the user a model with faults all the same, **and tell them the faults in your own words.** Don't call it finished or ready for a game. For a program: `./bloodlathe result NAME --json`, or `result.json` beside the model.
+
 **The last step cuts it into the pieces it comes apart into** when something blows it up, [from its own body](docs/creatures.md#it-comes-apart), and checks them. A creature isn't finished without them. If they didn't pass, the build says `NOT FINISHED` and ends with 3: show the user the model all the same, tell them, mend what the lines above name, and run `./bloodlathe explode NAME`. That command also gives them to a character built before, in seconds and without a drawing.
 
 ## 5. Deliver
