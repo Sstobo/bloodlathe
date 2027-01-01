@@ -15,7 +15,7 @@ priv const SIDES_: u64 = 16
 
 fn Coil.thick(c: Coil) -> f32 { c.long / c.slim * 0.5 }
 /// Half as thick as it is so many metres behind the snout.
-priv fn girth_at(all: limbs.Snake, along: f32) -> f32 {
+fn girth_at(all: limbs.Snake, along: f32) -> f32 {
     let x = (along / all.each).max(0.0).min((all.wide.len() - 1).to_f32() - 0.001)
     shapes.mix(all.wide[x.to_u64()], all.wide[x.to_u64() + 1], x - x.floor())
 }
@@ -83,9 +83,9 @@ priv fn Slough.sheets(h: Slough, middle: Strip, tail: Strip) -> Vec<Vec<u8>> nee
 }
 
 /// Its bones, straight out along z with the joint of the head at the origin's front, and everything about its size.
-priv struct Laid { plan: Plan, rig: Rig, first_tail: u64, head: f32, back: f32, all: limbs.Snake, thick: f32 }
+struct Laid { plan: Plan, rig: Rig, first_tail: u64, head: f32, back: f32, all: limbs.Snake, thick: f32 }
 /// snout: how far the head reaches past its neck.
-priv fn Coil.laid(c: Coil, snout: f32, hinge: math.Vec3) -> Laid {
+fn Coil.laid(c: Coil, snout: f32, hinge: math.Vec3) -> Laid {
     let thick = c.thick()
     let back = c.long - snout
     let (each, rest) = (c.long * RAISED / NECKS.to_f32(), (back - c.long * RAISED) / TAILS.to_f32())
@@ -109,7 +109,7 @@ priv fn Coil.laid(c: Coil, snout: f32, hinge: math.Vec3) -> Laid {
     Laid { plan: move plan, rig: move r, first_tail, head: snout, back, all: limbs.serpent(c.long, thick), thick }
 }
 /// Its skin as one tube from under the head to the tip.
-priv fn Laid.tube(l: Laid, h: Slough, middle: Strip, tail: Strip) -> Skin {
+fn Laid.tube(l: Laid, h: Slough, middle: Strip, tail: Strip) -> Skin {
     let skin = Skin.new()
     let (neck, hind) = (l.plan.stems[0], l.plan.stems[1])
     // each bone holds most where its own piece has its middle
@@ -197,14 +197,15 @@ fn coil(dir: str, out: str, words: [str]) needs { std.sys.Fs, std.sys.Stdio, std
     } }
     headed(mut m, l.plan, l.rig, light, mouth, middle, .None)?
     let is = slither.body(m) catch { e => fail model.Bad { why: e.why } }
+    let chin = Chin.of(m)
     let goes = 0.0f32
     for (name, pace) in [("Walk", 0.55f32), ("Charge", 1.0)] {
-        let (move_, fast) = crawled(slither.goer(slither.body(m) catch { e => fail model.Bad { why: e.why } }), name, pace, mouth.wide)
+        let (move_, fast) = crawled(slither.goer(slither.body(m) catch { e => fail model.Bad { why: e.why } }), name, pace, mouth.wide, chin, ROOM * l.thick)
         m.moves.push(move move_)
         std.sys.Stdio.write_out("$name: slithers ${mm(fast)} mm a second\n")?
         goes = goes.max(fast)
     }
-    for a in [Act { name: "Idle", seconds: 6.0, loops: true, hit: -1.0 }, Act { name: "Strike", seconds: 2.8, loops: false, hit: 1.2 }, Act { name: "Roar", seconds: 4.0, loops: false, hit: -1.0 }] { m.moves.push(coiled(l, is, a, mouth)) }
+    for a in [Act { name: "Idle", seconds: 6.0, loops: true, hit: -1.0 }, Act { name: "Strike", seconds: 2.8, loops: false, hit: 1.2 }, Act { name: "Roar", seconds: 4.0, loops: false, hit: -1.0 }] { m.moves.push(coiled(l, is, a, mouth, chin)) }
     let said = if brief.is_empty() { std.json.Value.parse_bytes([123, 125])? } else { std.json.Value.parse_bytes(std.sys.Fs.read(brief)?)? }
     let strikes = striking(m, number(said, "kilos") ?? 0.0, mouth.wide)
     told_by(mut strikes, said)
@@ -232,9 +233,50 @@ priv fn Written.put(mut w: Written, t: f32, now: Vec<model.Stand>) {
     }
 }
 
+/// How much room a head keeps over the ground, in halves of how thick the snake is.
+const ROOM: f32 = 0.02
+/// The skin of the head and of its jaw, each seen from its bone: a mouth that opens like a flower reaches lower than the body it sits on.
+struct Chin { head: Vec<math.Vec3>, jaw: Vec<math.Vec3>, bone: Option<u64> }
+fn Chin.of(m: model.Model) -> Chin {
+    let (top, jaw) = (m.bone("Head1"), m.bone("Jaw1"))
+    let c = Chin { head: [], jaw: [], bone: jaw }
+    for p in m.parts { if p.bends && p.name != "Hide" { for i in 0..p.points.len() / model.POINT {
+        // the bone that holds most of it
+        let o = i * model.POINT
+        let k = 0u64
+        for q in 1u64..4 { if p.points[o + 36 + q] > p.points[o + 36 + k] { k = q } }
+        let b = p.points[o + 32 + k].to_u64()
+        if top == .Some(b) { c.head.push(m.bones[b].undo.transform_point3(at_of(p, i, 0))) } else if jaw == .Some(b) { c.jaw.push(m.bones[b].undo.transform_point3(at_of(p, i, 0))) }
+    } } }
+    move c
+}
+/// How high the lowest of it comes with the head there, and every bone so from the one it hangs on.
+fn Chin.low(c: Chin, head: (math.Vec3, math.Quat), now: Vec<model.Stand>) -> f32 {
+    let low = head.0.y + lowest(c.head, head.1)
+    if c.bone is .Some(j) { low = low.min(head.0.add(head.1.mul_vec3(now[j].at)).y + lowest(c.jaw, head.1.mul(now[j].turn))) }
+    low
+}
+/// The same spine with its head `high` higher, and the neck in an even bow up to it. The head itself keeps its slant.
+priv fn lifted(along: Vec<(u64, f32)>, now: Vec<(math.Vec3, math.Quat)>, high: f32) -> Vec<(math.Vec3, math.Quat)> {
+    let (from, to) = (along[NECKS].1, along[0].1)
+    let out: Vec<(math.Vec3, math.Quat)> = []
+    for i in 0..now.len() {
+        let (p, q) = now[i]
+        if i > NECKS { out.push((p, q)); continue }
+        let u = (from - along[i].1) / (from - to)
+        // a bone holds the skin up to the next joint, so it slants as the bow does half way there
+        let mid = if i == 0 { 1.0f32 } else { (u + (from - along[i - 1].1) / (from - to)) * 0.5 }
+        let slant = std.f32.atan2(high * 6.0 * mid * (1.0 - mid), from - to)
+        let ahead = q.mul_vec3(math.Vec3.Z)
+        let side = math.Vec3.new(-ahead.z, 0.0, ahead.x).normalize_or_zero()
+        out.push((p.add(math.Vec3.Y.scale(high * shapes.ramp(0.0, 1.0, u))), math.Quat.from_axis_angle(side, slant).mul(q).normalize_or_identity()))
+    }
+    out
+}
+
 priv fn mean_of(s: Vec<(math.Vec3, math.Quat)>) -> math.Vec3 { let sum = math.Vec3.ZERO; for q in s { sum = sum.add(q.0) }; sum.scale(1.0 / s.len().to_f32()) }
 /// One whole wave of its own crawling, on the spot: the ground runs away under it at the speed that comes back with it.
-priv fn crawled(move g: slither.Goer, name: str, pace: f32, wide: f32) -> (model.Move, f32) {
+fn crawled(move g: slither.Goer, name: str, pace: f32, wide: f32, chin: Chin, room: f32) -> (model.Move, f32) {
     g.put(math.Vec3.ZERO, 0.0, { _, _ => 0.0f32 })
     let fast = g.fastest() * pace
     g.go = math.Vec3.Z.scale(fast)
@@ -257,7 +299,7 @@ priv fn crawled(move g: slither.Goer, name: str, pace: f32, wide: f32) -> (model
     let went = math.Vec3.new(b.x - a.x, 0.0, b.z - a.z)
     // the way it really goes is ahead
     let straight = math.Quat.from_rotation_y(-std.f32.atan2(went.x, went.z))
-    let w = Written.of(name, seconds, true, -1.0, g.is.turn.len())
+    let all: Vec<Vec<(math.Vec3, math.Quat)>> = []
     for f in 0u64..=frames {
         let u = f.to_f32() / frames.to_f32()
         let now: Vec<(math.Vec3, math.Quat)> = []
@@ -269,7 +311,20 @@ priv fn crawled(move g: slither.Goer, name: str, pace: f32, wide: f32) -> (model
             let at = p.add(gap.scale(u)).sub(went.scale(u)).sub(math.Vec3.new(a.x, 0.0, a.z))
             now.push((straight.mul_vec3(at), straight.mul(q.mul(turn)).normalize_or_identity()))
         }
-        w.put(u * seconds, g.is.hung(now, math.Vec3.ZERO, -0.84 * wide))
+        all.push(now)
+    }
+    // a head that is larger than the body is carried higher, and by as much all along: so the loop stays closed
+    let high = 0.0f32
+    for _k in 0u64..6 {
+        let low = std.f32.INFINITY
+        for now in all { let so = lifted(g.is.along, now, high); low = low.min(chin.low(so[0], g.is.hung(so, math.Vec3.ZERO, -0.84 * wide))) }
+        if low >= 0.0 { break }
+        high += room - low
+    }
+    let w = Written.of(name, seconds, true, -1.0, g.is.turn.len())
+    for f in 0u64..=frames {
+        let now = if high > 0.0 { lifted(g.is.along, all[f], high) } else { all[f].clone() }
+        w.put(f.to_f32() / frames.to_f32() * seconds, g.is.hung(now, math.Vec3.ZERO, -0.84 * wide))
     }
     (move w.m, went.length() / seconds)
 }
@@ -282,7 +337,18 @@ priv fn Bed.at(b: Bed, l: Laid, s: f32) -> (math.Vec3, math.Vec3) {
     (math.Vec3.new(q.x - b.inner, q.y - b.sunk + girth_at(l.all, l.head + Plan.stem_long(l.plan.stems[0]) + s), q.z), ahead)
 }
 /// It lies in a coil, its front raised out of the middle of it and carried by the same live muscles as a hydra's necks.
-priv fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth) -> model.Move {
+fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth, chin: Chin) -> model.Move {
+    // it strikes low, but a large head not so low that it ends in the ground
+    let high = 0.0f32
+    for _k in 0u64..6 {
+        let (done, low) = coiled_at(l, is, a, mouth, chin, high)
+        if low >= 0.0 { return move done }
+        high += ROOM * l.thick - low
+    }
+    coiled_at(l, is, a, mouth, chin, high).0
+}
+/// high: how much higher than usual it strikes. Comes back with how low its head got.
+priv fn coiled_at(l: Laid, is: slither.Body, a: Act, mouth: Mouth, chin: Chin, high: f32) -> (model.Move, f32) {
     let (neck, hind) = (l.plan.stems[0], l.plan.stems[1])
     let reach = Plan.stem_long(neck)
     let w = l.thick
@@ -318,6 +384,7 @@ priv fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth) -> model.Move {
     let total = frames * each
     let before = if a.loops { total * 2 } else { RATE * 4 }
     let whole = seconds / slow
+    let low = std.f32.INFINITY
     for f in 0u64..=before + total {
         let t = if f >= before { (f - before).to_f32() * dt } else if a.loops { (f % total).to_f32() * dt } else { 0.0f32 }
         let u = t / whole
@@ -327,7 +394,7 @@ priv fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth) -> model.Move {
         let look = math.Vec3.new(0.22 * wave(idle + 0.9), -0.10, 1.0).normalize_or_zero()
         let (quick, gape) = (3.0f32, 0.0f32)
         if a.name == "Strike" {
-            let goal = math.Vec3.new(0.0, l.head * 0.5 + 0.16 * reach, root.z + 0.93 * reach)
+            let goal = math.Vec3.new(0.0, l.head * 0.5 + 0.16 * reach + high, root.z + 0.93 * reach)
             let back = home.add(math.Vec3.new(0.0, 0.04 * reach, -0.30 * reach))
             let away = goal.sub(back).normalize_or_zero()
             if t < 1.02 {
@@ -366,7 +433,9 @@ priv fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth) -> model.Move {
             let (next, _) = bed.at(l, (k + 1).to_f32() * hind.long)
             now.push((at, slither.along_way(at.sub(next).normalize_or_zero()).mul(is.turn[l.first_tail + k]).normalize_or_identity()))
         }
-        written.put((f - before).to_f32() / each.to_f32() * seconds / frames.to_f32(), is.hung(now, math.Vec3.ZERO, shapes.mix(-0.84, 0.16, gape) * mouth.wide))
+        let stands = is.hung(now, math.Vec3.ZERO, shapes.mix(-0.84, 0.16, gape) * mouth.wide)
+        low = low.min(chin.low(now[0], stands))
+        written.put((f - before).to_f32() / each.to_f32() * seconds / frames.to_f32(), stands)
     }
     if a.loops {
         for k in mut written.m.tracks {
@@ -374,5 +443,5 @@ priv fn coiled(l: Laid, is: slither.Body, a: Act, mouth: Mouth) -> model.Move {
             if k.places.len() > 1 { k.places[k.places.len() - 1] = k.places[0] }
         }
     }
-    move written.m
+    (move written.m, low)
 }
