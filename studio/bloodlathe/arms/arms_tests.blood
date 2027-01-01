@@ -363,3 +363,46 @@ test "the shape of a hand is read off its drawing" {
     assert Seen.of(sheet_of(96, 138, 84, 481, 33)) is .None
     assert Seen.of(sheet_of(0, 0, 0, 0, 0)) is .None
 }
+
+/// What a point hangs on, one share for each bone.
+priv fn shares(p: model.Part, i: u64, bones: u64) -> Vec<f32> {
+    let (o, out) = (Owner.of(p, i), Vec.filled(bones, 0.0f32))
+    for k in 0u64..4 { out[o.bones[k]] += o.much[k] }
+    out
+}
+
+test "a creature's own arm and the ready-made hand are one limb: same outline where they meet, and they move as one" {
+    provide { std.sys.Host } {
+        let arm = man()?
+        let m = figure(arm)
+        let told = given(mut m, arm, Wish { hand: 0.11, drawn: true, skin: .Some(sheet_of(150, 240, 130, 370, 56)) })?
+        assert told.text.contains("at its own wrist")
+        let body = m.parts[m.parts.find_index { p => p.name == "body" } ?? 0].clone()
+        let arms = m.parts[m.parts.find_index { p => p.name == "arms" } ?? 0].clone()
+        for sign in [1.0f32, -1.0] {
+            let end = 0.0f32
+            for i in 0..body.points.len() / model.POINT { end = end.max(spot(body, i).x * sign) }
+            // the drawn arm is there down to the wrist, and the hand goes on from there
+            let hand = std.f32.abs(Stood.of(m).at[there(m, if sign > 0.0 { "hand_l" } else { "hand_r" })?].x)
+            assert end < hand + 0.01 && end > hand - 0.1
+            let rim = [i for i in 0..body.points.len() / model.POINT if std.f32.abs(spot(body, i).x * sign - end) < 0.0001]
+            assert rim.len() > 10
+            let met = 0u64
+            for i in 0..arms.points.len() / model.POINT {
+                let p = spot(arms, i)
+                if p.x * sign < 0.0 { continue }
+                assert p.x * sign > end - 0.004
+                if p.x * sign > end + 0.0005 { continue }
+                let (best, least) = (rim[0], 1.0e9f32)
+                for k in rim { let d = spot(body, k).distance(p); if d < least { least = d; best = k } }
+                assert least < 0.008
+                let (a, b) = (shares(arms, i, m.bones.len()), shares(body, best, m.bones.len()))
+                for k in 0..a.len() { assert std.f32.abs(a[k] - b[k]) < 0.25 }
+                met += 1
+            }
+            assert met > 10
+        }
+        // fine enough to follow the arm, and no triangle points at nothing
+        for k in 0..arms.count { assert corner(arms, k) < arms.points.len() / model.POINT }
+    }
+}
