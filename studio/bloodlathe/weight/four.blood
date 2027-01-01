@@ -96,7 +96,9 @@ pub fn Skin.stands_on(s: Skin, eyes: Vec<sinew.V>, chest: f64) -> Four fails { U
     for part in [0.09f64, 0.07, 0.11, 0.13, 0.05, 0.15] {
         let rings = s.rings(height, high * part)
         // a tail with spikes can hang that low. What stands on the ground counts
-        let stand: Vec<Ring> = [r for r in rings if soles.find_index { q => q.mid.sub(r.mid).long() < high * 0.13 } is .Some(_)]
+        // one on two legs has its shank well behind the middle of its long foot: looked for too near, a raised claw is taken for the leg
+        let near = high * (if two { 0.2f64 } else { 0.13 })
+        let stand: Vec<Ring> = [r for r in rings if soles.find_index { q => q.mid.sub(r.mid).long() < near } is .Some(_)]
         if stand.len() >= (if two { 2u64 } else { 4 }) { rings = stand }
         if two {
             // both feet are the largest rings down there, one on each side

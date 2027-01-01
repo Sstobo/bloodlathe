@@ -9,6 +9,8 @@ priv const MEETS: f32 = 0.3
 /// Seconds of walking before a round is written down.
 priv const WARMS: f32 = 8.0
 priv const STEADY: f32 = 0.2
+/// A walk this much quicker or slower than its steps should be has lost its rhythm, as a share.
+priv const OUT_OF_STEP: f32 = 0.06
 
 /// A move and what was seen while it was worked out. speed: metres a second, for whoever carries a walk through the world.
 pub struct Played { pub made: model.Move, pub fell: Option<f32>, pub speed: f32, pub steps: u64, pub blows: Vec<Blow>, pub bag: f32 }
@@ -17,8 +19,8 @@ pub struct Played { pub made: model.Move, pub fell: Option<f32>, pub speed: f32,
 pub struct Blow { pub when: f32 = 0.0, pub hard: f32 = 0.0, pub with: u64 = 0, pub high: f32 = 0.0, pub leaves: f32 = 0.0 }
 
 pub fn Sheet.play(sheet: Sheet, m: model.Model, scene: Scene, heavier: f32) -> Played fails { moves.Bad } {
-    let a = sheet.actor(m, heavier)?
-    if scene.loops { return a.round(sheet, m, scene)? }
+    if scene.loops { return sheet.in_step(m, scene, heavier)? }
+    let a = sheet.actor(m, heavier, 1.0)?
     let has = scene.bag is .Some(_)
     let sack = (scene.bag ?? Bag {}).hung()?
     let hung = sack.at
@@ -70,6 +72,7 @@ pub fn Sheet.play(sheet: Sheet, m: model.Model, scene: Scene, heavier: f32) -> P
                 a.s.wish = moves.Wish { go: ahead.scale(along_rows(step.go, since)?), face }
             } else { a.slack(sheet) }
             a.minds()
+            a.swings(t)
             for _ in 0..TICKS {
                 if has {
                     let (hit, with, high) = sack.tick(mut a.s.body, moves.STRIDE_TICK)
@@ -115,6 +118,22 @@ pub fn Sheet.play(sheet: Sheet, m: model.Model, scene: Scene, heavier: f32) -> P
     move out
 }
 
+/// A round on the spot. A great chest that rolls and swings can throw its own feet out of step: then they hurry, one more than the other.
+/// So whoever isn't in time plays it again more calmly, and the one nearest to its own time stays.
+priv fn Sheet.in_step(sheet: Sheet, m: model.Model, scene: Scene, heavier: f32) -> Played fails { moves.Bad } {
+    let best: Option<Played> = .None
+    let off = 1.0e9f32
+    for calm in [1.0f32, 0.5, 0.0] {
+        let a = sheet.actor(m, heavier, calm)?
+        let long = a.beats()
+        let p = a.round(sheet, m, scene) catch { e => if calm > 0.0 || best is .Some(_) { continue } else { fail e } }
+        let late = if p.speed > 0.01 { (p.made.seconds / long - 1.0).abs() } else { 0.0 }
+        if late < off { off = late; best = .Some(move p) }
+        if off < OUT_OF_STEP { break }
+    }
+    best ?? fail moves.Bad { why: "${scene.name}: it never found its rhythm" }
+}
+
 /// Between the rows of a moment and a number; nothing before the first and after the last.
 priv fn along_rows(rows: Vec<Vec<f32>>, t: f32) -> f32 fails { moves.Bad } {
     for i in 0..rows.len() {
@@ -136,16 +155,27 @@ pub fn Actor.round(mut a: Actor, sheet: Sheet, m: model.Model, scene: Scene) -> 
     let all: Vec<Vec<model.Stand>> = []
     let lands: Vec<u64> = []
     let long = if step.stand is .Some(s) { (s / moves.STRIDE_TICK).round().to_u64() } else { 0u64 }
+    if go == 0.0 { a.idle = long.to_f32() * moves.STRIDE_TICK }
     let first = (WARMS / moves.STRIDE_TICK).to_u64()
     let lead = (MEETS / moves.STRIDE_TICK).to_u64()
     let n = 0u64
+    // heavier on one side, it would wander off to that side, and its feet would slide across in a game that leads it straight on. Before the round counts it learns to hold its line
+    let hips = a.s.frame.up[a.s.frame.hips]
+    let (left, since): (f32, u64) = (0.0, 0)
     while true {
-        if n % TICKS == 0 { a.rest(n.to_f32() * moves.STRIDE_TICK); a.slack(sheet); a.minds() }
+        if n % TICKS == 0 { a.rest(n.to_f32() * moves.STRIDE_TICK); a.slack(sheet); a.minds(); a.swings(n.to_f32() * moves.STRIDE_TICK) }
         let was = a.s.stands(0) is .Some(_)
         a.tick()
         let down = a.s.stands(0) is .Some(_)
         n += 1
         if a.s.fallen { break }
+        if go > 0.0 && down && !was && n < first {
+            let now: Vec<model.Stand> = []
+            a.pose(mut now)
+            if since > 0 { a.s.wish.go.x -= 0.15 * (now[hips].at.x - left) / ((n - since).to_f32() * moves.STRIDE_TICK) }
+            left = now[hips].at.x
+            since = n
+        }
         if n + lead < first { continue }
         let now: Vec<model.Stand> = []
         a.pose(mut now)
@@ -159,6 +189,8 @@ pub fn Actor.round(mut a: Actor, sheet: Sheet, m: model.Model, scene: Scene) -> 
     let root = a.s.frame.up[a.s.frame.hips]
     let round_ = (to - from).to_f32()
     let way = all[to][root].at.sub(all[from][root].at)
+    // what it still wanders is turned straight ahead
+    let straight = if go > 0.0 { math.Quat.from_rotation_y(-std.f32.atan2(way.x, way.z)) } else { math.Quat.IDENTITY }
     let frames: Vec<Vec<model.Stand>> = []
     let times: Vec<f32> = []
     let k = 0u64
@@ -175,14 +207,17 @@ pub fn Actor.round(mut a: Actor, sheet: Sheet, m: model.Model, scene: Scene) -> 
                 if b == root { y.at = y.at.sub(all[from][root].at).add(way.scale(1.0 - u)) }
                 x = model.Stand { turn: x.turn.slerp(y.turn, much), at: x.at.lerp(y.at, much) }
             }
+            if b == root { x = model.Stand { turn: straight.mul(x.turn), at: straight.mul_vec3(x.at) } }
             now.push(x)
         }
         frames.push(move now)
         times.push(k.to_f32() * moves.STRIDE_TICK)
         if from + k == to { break }
-        k = if from + k + TICKS > to { to - from } else { k + TICKS }
+        // nobody stands so restlessly that it takes more
+        let apart = if go > 0.0 { TICKS } else { 3 * TICKS }
+        k = if from + k + apart > to { to - from } else { k + apart }
     }
-    let speed = way.z / (round_ * moves.STRIDE_TICK)
+    let speed = (if go > 0.0 { math.Vec3.new(way.x, 0.0, way.z).length() } else { way.z }) / (round_ * moves.STRIDE_TICK)
     let seconds = round_ * moves.STRIDE_TICK
     Played { made: model.Move { name: scene.name.clone(), seconds, loops: true, hit: 0.0, tracks: tracks(frames, times) }, fell, speed, steps: a.s.steps, blows: [], bag: 0.0 }
 }

@@ -133,7 +133,7 @@ make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTUR
   fi
   keep "$1"; name=$1; begun; export QUICK=1; logged studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" "$4"
   shown $code "$1" "$(place "$1")/$1.glb" ;;
-fast) ready; [ $# -ge 2 ] || stop './bloodlathe fast NAME "who it is, with build, clothes and colours" [PICTURE.png] [tall=1.8] [kilos=80] [arms=man|woman] [moves=sword] [face]'; named "$1"
+fast) ready; [ $# -ge 2 ] || stop './bloodlathe fast NAME "who it is, with build, clothes and colours" [PICTURE.png] [tall=1.8] [kilos=80] [arms=man|woman] [moves=sword] [walks=weary] [face]'; named "$1"
   name=$1; me=studio/creatures/$name; line=$2; shift 2
   for w; do shift; case $w in *=*) ;; *.png|*.PNG) w=$(path "$w") ;; esac; set -- "$@" "$w"; done; node $scripts/fast.mjs "$me" "$line" "$@"
   if [ -n "$(missing "$name")" ] && ! painter; then exec ./bloodlathe next "$name"; fi

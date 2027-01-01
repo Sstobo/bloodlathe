@@ -1,6 +1,6 @@
 // node --test studio/bloodlathe/skill/scripts/brief.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { spawnSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'
-import { held, written, QUESTIONS } from './brief.mjs'
+import { held, written, QUESTIONS, WALKS } from './brief.mjs'
 
 const plain = { who: 'the smith', identity: 'A smith.', his: 'her', arms: 'woman', thick_arms: 1.05, hide: false, gloved: false, helm: false, machine: false, claws: 0, fingers: 4, hand_looks: 'A hand', globe: { worn: false, full: 0, water: '' }, back: { worn: false, looks: '', tall: 0, made_of: 'metal', hoses: 0 }, tool: { worn: false, looks: '', tall: 0, made_of: 'metal', grip: 0 }, hand: 'person', kind: 'human', tall: 1.7, kilos: 80, body: 'Broad', head: 'Round', ears: 'usual', eyes: { iris: '#ffffff', white: '#000000', size: 'normal', pupil: 'round', red: 0 }, barefoot: false, foot: 'A boot', hair: { kind: 'close', under_hat: 'Short and red', shortest: .1, longest: .2, wild: 0, curl: 0, colour: '#ff0000' }, robe: { worn: false, looks: '', open: 'shut', collar: 'none', sleeves: 'wrist', hem_above_floor: 0, lining: '' }, hat: { worn: false, looks: '', stiff: 'cloth' }, held: [], role: 'villager' }
 const of = more => written({ ...structuredClone(plain), ...more }, { sha: 'x', line: 'a smith' })
@@ -58,3 +58,8 @@ test('armour is ordered as hard plates, and a machine is no armour', () => {
 test('what is beyond what can be made is said, and only that', () => {
   assert.deepEqual(of({}).changed, []); assert.deepEqual(of({ globe: { worn: true, full: 1, water: '#2faaa8' } }).changed, [])
   const w = of({ tall: 6, fingers: 3.4, kilos: 'heavy', eyes: { ...plain.eyes, iris: 'green' } }); assert.equal(w.brief.tall, 4); assert.match(w.changed.join('\n'), /tall: 6 is beyond what can be made, 0\.4 to 4, so it gets 4/); assert.match(w.changed.join('\n'), /fingers: 3\.4 is no whole number, so it gets 3/); assert.match(w.changed.join('\n'), /kilos: "heavy" is no number/); assert.match(w.changed.join('\n'), /eyes\.iris: "green" is no colour/); assert.equal(w.changed.length, 4) })
+
+test('how it walks goes into the brief, and the words are those the build knows', () => {
+  assert.equal(of({ walks: 'weary' }).brief.walks, 'weary'); for (const walks of ['at ease', 'hopping', undefined]) assert.equal(of({ walks }).brief.walks, undefined)
+  const known = /MANNERS: \[str; \d+\] = (\[.*\])/.exec(readFileSync('studio/bloodlathe/perform/manner.blood', 'utf8'))[1]; assert.deepEqual(JSON.parse(known), WALKS)
+})
