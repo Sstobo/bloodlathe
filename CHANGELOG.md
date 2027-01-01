@@ -2,6 +2,11 @@
 
 Newest first.
 
+**1 January 2027**
+
+- **Robots of flat plates get their bones.** A build could stop with `nothing here is called skin at the crotch`, after the fine model had found all its joints: the slim one has points at the corners of its plates only, and the search looked between them. Now it looks further out, and where it still finds nothing the slim model stands on the joints of the fine one. Build yours again, no new drawing needed
+- **Left and right unlike each other?** What to write for a robot with a cannon on one arm, or with two different boots: [Machines](docs/notes.md#machines)
+
 **31 December 2026**
 
 - **Blow it up, and it comes apart.** Hit any creature with a meteor in the stage and it falls into its own pieces, a hydra into all its heads, with raw flesh where it was cut. Every build now makes these pieces and checks them. One you have already: `./bloodlathe explode NAME`, some seconds and no drawing. [More](docs/creatures.md#it-comes-apart)
