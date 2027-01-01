@@ -4,6 +4,7 @@ Newest first.
 
 **31 December 2026**
 
+- **Fights seen live.** The stage in your browser now follows the path of an attack: whoever strikes goes forward over the floor, feet that stand stay on their spot, and the camera comes after. A model built before paths came plays as before. Build yours again to see it. [What a path is](docs/in-your-game.md#bones)
 - **Blow it up, and it comes apart.** Hit any creature with a meteor in the stage and it falls into its own pieces, a hydra into all its heads, with raw flesh where it was cut. Every build now makes these pieces and checks them. One you have already: `./bloodlathe explode NAME`, some seconds and no drawing. [More](docs/creatures.md#it-comes-apart)
 - **One pair of horns.** A bull or a stag could end up with two, one behind the other, where its horns were drawn larger on the body than on the head. Now only the finely drawn ones stay. Horns and ears also move with the head, and stay on it when it is blown up. Build yours again, no new drawing needed
 - **Wings on a humped back.** On an animal with a hump they could grow out of its sides. Now they always start at the top of the back
