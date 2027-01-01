@@ -54,3 +54,7 @@ test('armour is ordered as hard plates, and a machine is no armour', () => {
   const w = of({ armour: true }); assert.equal(w.brief.armour, true); assert.match(w.brief.sheets.sides, /armour is hard/); assert.equal(of({}).brief.armour, undefined)
   const m = of({ armour: true, machine: true }); assert.equal(m.brief.armour, undefined); assert.doesNotMatch(m.brief.sheets.sides, /armour is hard/)
 })
+
+test('what is beyond what can be made is said, and only that', () => {
+  assert.deepEqual(of({}).changed, []); assert.deepEqual(of({ globe: { worn: true, full: 1, water: '#2faaa8' } }).changed, [])
+  const w = of({ tall: 6, fingers: 3.4, kilos: 'heavy', eyes: { ...plain.eyes, iris: 'green' } }); assert.equal(w.brief.tall, 4); assert.match(w.changed.join('\n'), /tall: 6 is beyond what can be made, 0\.4 to 4, so it gets 4/); assert.match(w.changed.join('\n'), /fingers: 3\.4 is no whole number, so it gets 3/); assert.match(w.changed.join('\n'), /kilos: "heavy" is no number/); assert.match(w.changed.join('\n'), /eyes\.iris: "green" is no colour/); assert.equal(w.changed.length, 4) })

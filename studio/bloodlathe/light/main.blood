@@ -1,4 +1,4 @@
-/// light HEAVY.glb OUT.glb [care=X,Y,Z,RADIUS,TIMES ...] NAME:MADE_OF=PIECES:TRIANGLES:SIDE[:REACH mm | :strips | :shell | :loose] ...
+/// light HEAVY.glb OUT.glb [shape=FILE.glb] [care=X,Y,Z,RADIUS,TIMES[,SHEET] ...] NAME:MADE_OF=PIECES:TRIANGLES:SIDE[:REACH mm | :strips | :shell | :loose] ...
 ///
 /// HEAVY.glb: a model coloured by its points (COLOR_0), one named mesh for each piece, in metres.
 /// If HEAVY has a skeleton, OUT gets its bones, skin and moves.
@@ -8,18 +8,19 @@
 /// strips: for hair. Every loose lock becomes flat ribbons with painted tufts, cut out hair by hair.
 /// shell: for thousands of fine strands that lie close, as in a beard. One solid shape round all of them, the strands in its pictures.
 /// loose: for what hangs and swings, a tongue or a rope. It gives no shade to the others and takes none from them, or it would carry the dark of its first place about with it.
-/// care: inside this ball the shape matters TIMES as much, so more of the triangles stay there, and its skin gets TIMES as much of the sheet: face, hands.
+/// care: inside this ball the shape matters TIMES as much, so more of the triangles stay there, and its skin gets TIMES as much of the sheet, or SHEET times if that is said: face, hands.
+/// shape: the same model with fewer points, before it was made finer to hold its paint. The thin one is made from that, and only looks at HEAVY for colour and slope. Much faster.
 ///   light heavy.glb hero.glb care=0,1.7,0.1,0.2,8 body:skin=skin,eye+fur:30000:2048 belt:leather=belt+rivet:9000:1024 mane:fur=hair:9000:1024:strips
 namespace light
 
 priv fn ms(from: u64) -> u64 { (std.perf.now_ns() - from) / 1000000 }
 
 @derive(Copy)
-priv struct Care { at: math.Vec3, r: f32, times: f32 }
+priv struct Care { at: math.Vec3, r: f32, times: f32, sheet: f32 }
 
-priv fn cared(at: Vec<math.Vec3>, cares: Vec<Care>) -> Vec<f32> {
+priv fn cared(at: Vec<math.Vec3>, cares: Vec<Care>, sheet: bool) -> Vec<f32> {
     let much: Vec<f32> = Vec.filled(at.len(), 1.0)
-    for i in 0..much.len() { for c in cares { if at[i].distance(c.at) < c.r { much[i] = std.f32.max(much[i], c.times) } } }
+    for i in 0..much.len() { for c in cares { if at[i].distance(c.at) < c.r { much[i] = std.f32.max(much[i], if sheet { c.sheet } else { c.times }) } } }
     much
 }
 
@@ -120,103 +121,123 @@ pub fn drawn(h: Heavy, g: Cells, all: Heavy, room: Cells, m: shapes.Mesh, fine: 
     (move out, missed)
 }
 
-pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+pub fn main() -> u8 {
+    // whatever goes wrong is said in words: uncaught, only the name of the failure is printed
     provide { std.sys.Host, std.tasks.PoolTasks } {
-        let a = std.os.args()
-        if a.len() < 3 {
-            std.sys.Stdio.eprintln("light HEAVY.glb OUT.glb [care=X,Y,Z,RADIUS,TIMES ...] NAME:MADE_OF=PIECES[+LAID ON]:TRIANGLES:SIDE[:REACH mm | :strips | :shell | :loose] ...")
-            std.sys.Stdio.eprintln("MADE_OF is fur, skin, eye, leather, cloth, metal, bone, claw, wood or food")
-            return 1
+        try { command()? } catch {
+            model.Bad { why } => { std.sys.Stdio.eprintln("light: $why"); 1u8 },
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("light: can't read or write $path"); 1u8 },
+            image.Error.PixelLimit { w, h } => { std.sys.Stdio.eprintln("light: a picture of $w x $h dots is too large"); 1u8 },
+            image.Error.Malformed => { std.sys.Stdio.eprintln("light: a picture is broken and can't be read"); 1u8 },
+            image.Error.Unsupported => { std.sys.Stdio.eprintln("light: a picture is of a kind that can't be read: save it as an ordinary PNG"); 1u8 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("light: a number or a word it was given can't be read: ${std.os.args()}"); 1u8 },
+            std.Overflow => { std.sys.Stdio.eprintln("light: a number it was given is too large: ${std.os.args()}"); 1u8 },
         }
-        let cares: Vec<Care> = []
-        let wishes: Vec<Wish> = []
-        for i in 2..a.len() {
-            let two = a[i].split("=")
-            if two.len() != 2 { fail std.Malformed { at: 0 } }
-            if two[0] == "care" {
-                let n: Vec<f32> = []
-                for x in two[1].split(",") { n.push(std.num.parse_f64(x)?.to_f32()) }
-                if n.len() != 5 { fail std.Malformed { at: 0 } }
-                cares.push(Care { at: shapes.v3(n[0], n[1], n[2]), r: n[3], times: n[4] })
-            } else { wishes.push(wish_of(two[0], two[1])?) }
-        }
-        let start = std.perf.now_ns()
-        let m = model.read(std.sys.Fs.read(a[0])?)?
-        std.sys.Stdio.eprintln("read, ${ms(start)} ms")
-        let heavy: Vec<Heavy> = []
-        let thin: Vec<shapes.Mesh> = []
-        // the thin parts together: they shade each other
-        let all = Heavy.new()
-        for w in wishes {
-            let h = Heavy.new()
-            for name in w.own {
-                if !h.take(m, name, false) {
-                    std.sys.Stdio.eprintln("the heavy model has no piece called $name")
-                    return 1
-                }
-            }
-            if w.strips {
-                heavy.push(move h)
-                thin.push(shapes.Mesh { at: [], tri: [] })
-                continue
-            }
-            // on a shell the strands count from outside, as fur does on skin
-            if w.shell { for t in 0..h.laid.len() { h.laid[t] = true } }
-            let whole = if w.shell { shell(h, 0.0025) } else { shapes.Mesh { at: h.at.clone(), tri: h.tri.clone() } }
-            let (t, _from) = whole.thinned_with(w.most, cared(whole.at, cares))
-            std.sys.Stdio.eprintln("${w.name}: ${h.tri.len() / 3} triangles thinned to ${t.tri.len() / 3}, ${ms(start)} ms")
-            for name in w.laid {
-                if !h.take(m, name, true) {
-                    std.sys.Stdio.eprintln("the heavy model has no piece called $name")
-                    return 1
-                }
-            }
-            if !w.loose {
-                let from = all.at.len().to_u32()
-                for p in t.at { all.at.push(p) }
-                for i in t.tri { all.tri.push(from + i) }
-            }
-            heavy.push(move h)
-            thin.push(move t)
-        }
-        let room = Cells.of(all, 0.03)
-        let parts: Vec<shapes.Part> = []
-        let extras: Vec<shapes.Extra> = []
-        let sum: u64 = 0
-        for i in 0..wishes.len() {
-            let w: view Wish = wishes[i]
-            if w.strips {
-                let e = strips(heavy[i], w.name, w.made_of, w.most, w.side, all, room, 0.25)
-                sum += e.tri.len() / 3
-                std.sys.Stdio.eprintln("${w.name}: ${heavy[i].tri.len() / 3} triangles became ${e.tri.len() / 3} in strips, ${ms(start)} ms")
-                extras.push(move e)
-                continue
-            }
-            let g = Cells.of(heavy[i], std.f32.max(w.reach * 0.6, 0.006))
-            let fine = [std.f32.sqrt(c) for c in cared(thin[i].at, cares)]
-            let deep: f32 = if w.shell { 0.7 } else { 0.0 }
-            let (d, missed) = if w.loose {
-                let alone = Heavy.new()
-                alone.at = thin[i].at.clone()
-                alone.tri = thin[i].tri.clone()
-                drawn(heavy[i], g, alone, Cells.of(alone, 0.03), thin[i], fine, w.side, w.reach, 0.25, deep)
-            } else { drawn(heavy[i], g, all, room, thin[i], fine, w.side, w.reach, 0.25, deep) }
-            sum += d.tri.len() / 3
-            std.sys.Stdio.eprintln("${w.name}: ${w.side} x ${w.side} drawn, ${d.patches} patches, ${(d.filled * 100.0).to_u64()} % of the sheet, $missed dots saw nothing, ${ms(start)} ms")
-            parts.push(shapes.Part { name: w.name.clone(), model: move d, made_of: w.made_of.clone() })
-        }
-        let file = shapes.glb_with(parts, extras)?
-        if m.bones.len() > 0 {
-            let thin = model.read(file)?
-            // the ribbons come after the other parts
-            let from: Vec<Vec<str>> = [w.own.clone() for w in wishes if !w.strips]
-            for w in wishes { if w.strips { from.push(w.own.clone()) } }
-            let off = rigged(mut thin, m, from)?
-            file = thin.write()?
-            std.sys.Stdio.eprintln("${m.bones.len()} bones and ${m.moves.len()} moves came along; the farthest point looked ${(off * 1000.0).round()} mm for its bones")
-        }
-        std.sys.Fs.write(a[1], file)?
-        std.sys.Stdio.eprintln("${a[1]}: $sum triangles, ${file.len() / 1024} kB, ${ms(start)} ms")
-        0
     }
+}
+priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+    let a = std.os.args()
+    if a.len() < 3 {
+        std.sys.Stdio.eprintln("light HEAVY.glb OUT.glb [shape=FILE.glb] [care=X,Y,Z,RADIUS,TIMES[,SHEET] ...] NAME:MADE_OF=PIECES[+LAID ON]:TRIANGLES:SIDE[:REACH mm | :strips | :shell | :loose] ...")
+        std.sys.Stdio.eprintln("MADE_OF is fur, skin, eye, leather, cloth, metal, bone, claw, wood or food")
+        return 1
+    }
+    let cares: Vec<Care> = []
+    let wishes: Vec<Wish> = []
+    let shape = ""
+    for i in 2..a.len() {
+        let two = a[i].split("=")
+        if two.len() != 2 { fail std.Malformed { at: 0 } }
+        if two[0] == "care" {
+            let n: Vec<f32> = []
+            for x in two[1].split(",") { n.push(std.num.parse_f64(x)?.to_f32()) }
+            if n.len() != 5 && n.len() != 6 { fail std.Malformed { at: 0 } }
+            cares.push(Care { at: shapes.v3(n[0], n[1], n[2]), r: n[3], times: n[4], sheet: n[n.len() - 1] })
+        } else if two[0] == "shape" { shape = two[1].clone() } else { wishes.push(wish_of(two[0], two[1])?) }
+    }
+    let start = std.perf.now_ns()
+    let m = model.read(std.sys.Fs.read(a[0])?)?
+    std.sys.Stdio.eprintln("read, ${ms(start)} ms")
+    let plain: Option<model.Model> = if shape.len() > 0 { .Some(model.read(std.sys.Fs.read(shape)?)?) } else { .None }
+    let heavy: Vec<Heavy> = []
+    let thin: Vec<shapes.Mesh> = []
+    // the thin parts together: they shade each other
+    let all = Heavy.new()
+    for w in wishes {
+        let h = Heavy.new()
+        for name in w.own {
+            if !h.take(m, name, false) {
+                std.sys.Stdio.eprintln("the heavy model has no piece called $name")
+                return 1
+            }
+        }
+        if w.strips {
+            heavy.push(move h)
+            thin.push(shapes.Mesh { at: [], tri: [] })
+            continue
+        }
+        // on a shell the strands count from outside, as fur does on skin
+        if w.shell { for t in 0..h.laid.len() { h.laid[t] = true } }
+        let whole = if w.shell { shell(h, 0.0025) } else {
+            // the same skin with fewer points is thinned many times as fast
+            let few = Heavy.new()
+            let all_there = false
+            if plain is .Some(p) { all_there = true; for name in w.own { if all_there && !few.take(p, name, false) { all_there = false } } }
+            if all_there { shapes.Mesh { at: few.at.clone(), tri: few.tri.clone() } } else { shapes.Mesh { at: h.at.clone(), tri: h.tri.clone() } }
+        }
+        let (t, _from) = whole.thinned_with(w.most, cared(whole.at, cares, false))
+        std.sys.Stdio.eprintln("${w.name}: ${h.tri.len() / 3} triangles thinned to ${t.tri.len() / 3}, ${ms(start)} ms")
+        for name in w.laid {
+            if !h.take(m, name, true) {
+                std.sys.Stdio.eprintln("the heavy model has no piece called $name")
+                return 1
+            }
+        }
+        if !w.loose {
+            let from = all.at.len().to_u32()
+            for p in t.at { all.at.push(p) }
+            for i in t.tri { all.tri.push(from + i) }
+        }
+        heavy.push(move h)
+        thin.push(move t)
+    }
+    let room = Cells.of(all, 0.03)
+    let parts: Vec<shapes.Part> = []
+    let extras: Vec<shapes.Extra> = []
+    let sum: u64 = 0
+    for i in 0..wishes.len() {
+        let w: view Wish = wishes[i]
+        if w.strips {
+            let e = strips(heavy[i], w.name, w.made_of, w.most, w.side, all, room, 0.25)
+            sum += e.tri.len() / 3
+            std.sys.Stdio.eprintln("${w.name}: ${heavy[i].tri.len() / 3} triangles became ${e.tri.len() / 3} in strips, ${ms(start)} ms")
+            extras.push(move e)
+            continue
+        }
+        let g = Cells.of(heavy[i], std.f32.max(w.reach * 0.6, 0.006))
+        let fine = [std.f32.sqrt(c) for c in cared(thin[i].at, cares, true)]
+        let deep: f32 = if w.shell { 0.7 } else { 0.0 }
+        let (d, missed) = if w.loose {
+            let alone = Heavy.new()
+            alone.at = thin[i].at.clone()
+            alone.tri = thin[i].tri.clone()
+            drawn(heavy[i], g, alone, Cells.of(alone, 0.03), thin[i], fine, w.side, w.reach, 0.25, deep)
+        } else { drawn(heavy[i], g, all, room, thin[i], fine, w.side, w.reach, 0.25, deep) }
+        sum += d.tri.len() / 3
+        std.sys.Stdio.eprintln("${w.name}: ${w.side} x ${w.side} drawn, ${d.patches} patches, ${(d.filled * 100.0).to_u64()} % of the sheet, $missed dots saw nothing, ${ms(start)} ms")
+        parts.push(shapes.Part { name: w.name.clone(), model: move d, made_of: w.made_of.clone() })
+    }
+    let file = shapes.glb_with(parts, extras)?
+    if m.bones.len() > 0 {
+        let thin = model.read(file)?
+        // the ribbons come after the other parts
+        let from: Vec<Vec<str>> = [w.own.clone() for w in wishes if !w.strips]
+        for w in wishes { if w.strips { from.push(w.own.clone()) } }
+        let off = rigged(mut thin, m, from)?
+        file = thin.write()?
+        std.sys.Stdio.eprintln("${m.bones.len()} bones and ${m.moves.len()} moves came along; the farthest point looked ${(off * 1000.0).round()} mm for its bones")
+    }
+    std.sys.Fs.write(a[1], file)?
+    std.sys.Stdio.eprintln("${a[1]}: $sum triangles, ${file.len() / 1024} kB, ${ms(start)} ms")
+    0
 }

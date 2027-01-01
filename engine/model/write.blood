@@ -119,7 +119,8 @@ pub fn Model.write(m: Model) -> Vec<u8> fails { Bad } {
         if s.cut > 0.0 { more.push(",\"alphaMode\":\"MASK\",\"alphaCutoff\":${s.cut}") }
         let (i, t) = (s.skin_colour, s.thin_colour)
         if s.clear > 0.0 { more.push(",\"alphaMode\":\"BLEND\"") }
-        if s.skin > 0.0 || s.thin > 0.0 || s.clear > 0.0 { more.push(",\"extras\":{\"skin\":${s.skin},\"skin_colour\":[${i[0]},${i[1]},${i[2]}],\"thin\":${s.thin},\"thin_colour\":[${t[0]},${t[1]},${t[2]}],\"clear\":${s.clear}}") }
+        let map = if s.skin_picture is .Some(k) { ",\"skin_map\":{\"index\":$k}" } else { "" }
+        if s.skin > 0.0 || s.thin > 0.0 || s.clear > 0.0 || map.len() > 0 { more.push(",\"extras\":{\"skin\":${s.skin},\"skin_colour\":[${i[0]},${i[1]},${i[2]}],\"thin\":${s.thin},\"thin_colour\":[${t[0]},${t[1]},${t[2]}],\"clear\":${s.clear}$map}") }
         stuff.push("{\"name\":\"${s.name}\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[${c[0]},${c[1]},${c[2]},${c[3]}],\"metallicFactor\":${s.metal},\"roughnessFactor\":${s.rough}$colour},\"emissiveFactor\":[${s.glow[0]},${s.glow[1]},${s.glow[2]}]$more}")
     }
     let images: Vec<str> = []

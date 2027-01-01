@@ -35,12 +35,13 @@ pub struct Part {
 
 /// normal: fine bumps, `bumps` how strong. surface: green is rough, blue metal, as glTF has it; if `shuts`, red says how closed in a spot is. glow, and its picture: light of its own.
 /// skin: 0 to 1, how much light goes into it and comes out beside; `skin_colour`: how far each colour gets, 1 the farthest. In the file both stand in the material's extras.
+/// skin_picture: where on the sheet that is so, red, and how thin the body is there, green: 1 in an ear, 0 where no light gets through. In the extras as `skin_map`.
 /// clear: 0 to 1, a glass ball one looks into, 1 the clearest. There `thin` says how full it is of water and `thin_colour` what colour that has. Its part is a ball of size 1 round
 /// the middle, brought to its size and place by `lies`. In the extras as well.
 /// thin: 0 to 1, how much light comes through from behind, as in a wing or a leaf; `thin_colour` tints it. In the extras as well.
 /// cut: where the picture's alpha is below this, there is nothing: holes, torn edges. 0: whole.
 /// painted: how a sheet of drawings is laid on (see look.wgsl), as numbers in fours; empty for an ordinary picture.
-pub struct Material { pub name: str, pub colour: [f32; 4], pub rough: f32, pub metal: f32, pub picture: Option<u64>, pub painted: Vec<f32>, pub normal: Option<u64>, pub bumps: f32, pub surface: Option<u64>, pub shuts: bool, pub glow: [f32; 3], pub glow_picture: Option<u64>, pub skin: f32, pub skin_colour: [f32; 3] = [1.0, 0.4, 0.24], pub thin: f32, pub thin_colour: [f32; 3], pub cut: f32, pub clear: f32 = 0.0 }
+pub struct Material { pub name: str, pub colour: [f32; 4], pub rough: f32, pub metal: f32, pub picture: Option<u64>, pub painted: Vec<f32>, pub normal: Option<u64>, pub bumps: f32, pub surface: Option<u64>, pub shuts: bool, pub glow: [f32; 3], pub glow_picture: Option<u64>, pub skin: f32, pub skin_colour: [f32; 3] = [1.0, 0.4, 0.24], pub thin: f32, pub thin_colour: [f32; 3], pub cut: f32, pub clear: f32 = 0.0, pub skin_picture: Option<u64> = .None }
 
 /// One bone through one move: turns or places, one after the other.
 pub struct Track { pub bone: u64, pub turns: Vec<math.Quat>, pub places: Vec<math.Vec3>, pub times: Vec<f32> }
@@ -330,6 +331,7 @@ priv fn materials_of(j: std.json.Value) -> Vec<Material> fails { Bad } {
         let thin: f32 = 0.0
         let thin_colour: [f32; 3] = [1.0, 1.0, 1.0]
         let clear: f32 = 0.0
+        let skin_picture: Option<u64> = .None
         let cut: f32 = 0.0
         if text(m, "alphaMode") == "MASK" { cut = num(m, "alphaCutoff", 0.5) }
         let painted: Vec<f32> = []
@@ -338,12 +340,13 @@ priv fn materials_of(j: std.json.Value) -> Vec<Material> fails { Bad } {
             skin = num(e, "skin", 0.0)
             let inside = numbers(e, "skin_colour")
             if inside.len() == 3 { skin_colour = [inside[0], inside[1], inside[2]] }
+            skin_picture = picture_of(j, e, "skin_map")?
             thin = num(e, "thin", 0.0)
             clear = num(e, "clear", 0.0)
             let t = numbers(e, "thin_colour")
             if t.len() == 3 { thin_colour = [t[0], t[1], t[2]] }
         }
-        out.push(Material { name: text(m, "name"), colour, rough, metal, picture, painted: move painted, normal, bumps, surface, shuts, glow, glow_picture: picture_of(j, m, "emissiveTexture")?, skin, skin_colour, thin, thin_colour, cut, clear })
+        out.push(Material { name: text(m, "name"), colour, rough, metal, picture, painted: move painted, normal, bumps, surface, shuts, glow, glow_picture: picture_of(j, m, "emissiveTexture")?, skin, skin_colour, thin, thin_colour, cut, clear, skin_picture })
     }
     // a bare sculpt names no material, and its parts still point at the first
     if out.len() == 0 {

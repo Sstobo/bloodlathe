@@ -77,7 +77,7 @@ priv fn fills(p: math.Vec3, a0: math.Vec3, b0: math.Vec3, c0: math.Vec3) -> f32 
     2.0 * std.f32.atan2(a.dot(b.cross(c)), x * y * z + a.dot(b) * z + b.dot(c) * x + c.dot(a) * y)
 }
 /// How far from a triangle.
-priv fn off(p: math.Vec3, a: math.Vec3, b: math.Vec3, c: math.Vec3) -> f32 {
+fn off(p: math.Vec3, a: math.Vec3, b: math.Vec3, c: math.Vec3) -> f32 {
     let (ab, ac, ap) = (b.sub(a), c.sub(a), p.sub(a))
     let n = ab.cross(ac)
     let nn = n.length_sq()

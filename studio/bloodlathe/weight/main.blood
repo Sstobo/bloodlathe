@@ -20,7 +20,7 @@ pub fn main() -> u8 {
     provide { std.sys.Host } {
         try { command()?; 0u8 } catch {
             Wrong { many } => { std.sys.Stdio.eprintln("$many went wrong"); 2u8 },
-            Unknown { name } => { std.sys.Stdio.eprintln("nothing here is called $name"); 1u8 },
+            Unknown { name } => { std.sys.Stdio.eprintln("couldn't find $name"); 1u8 },
             moves.Bad { why } => { std.sys.Stdio.eprintln(why); 1u8 },
             model.Bad { why } => { std.sys.Stdio.eprintln(why); 1u8 },
             std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("can't read or write $path"); 1u8 },

@@ -10,6 +10,7 @@ name=${1:?whose wings?}; shift; me=studio/creatures/$name; o=out/figure/$name; [
   const bad = words.find(w => !/^(bat|feathers|none|size=\d+(\.\d+)?|colours=#[0-9a-f]{6}(,#[0-9a-f]{6})?)$/i.test(w)); if (bad) { console.error(`bat, feathers, none, size=1.2 or colours=#rrggbb,#rrggbb, not ${bad}`); process.exit(1) }
   if (kind == "none") delete b.wings; else if (b.four_arms) { console.error("Wings and four arms on one body are not possible yet. Take the arms off first: ./bloodlathe fourarms NAME none"); process.exit(1) } else b.wings = [kind, ...words.filter(w => w.includes("="))].join(" ")
   fs.writeFileSync(f, JSON.stringify(b, null, 2) + "\n")' "$me/brief.json" "$@"
+node studio/bloodlathe/skill/scripts/steps.mjs at "$name" wings || true
 for n in "$name" "$name-full"; do [ ! -f "$o/$n-wingless.glb" ] || mv "$o/$n-wingless.glb" "$o/$n.glb"; done
 rm -f "$o/wings.txt"
 wings=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).wings ?? ""' "$me/brief.json"); [ -n "$wings" ] || exit 0

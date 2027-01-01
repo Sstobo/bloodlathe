@@ -29,12 +29,14 @@
 #   ./bloodlathe closer NAME                             a person, after that: chest, back, belt, seat, knees and shoulders once more from twice as near
 #   ./bloodlathe check NAME                              measure the drawings, if something looks wrong
 #   ./bloodlathe build NAME STEP ...                     only some steps of the careful build
+#   ./bloodlathe materials NAME [FILE.json]              what it is made of: metal, cloth, leather, skin. Every build lays it on: this is to change it, in seconds
 #   ./bloodlathe wings NAME bat|feathers|none            wings for a finished one, and the moves to fly with
 #   ./bloodlathe fourarms NAME on|none                   a second pair of arms for a finished person, armed and fighting
 #   ./bloodlathe explode NAME                            the pieces it comes apart into when something blows it up. Every build makes them: this is for one built before
 #   ./bloodlathe far NAME [MOVE ...]                      for far away and for crowds: a light body, and snapshots from all sides
 #   ./bloodlathe watch NAME                              while one of these is at work: waits for its next step and says which pictures to show
 #   ./bloodlathe next NAME                               what this character needs now
+#   ./bloodlathe result NAME [--json]                    what came of its last build: good, faults, unfinished, no bones or no model, and why. Ends with 0 only if it is good
 #   ./bloodlathe show [NAME]                             see it move, in your browser: build and make end with this
 #   ./bloodlathe legs NAME                               let an animal, snake, spider, crab, centipede or hydra find its own way over rocks
 #
@@ -56,40 +58,67 @@ missing() { node $scripts/sheets.mjs "studio/creatures/$1" "${2:-quick}" --dry |
 painter() { node -e 'import("./tools/art/chatgpt.mjs").then(m => process.exit(m.findCodex() ? 0 : 1))'; }
 fine() { node $scripts/close.mjs "studio/creatures/$1" --dry | sed -n 's/^== \([^ ]*\) .*/\1/p'; }
 
+# Runs a step of the work and keeps all it says in out/steps/NAME.log, where the result is read from. What it ended with is in $code
+logged() { log=out/steps/$name.log; { "$@" 2>&1 && echo 0 > "$log.code" || echo $? > "$log.code"; } | tee -a "$log"; code=$(cat "$log.code"); rm -f "$log.code"; }
+# a command that makes or changes a model begins: what was known about the last one no longer holds
+begun() { mkdir -p out/steps; : > "out/steps/$name.log"; node $scripts/result.mjs begin "$(place "$name")"; code=0; }
 # the last step of every build: whatever has bones is cut into the pieces it comes apart into, and they are checked. What went wrong lands in $unfinished
 pieces() {
   [ "$(body "$1")" != prop ] || { echo "A thing without bones doesn't come apart into pieces"; return 0; }
-  since=$(date +%s); studio/bloodlathe/explode.sh "$1" || { unfinished="NOT FINISHED: its pieces aren't right, so it can't be blown up as it should. The lines above say why. Mend that, then: ./bloodlathe explode $1. The model itself is there: show it to the user, and tell them"; echo "$unfinished"; return 0; }
+  since=$(date +%s); logged studio/bloodlathe/explode.sh "$1"; cut=$code; [ "$cut" = 0 ] || { unfinished="NOT FINISHED: its pieces aren't right, so it can't be blown up as it should. The lines above say why. Mend that, then: ./bloodlathe explode $1. The model itself is there: show it to the user, and tell them"; echo "$unfinished"; return 0; }
   node $scripts/steps.mjs built "$1" explode "$since" "$(place "$1")" || true
 }
+# before that: what it is made of, and painted grain that one can feel. What is odd about it is a remark
+surface() {
+  [ "$(body "$1")" != prop ] || return 0
+  since=$(date +%s); c=0; studio/bloodlathe/materials.sh "$1" || c=$?
+  case $c in 0) ;; 2) echo "Something it is made of was found nowhere, above. Look at $(place "$1")/materials-seen.png, mend its colour or its places in studio/creatures/$1/materials.json, then: ./bloodlathe materials $1" ;; *) echo "Its surface stays as it was built: the lines above say why"; return 0 ;; esac
+  if [ -f "studio/creatures/$1/materials.json" ]; then node $scripts/steps.mjs built "$1" materials "$since" "$(place "$1")" || true
+  else echo "Nobody said what it is made of, so metal, cloth and leather shine alike. Look at it and say so, no drawing needed: ./bloodlathe materials $1"; fi
+}
+# What came of it all, written down and said: the code of the work, then that of the pieces. $came has the words
+came() { came=$(node $scripts/result.mjs note "$name" "$(place "$name")" "$1" "out/steps/$name.log" "$do" "$2") || true; }
+# ended without a model: why, for whoever reads and whoever watches
+failed() { came "$1" 0; echo "$came" >&2; node $scripts/steps.mjs end "$name" "$1" "" "$came" || true; exit "$1"; }
 # leaves what was just built open in the stage. A check that isn't content is a remark: if there is a model, all is well
 shown() {
-  [ "$1" -eq 0 ] || { [ "$1" -eq 2 ] && [ "$3" -nt out/began ]; } || exit "$1"
-  [ -f "$3" ] || exit "$1"; echo "Built: $3"; [ "$1" -eq 0 ] || echo "The checks made remarks, above. Show the user the model all the same"
+  [ "$1" -eq 0 ] || { [ "$1" -eq 2 ] && [ "$3" -nt out/began ]; } || { [ ! -f "$3" ] || surface "$2" >/dev/null 2>&1; failed "$1"; }
+  [ -f "$3" ] || failed "$1"; made=$1; echo "Built: $3"; [ "$1" -eq 0 ] || echo "The checks made remarks, above. Show the user the model all the same"
   bones=; [ "$(body "$2")" = prop ] || grep -aq '"skins"' "$3" || { bones="It came out WITHOUT BONES, so it can't move: the lines above say why. Tell the user"; echo "$bones"; }
-  unfinished=; pieces "$2"
-  see=$(node stage/show.mjs "$2") || true; echo "$see"; end=0; [ -z "$unfinished" ] || end=3
-  node $scripts/steps.mjs end "$2" $end "$3" "$see${bones:+
+  surface "$2"; unfinished=; cut=0; pieces "$2"; came "$made" "$cut"
+  see=$(node stage/show.mjs "$2") || true; echo "$see"; echo "$came"; end=0; [ -z "$unfinished" ] || end=3
+  node $scripts/steps.mjs end "$2" $end "$3" "$see
+$came${bones:+
 $bones}${unfinished:+
 $unfinished}" || true; exit $end
 }
+# A sign of life, every 5 seconds as long as this command runs, for whoever watches from where its process can't be seen. Once a minute also a line here: some steps say nothing for minutes.
+# A command that goes on as another one (make as build) keeps the one it has
+beats() {
+  [ -z "${BEAT:-}" ] || return 0
+  mkdir -p out/steps; : > "out/steps/$who.alive"
+  ( trap - EXIT; n=0; while sleep 5 2>/dev/null; kill -0 $$ 2>/dev/null; do : > "out/steps/$who.alive"; n=$((n + 1))
+      [ $((n % 12)) -ne 0 ] || echo "  still at work after $((n / 12)) min: $(grep '^[a-z]* \.\.\. ' "out/steps/$who.log" 2>/dev/null | tail -1)" >&2; done ) </dev/null >/dev/null &
+  BEAT=$!; export BEAT
+}
 # from here on every step is told to whoever runs ./bloodlathe watch NAME, and so is the end, however it comes
-told() { who=$1; node $scripts/steps.mjs begin "$who" $$; trap 'c=$?; node $scripts/steps.mjs end "$who" $c || true' EXIT
+told() { who=$1; beats; node $scripts/steps.mjs begin "$who" $$; trap 'c=$?; node $scripts/steps.mjs end "$who" $c || true; kill "$BEAT" 2>/dev/null || true; rm -f "out/steps/$who.alive"' EXIT
   echo "To see each step as it comes, and show it to the user, run beside this: ./bloodlathe watch $who"; }
-# an earlier build stays, to compare with and to go back to
+# an earlier build stays, to compare with and to go back to. The steps of a build then go on from the model as it was built, without what `surface` laid on it
 keep() {
   mkdir -p out; touch out/began
   f=$(place "$1")/$1.glb; [ -f "$f" ] || return 0; mkdir -p out/kept; n=1
-  while [ -f "out/kept/$1-$n.glb" ]; do ! cmp -s "$f" "out/kept/$1-$n.glb" || return 0; n=$((n + 1)); done
-  cp -p "$f" "out/kept/$1-$n.glb"; [ ! -f "${f%.glb}-pieces.glb" ] || cp -p "${f%.glb}-pieces.glb" "out/kept/$1-$n-pieces.glb"
+  while [ -f "out/kept/$1-$n.glb" ] && ! cmp -s "$f" "out/kept/$1-$n.glb"; do n=$((n + 1)); done
+  [ -f "out/kept/$1-$n.glb" ] || { cp -p "$f" "out/kept/$1-$n.glb"; [ ! -f "${f%.glb}-pieces.glb" ] || cp -p "${f%.glb}-pieces.glb" "out/kept/$1-$n-pieces.glb"; }
+  [ "$(body "$1")" = prop ] || studio/bloodlathe/materials.sh "$1" off
 }
 
 do=${1:-help}; [ $# -eq 0 ] || shift
 case $do in
 setup)
-  command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || stop "Install Node 22 or newer first: https://nodejs.org"
-  command -v perl >/dev/null 2>&1 || stop "Install perl first"
-  sh tools/blood/setup.sh; blood pkg fetch
+  sh tools/blood/needs.sh || exit 1
+  # setup.sh may have installed Clang by itself. If not, nothing after this would work
+  sh tools/blood/setup.sh; sh tools/blood/needs.sh after || exit 1; blood pkg fetch
   # the first tool every character needs: if it builds, the rest will
   tools/turn blood build studio/bloodlathe/spin -o out/spin
   echo "Ready. Now it needs a picture of a character: ask the user for one" ;;
@@ -101,7 +130,7 @@ make) ready; [ $# -eq 3 ] || [ $# -eq 4 ] || stop './bloodlathe make NAME PICTUR
     me=studio/creatures/$1; [ -f "$me/brief.json" ] || node $scripts/bodies.mjs prop "$me" "$(path "$2")" "$3"
     node $scripts/sheets.mjs "$me" all; [ -f "$me/prop.json" ] || { ./bloodlathe next "$1"; exit 0; }; exec ./bloodlathe build "$1"
   fi
-  keep "$1"; code=0; QUICK=1 studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" "$4" || code=$?
+  keep "$1"; name=$1; begun; export QUICK=1; logged studio/bloodlathe/from.sh "$1" "$(path "$2")" "$3" "$4"
   shown $code "$1" "$(place "$1")/$1.glb" ;;
 fast) ready; [ $# -ge 2 ] || stop './bloodlathe fast NAME "who it is, with build, clothes and colours" [PICTURE.png] [tall=1.8] [kilos=80] [arms=man|woman] [moves=sword] [face]'; named "$1"
   name=$1; me=studio/creatures/$name; line=$2; shift 2
@@ -118,14 +147,14 @@ start)
 orders) known "${1:-}"; name=$1; shift; [ $# -gt 0 ] || set -- quick; exec node $scripts/sheets.mjs "studio/creatures/$name" "$@" --dry ;;
 check) ready; known "${1:-}"; exec studio/bloodlathe/"$(tool "$1")" "$1" look ;;
 build) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || [ -f "studio/creatures/$1/prop.json" ] || stop "Measure it first: studio/creatures/$1/prop.json, see docs/props.md"
-  told "$1"; keep "$1"; code=0; name=$1; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
-  studio/bloodlathe/"$(tool "$name")" "$name" "$@" || code=$?; shown $code "$name" "$(place "$name")/$name.glb" ;;
+  told "$1"; keep "$1"; name=$1; begun; shift; [ $# -gt 0 ] || [ "$(body "$name")" = prop ] || set -- quick
+  logged studio/bloodlathe/"$(tool "$name")" "$name" "$@"; shown $code "$name" "$(place "$name")/$name.glb" ;;
 better) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop has no second pass: change prop.json and build it again"
   ! grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json" || stop "$1 is a fast one, only to test with. For a fine one begin anew, from a picture: ./bloodlathe make NAME PICTURE.png \"who it is\""
   told "$1"; left=$(missing "$1" all)
   if [ -n "$left" ] && painter; then node $scripts/sheets.mjs "studio/creatures/$1" all || true; left=$(missing "$1" all); fi
   if [ -n "$left" ]; then node $scripts/sheets.mjs "studio/creatures/$1" all --dry; echo "Draw these and save each as studio/creatures/$1/source/SHEET.png:" $left; echo "Then run the same command again: ./bloodlathe better $1"; exit 0; fi
-  keep "$1"; code=0; studio/bloodlathe/"$(tool "$1")" "$1" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  keep "$1"; name=$1; begun; logged studio/bloodlathe/"$(tool "$1")" "$1"; shown $code "$1" "$(place "$1")/$1.glb" ;;
 sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
   [ "$(body "$1")" != fish ] || stop "Not for a fish yet"
   [ -z "$(missing "$1" all)" ] || stop "It is still the quick one. First: ./bloodlathe better $1"
@@ -150,19 +179,28 @@ sharpen|closer) ready; known "${1:-}"; [ -f "$(place "$1")/$1.glb" ] || stop "Bu
   else studio/bloodlathe/sharp.sh "$1" photo; fi; left=$(fine "$1")
   if [ -n "$left" ] && painter; then node $scripts/close.mjs "$me" || true; left=$(fine "$1"); fi
   if [ -n "$left" ]; then node $scripts/close.mjs "$me" --dry; echo "Draw these, in this order, and save each as $me/close/VIEW.png:" $left; echo "Then run the same command again: ./bloodlathe $do $1${go:+ $go}"; exit 0; fi
-  keep "$1"; code=0
+  keep "$1"; name=$1; begun
   # shellcheck disable=SC2086
-  studio/bloodlathe/"$(tool "$1")" "$1" $steps || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  logged studio/bloodlathe/"$(tool "$1")" "$1" $steps; shown $code "$1" "$(place "$1")/$1.glb" ;;
+materials) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A prop says in prop.json what each piece is made of: docs/props.md"
+  me=studio/creatures/$1; file=${2:-}
+  if [ -n "$file" ]; then node $scripts/materials.mjs "$me" "$(path "$file")" || exit 1
+  elif [ ! -f "$me/materials.json" ]; then c=0; node $scripts/materials.mjs "$me" || c=$?
+    [ $c -ne 3 ] || { node $scripts/materials.mjs --ask; echo "Look at its picture or its drawings and answer this, in a file of your own. Then: ./bloodlathe materials $1 FILE.json"; exit 0; }; [ $c -eq 0 ] || exit 1
+  fi
+  [ -f "$(place "$1")/$1.glb" ] || { echo "The next build lays it on: ./bloodlathe next $1"; exit 0; }
+  told "$1"; keep "$1"; name=$1; begun; shown 0 "$1" "$(place "$1")/$1.glb" ;;
 wings) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe wings NAME bat, or feathers, or none"; case $(body "$1") in chain|snake|fish|prop) stop "Only a person's body, an animal and a beast can have wings" ;; esac
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
-  told "$1"; keep "$1"; code=0; studio/bloodlathe/wings.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  told "$1"; keep "$1"; name=$1; begun; logged studio/bloodlathe/wings.sh "$@"; shown $code "$1" "$(place "$1")/$1.glb" ;;
 fourarms) ready; known "${1:-}"; [ $# -ge 2 ] || stop "./bloodlathe fourarms NAME on, or none"; [ "$(body "$1")" = figure ] || stop "Only a person's body can have four arms"
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
-  told "$1"; keep "$1"; code=0; studio/bloodlathe/fourarms.sh "$@" || code=$?; shown $code "$1" "$(place "$1")/$1.glb" ;;
+  told "$1"; keep "$1"; name=$1; begun; logged studio/bloodlathe/fourarms.sh "$@"; shown $code "$1" "$(place "$1")/$1.glb" ;;
 explode) ready; known "${1:-}"; [ "$(body "$1")" != prop ] || stop "A thing without bones doesn't come apart into pieces"
   [ -f "$(place "$1")/$1.glb" ] || stop "Build it first: ./bloodlathe build $1"
-  studio/bloodlathe/explode.sh "$@"; echo "Blow it up: ./bloodlathe show $1, and there Meteor" ;;
-far) ready; known "${1:-}"; exec studio/bloodlathe/far.sh "$@" ;;
+  name=$1; begun; logged studio/bloodlathe/explode.sh "$@"; cut=$code; came 0 "$cut"; echo "$came"; [ "$cut" = 0 ] || exit "$cut"; echo "Blow it up: ./bloodlathe show $1, and there Meteor" ;;
+far) ready; known "${1:-}"; node $scripts/result.mjs warn "$1" "$(place "$1")"; exec studio/bloodlathe/far.sh "$@" ;;
+result) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; exec node $scripts/result.mjs tell "$1" "$(place "$1")" ${2:+"$2"} ;;
 show) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; exec node stage/show.mjs "$@" ;;
 watch) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; named "${1:-}"; exec node $scripts/steps.mjs watch "$@" ;;
 legs) command -v node >/dev/null 2>&1 || stop "Run ./bloodlathe setup first"; known "${1:-}"; case $(body "$1") in animal|beast|snake|chain) ;; *) stop "So far only an animal, a beast, a snake, a chain or a crawler finds its own footing" ;; esac
@@ -174,15 +212,19 @@ next)
     echo "Their words: ./bloodlathe orders $1"
   elif [ "$(body "$1")" = prop ] && [ ! -f "studio/creatures/$1/prop.json" ]; then
     echo "The drawings are there. Where each view stands, to measure by: ./bloodlathe check $1"; echo "Then write studio/creatures/$1/prop.json, piece by piece: docs/props.md"
-  elif [ ! -f "$o/$1.glb" ] || [ -n "$(find "studio/creatures/$1" -type f -newer "$o/$1.glb" ! -name character.json | head -1)" ]; then
-    echo "The drawings are there. Build it:"; echo "  ./bloodlathe build $1"; [ -n "$(missing "$1" all)" ] || [ "$(body "$1")" = prop ] || echo "  or, slower and finer: ./bloodlathe better $1"
+  elif ! node $scripts/result.mjs next "$1" "$o"; then
+    true # the last build stopped, and that says why: building it again without a change would only stop there again
+  elif [ ! -f "$o/$1.glb" ] || [ -n "$(find "studio/creatures/$1" -type f -newer "$o/$1.glb" ! -name character.json ! -name materials.json | head -1)" ]; then
+    echo "The drawings are there. Build it:"; echo "  ./bloodlathe build $1"; [ -n "$(missing "$1" all)" ] || [ "$(body "$1")" = prop ] || grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json" || echo "  or, slower and finer: ./bloodlathe better $1"
   else
     echo "Built: $o/$1.glb"; echo "Look at these, in this order:"
-    for f in fit.png eyes-close.png head-painted.png gear-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
+    for f in fit.png eyes-close.png head-painted.png gear-seen.png materials-seen.png head/eyes-close.png head/body-beside.png trunk/body-beside.png body/body-beside.png segment/body-beside.png skull/body-beside.png leg/body-beside.png seen.txt worn.txt; do [ ! -f "$o/$f" ] || echo "  $o/$f"; done
     if grep -q '^ *"fast": *true' "studio/creatures/$1/brief.json"; then echo "This is a fast one, only to test with. For a fine one begin anew, from a picture: ./bloodlathe make NAME PICTURE.png \"who it is\""
     elif [ -n "$(missing "$1" all)" ]; then echo "This is the quick first model. A finer one, if the user wants it: ./bloodlathe better $1"
     else case $(body "$1") in chain|snake|fish|prop) true ;; *) false ;; esac || ls "studio/creatures/$1"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || echo "Still blurred close up. Make it sharp: ./bloodlathe sharpen $1"
       [ ! -f "studio/creatures/$1/close/front.png" ] || [ -f "studio/creatures/$1/close/chest.png" ] || [ "$(body "$1")" != figure ] || [ "$(node $scripts/close.mjs "studio/creatures/$1" --kind)" != person ] || echo "Sharper still, for one seen from close by: ./bloodlathe closer $1"; fi
+    if [ "$(body "$1")" = prop ]; then :; elif [ ! -f "studio/creatures/$1/materials.json" ]; then echo "Nobody said yet what it is made of, metal, cloth, leather or skin. Some seconds, no drawings: ./bloodlathe materials $1"
+    elif [ "studio/creatures/$1/materials.json" -nt "$o/$1.glb" ]; then echo "What it is made of has changed since. Lay it on: ./bloodlathe materials $1"; fi
     [ "$(body "$1")" = prop ] || { [ -f "$o/$1-pieces.glb" ] && [ ! "$o/$1.glb" -nt "$o/$1-pieces.glb" ]; } || echo "NOT FINISHED: it has no pieces to come apart into yet. Some seconds, no drawings: ./bloodlathe explode $1"
     echo "See it move: ./bloodlathe show $1"
     [ -d "$o/far" ] && [ ! "$o/$1.glb" -nt "$o/far/far.json" ] || echo "Get it ready for far away and for crowds: ./bloodlathe far $1"

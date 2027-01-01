@@ -2,7 +2,7 @@
 namespace spin
 
 /// solid: the body, in dots of its sheet. alike: the drawings after they agreed with each other. cams: one for each drawing, also for one held back.
-pub struct Made { pub solid: Solid, pub views: Vec<View>, pub alike: Vec<View>, pub cams: Vec<Cam>, pub use: Vec<u64>, pub lo: math.Vec3, pub hi: math.Vec3, pub high: f32, pub text: str }
+pub struct Made { pub solid: Solid, pub views: Vec<View>, pub alike: Vec<View>, pub cams: Vec<Cam>, pub use: Vec<u64>, pub lo: math.Vec3, pub hi: math.Vec3, pub high: f32, pub text: str, pub looks: Vec<Vec<math.Vec3>> = [] }
 
 pub fn share(x: f32) -> str {
     let t = (x * 10000.0 + 0.5).to_u64()
@@ -70,6 +70,7 @@ pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: b
     if beast { solid.on_fours(views, cams, high) }
     // the better the drawings agree, the closer the slanted ones may cut
     let spare = high * std.f32.min(std.f32.max((after - 0.004) * 1.4, 0.004), 0.04)
+    let looks: Vec<Vec<math.Vec3>> = []
     if second is .Some(twin) {
         let block = solid.clone()
         for go in 0..2 {
@@ -103,15 +104,17 @@ pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: b
                 room.spared(views, cams, high * 0.04)
                 solid.within(room)
             }
-            let (deeper, how) = shaped(solid, twin.clone(), views, alike, held, use, loose, aside, cams, half, high / 400.0, coarse)
+            let (deeper, how, ways) = shaped(solid, twin.clone(), views, alike, held, use, loose, aside, cams, half, high / 400.0, coarse)
             solid = deeper
+            looks = [[] for _v in views]
+            for e in 0..use.len() { looks[use[e]] = ways[e].clone() }
             text.push(how)
         }
     }
     // the pictures shape what is there, and they thin a leg that one of them hides
     if beast { solid.on_fours(views, cams, high) }
     if arms { let r = solid.two_arms(views, cams, high); if r > 0.0 { text.push("two arms of ${tenths(r)} dots set in before the chest\n") } }
-    Made { solid: move solid, views: move views, alike: move alike, cams: move cams, use: move held, lo: lo, hi: hi, high: high, text: move text }
+    Made { solid: move solid, views: move views, alike: move alike, cams: move cams, use: move held, lo: lo, hi: hi, high: high, text: move text, looks: move looks }
 }
 
 /// Gives each side the scale that makes all of them equally high.

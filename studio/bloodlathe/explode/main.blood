@@ -7,23 +7,35 @@ namespace explode
 
 struct Piece { what: str, bone: u64, head: bool, held: bool, up: Option<u64>, flesh: Flesh, box: Lump, room: f32 }
 
-pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+pub fn main() -> u8 {
+    // whatever goes wrong is said in words: uncaught, only the name of the failure is printed
     provide { std.sys.Host } {
-        let a = std.os.args()
-        if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]"); return 1 }
-        let (kilos, most, side, steel) = (0.0f32, 60000u64, 1024u64, false)
-        for w in a[2..] {
-            let of = w.split("=")
-            if of.len() != 2 { fail model.Bad { why: "What is $w?" } }
-            if of[0] == "kilos" { kilos = std.num.parse_f64(of[1])?.to_f32() } else if of[0] == "inside" { steel = of[1] == "steel" } else if of[0] == "triangles" { most = std.num.parse_u64(of[1])? } else if of[0] == "picture" { side = std.num.parse_u64(of[1])? } else { fail model.Bad { why: "What is ${of[0]}?" } }
+        try { command()? } catch {
+            model.Bad { why } => { std.sys.Stdio.eprintln("explode: $why"); 1u8 },
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("explode: can't read or write $path"); 1u8 },
+            image.Error.PixelLimit { w, h } => { std.sys.Stdio.eprintln("explode: a picture of $w x $h dots is too large"); 1u8 },
+            image.Error.Malformed => { std.sys.Stdio.eprintln("explode: a picture is broken and can't be read"); 1u8 },
+            image.Error.Unsupported => { std.sys.Stdio.eprintln("explode: a picture is of a kind that can't be read: save it as an ordinary PNG"); 1u8 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("explode: a number or a word it was given can't be read: ${std.os.args()}"); 1u8 },
+            std.Overflow => { std.sys.Stdio.eprintln("explode: a number it was given is too large: ${std.os.args()}"); 1u8 },
         }
-        let m = model.read(std.sys.Fs.read(a[0])?)?
-        let (out, said, wrong) = exploded(move m, kilos, steel, most, side)?
-        std.sys.Fs.write(a[1], out)?
-        std.sys.Stdio.eprintln(said)
-        for w in wrong { std.sys.Stdio.eprintln("  not right: $w") }
-        if wrong.len() > 0 { return 2 }
     }
+}
+priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow, model.Bad, image.Error } {
+    let a = std.os.args()
+    if a.len() < 2 { std.sys.Stdio.eprintln("explode BODY.glb OUT.glb [kilos=80] [inside=flesh|steel] [triangles=60000] [picture=1024]"); return 1 }
+    let (kilos, most, side, steel) = (0.0f32, 60000u64, 1024u64, false)
+    for w in a[2..] {
+        let of = w.split("=")
+        if of.len() != 2 { fail model.Bad { why: "What is $w?" } }
+        if of[0] == "kilos" { kilos = std.num.parse_f64(of[1])?.to_f32() } else if of[0] == "inside" { steel = of[1] == "steel" } else if of[0] == "triangles" { most = std.num.parse_u64(of[1])? } else if of[0] == "picture" { side = std.num.parse_u64(of[1])? } else { fail model.Bad { why: "What is ${of[0]}?" } }
+    }
+    let m = model.read(std.sys.Fs.read(a[0])?)?
+    let (out, said, wrong) = exploded(move m, kilos, steel, most, side)?
+    std.sys.Fs.write(a[1], out)?
+    std.sys.Stdio.eprintln(said)
+    for w in wrong { std.sys.Stdio.eprintln("  not right: $w") }
+    if wrong.len() > 0 { return 2 }
     0
 }
 
@@ -163,6 +175,7 @@ fn Soup.cuts(mut s: Soup, m: model.Model, p: Plan, steel: bool) -> Vec<Piece> {
     s.part(many, { _ => true }, { t => small[t.shell.to_u64()] }, { d, g => let w = p.pulls(dots[d], g); if w > 0.0 { w + 0.10 * ragged(dots[d].at) } else { 0.0 } }, { g => g.to_u32() })
     s.horns([g.head for g in p.groups], home)
     s.crumbs(many.to_u32(), p.least)
+    s.strays({ k => small[k] is .Some(_) }, [g.head || g.held for g in p.groups], p.least)
     // a trunk is broken into lumps, a head never
     let groups: Vec<(u64, bool)> = [(g, false) for g in 0..many]
     let all = 0.0f32
@@ -195,7 +208,10 @@ fn Soup.cuts(mut s: Soup, m: model.Model, p: Plan, steel: bool) -> Vec<Piece> {
         let .Some(at) = place[k] else { continue }
         let g = groups[k].0
         // lumps of one trunk hang on its first, the rest where the skeleton says
-        out[at].up = if groups[k].1 { place[g] } else if p.groups[g].up is .Some(u) { place[u] } else { .None }
+        // and what hung on one that is part of another now, on the next above it
+        out[at].up = if groups[k].1 { place[g] } else { .None }
+        let above = if groups[k].1 { Option<u64>.None } else { p.groups[g].up }
+        while above is .Some(u) { out[at].up = place[u]; above = if place[u] is .None { p.groups[u].up } else { .None } }
         if !out[at].held { out[at].flesh = s.close(at.to_u32(), p.least * 0.62, steel) }
         let spots: Vec<(math.Vec3, f32)> = []
         for t in s.tris { if t.piece == at.to_u32() { spots.push((s.mid(t), s.area(t))) } }
@@ -318,9 +334,105 @@ fn Soup.slices(mut s: Soup, whole: Vec<bool>, least: f32) {
         } } }
         let best = 0u64
         for q in 0..long.len() { if long[q] > long[best] { best = q } }
-        if long[best] <= 0.0 { stays[k.to_u64()] = true; continue }
+        if long[best] <= 0.0 {
+            // no edge leads on: a shoulder's ring, or what a trunk left of the leg that was stuck into it. It stays on what it touches
+            let all: Vec<u64> = []
+            for i in 0..s.tris.len() { if s.tris[i].piece == k { all.push(i) } }
+            let .Some(q) = s.touches(all, k, whole) else { stays[k.to_u64()] = true; continue }
+            best = q.to_u64()
+        }
         for i in 0..s.tris.len() { if s.tris[i].piece == k { s.tris[i].piece = best.to_u32() } }
     }
+}
+/// What lies in a piece with air between it and all the rest of it goes to the piece it touches: an island the knife left of somebody's skin when what it was stuck into was cut away,
+/// and a small thing of its own, a ring round each shoulder, if its bone has no other skin. little: whether a shell is such a small thing. whole: heads and swords.
+fn Soup.strays(mut s: Soup, little: (u64) -> bool, whole: Vec<bool>, least: f32) {
+    // the runs of skin in each piece
+    let (g, own): (Vec<u32>, Map<(u32, u32), u32>) = ([], Map.new())
+    for t in s.tris {
+        let (a, b, c) = (s.stands(t.a, t.piece, mut own, mut g), s.stands(t.b, t.piece, mut own, mut g), s.stands(t.c, t.piece, mut own, mut g))
+        let (x, y) = (root(mut g, a), root(mut g, b))
+        g[x.to_u64()] = y
+        let (z, w) = (root(mut g, b), root(mut g, c))
+        g[z.to_u64()] = w
+    }
+    // with its piece, its shell, its skin, the room round it, and whether an edge of it leads to another piece
+    let side: Map<(u32, u32), u32> = Map.new()
+    for t in s.tris { for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { side.insert((s.spots[a.to_u64()], s.spots[b.to_u64()]), t.piece) } }
+    let (number, runs, run): (Map<u32, u64>, Vec<Run>, Vec<u64>) = (Map.new(), [], [])
+    for i in 0..s.tris.len() {
+        let t = s.tris[i]
+        let at = s.stands(t.a, t.piece, mut own, mut g)
+        let r = root(mut g, at)
+        let n = match number.lookup(r) { .Some(n) => n, .None => { number.insert(r, runs.len()); runs.push(Run { piece: t.piece, shell: t.shell, area: 0.0, low: math.Vec3.splat(1.0e9), high: math.Vec3.splat(-1.0e9), leads: false, heap: runs.len() }); runs.len() - 1 } }
+        run.push(n)
+        runs[n].area += s.area(t)
+        for (a, b) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] {
+            runs[n].low = runs[n].low.min(s.dots[a.to_u64()].at)
+            runs[n].high = runs[n].high.max(s.dots[a.to_u64()].at)
+            if side.lookup((s.spots[b.to_u64()], s.spots[a.to_u64()])) is .Some(q) { if q != t.piece { runs[n].leads = true } }
+        }
+    }
+    let goes: Vec<bool> = [false for _ in runs]
+    let most: Map<(u32, u32), u64> = Map.new()
+    for n in 0..runs.len() { let k = (runs[n].piece, runs[n].shell); if most.lookup(k) is .Some(m) && runs[m].area >= runs[n].area { continue }; most.insert(k, n) }
+    for n in 0..runs.len() { goes[n] = !runs[n].leads && !s.shells[runs[n].shell.to_u64()].sheet && !whole[runs[n].piece.to_u64()] && (most.lookup((runs[n].piece, runs[n].shell)) ?? n) != n }
+    // small things that touch are one heap
+    for piece in 0..whole.len() {
+        if whole[piece] { continue }
+        let mine: Vec<u64> = []
+        let bare = true
+        for n in 0..runs.len() { if runs[n].piece == piece.to_u32() { mine.push(n); if !little(runs[n].shell.to_u64()) { bare = false } } }
+        if !bare || mine.len() < 2 { continue }
+        let near = least * 0.1
+        for a in mine { for b in mine {
+            if b <= a || runs[a].heap == runs[b].heap { continue }
+            let (x, y) = (runs[a].low.max(runs[b].low), runs[a].high.min(runs[b].high))
+            if x.x - y.x > near || x.y - y.y > near || x.z - y.z > near { continue }
+            let (from, to) = (runs[b].heap, runs[a].heap)
+            for c in mine { if runs[c].heap == from { runs[c].heap = to } }
+        } }
+        let (heaps, size): (Map<u64, (math.Vec3, math.Vec3)>, Vec<u64>) = (Map.new(), [])
+        for n in mine { match heaps.lookup(runs[n].heap) { .Some((l, h)) => heaps.insert(runs[n].heap, (l.min(runs[n].low), h.max(runs[n].high))), .None => { size.push(runs[n].heap); heaps.insert(runs[n].heap, (runs[n].low, runs[n].high)) } } }
+        if size.len() < 2 { continue }
+        for n in mine { if heaps.lookup(runs[n].heap) is .Some((l, h)) { let d = h.sub(l); if d.x.max(d.y).max(d.z) < least * 0.65 { goes[n] = true } } }
+    }
+    let heaps: Map<u64, Vec<u64>> = Map.new()
+    let order: Vec<u64> = []
+    for i in 0..s.tris.len() {
+        if !goes[run[i]] { continue }
+        let h = runs[run[i]].heap
+        let all: Vec<u64> = heaps.lookup(h) ?? []
+        if all.is_empty() { order.push(h) }
+        all.push(i)
+        heaps.insert(h, move all)
+    }
+    for h in order { if heaps.lookup(h) is .Some(all) { if s.touches(all, runs[h].piece, whole) is .Some(q) { for i in all { s.tris[i].piece = q } } } }
+}
+@derive(Copy)
+struct Run { piece: u32, shell: u32, area: f32, low: math.Vec3, high: math.Vec3, leads: bool, heap: u64 }
+/// The piece these triangles lie against: a few of their dots each name the nearest skin that isn't of `piece`. Where they were cut off the other skin is right there, so those are asked first.
+fn Soup.touches(s: Soup, all: Vec<u64>, piece: u32, whole: Vec<bool>) -> Option<u32> {
+    let (cut, any): (Vec<math.Vec3>, Vec<math.Vec3>) = ([], [])
+    for i in all { for d in [s.tris[i].a, s.tris[i].b, s.tris[i].c] { let x = s.dots[d.to_u64()]; any.push(x.at); if x.cut { cut.push(x.at) } } }
+    let ask = if cut.is_empty() { any } else { cut }
+    let votes: Vec<u64> = Vec.filled<u64>(whole.len(), 0)
+    let some = std.num.min(ask.len(), 15)
+    for k in 0..some {
+        let at = ask[k * ask.len() / some]
+        let (best, near): (Option<u32>, f32) = (.None, 1.0e9)
+        for t in s.tris {
+            if t.piece == piece || whole[t.piece.to_u64()] { continue }
+            let (a, b, c) = (s.dots[t.a.to_u64()].at, s.dots[t.b.to_u64()].at, s.dots[t.c.to_u64()].at)
+            if at.distance(a) - a.distance(b).max(a.distance(c)) > near { continue }
+            let d = off(at, a, b, c)
+            if d < near { near = d; best = .Some(t.piece) }
+        }
+        if best is .Some(q) { votes[q.to_u64()] += 1 }
+    }
+    let (best, most): (Option<u32>, u64) = (.None, 0)
+    for q in 0..votes.len() { if votes[q] > most { most = votes[q]; best = .Some(q.to_u32()) } }
+    best
 }
 /// Shreds of skin that hang on nothing of their own piece go to the piece they do hang on.
 fn Soup.crumbs(mut s: Soup, many: u32, least: f32) {

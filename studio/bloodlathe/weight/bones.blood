@@ -56,6 +56,63 @@ pub fn Skin.stands_with(s: Skin, given: Vec<str>) -> Found fails { Unknown } {
     }
 }
 
+/// An arm: the point it begins at, its rings, which of them is at the armpit, and from which one on to look for the widest of the hand.
+priv struct Reach { tip: u64, line: Line, pit: u64, hand: u64 }
+
+/// The arm of a person that ends at this tip.
+priv fn Skin.arm(s: Skin, tip: u64, step: f64, tall: f64) -> Reach fails { Unknown } {
+    let line = s.line(tip, step, 0.75 * tall)
+    let r: view Vec<Ring> = line.rings
+    // the arm ends where its girth begins to grow by a hundredth of the height at every step, and goes on growing: no forearm, however strong, does that, and the cuff of a wide sleeve is one step
+    let pit = 0u64
+    if r.len() < 60 { fail Unknown { name: "a whole arm" } }
+    for k in 45..r.len() - 8 {
+        if r[k + 8].long - r[k].long > 0.08 * tall && r[std.num.min(k + 16, r.len() - 1)].long - r[k].long > 0.14 * tall {
+            // a puffed sleeve that is gathered at the wrist grows as fast. Nobody's arm is that short, so the search goes on, unless nothing else comes
+            if pit == 0 || k.to_f64() * step > 0.31 * tall { pit = k + 2 }
+            if k.to_f64() * step > 0.31 * tall { break }
+        }
+    }
+    if pit == 0 { fail Unknown { name: "the place where an arm meets the chest" } }
+    Reach { tip, line: move line, pit, hand: 11 }
+}
+
+/// The arm of a small body with a large head: hardly longer than its ears, and it ends in a belly as thick as it is high. Whatever stands out on this side is tried,
+/// and the one that grows out lowest is the arm: ears and horns sit above it. If they are all there is, no arm was found. far: how far each point lies from the crotch over the skin.
+priv fn Skin.short_arm(s: Skin, far: Vec<f64>, leg: Vec<bool>, middle: f64, side: f64, step: f64, tall: f64) -> Option<Reach> {
+    let all: Vec<Reach> = []
+    for t in 0..s.at.len() {
+        if !s.main[t] || leg[t] || side * (s.at[t].x - middle) < 10.0 * step || far[t] >= FAR { continue }
+        // a tip lies further out than everything round it
+        let out = true
+        for e in s.first[t]..s.first[t + 1] { if far[s.next[e].to_u64()] > far[t] { out = false; break } }
+        if !out { continue }
+        let off = s.walk([t.to_u32()])
+        for i in 0..far.len() { if off[i] < 16.0 * step && far[i] > far[t] { out = false; break } }
+        if !out { continue }
+        let line = s.line(t, step, 1.6 * tall)
+        let r: view Vec<Ring> = line.rings
+        let last = r.len().saturating_sub(1)
+        // where it runs out into the body its girth grows faster than anywhere else
+        let most: f64 = 0.0
+        for k in 16..last { most = most.max(r[std.num.min(k + 8, last)].long - r[k].long) }
+        let pit = 0u64
+        for k in 16..last { if most > 0.2 * tall && r[std.num.min(k + 8, last)].long - r[k].long > 0.4 * most { pit = k + 2; break } }
+        // what grows as soon as it is looked at is a cheek, a brow or the stub of a horn
+        if pit > 20 { all.push(Reach { tip: t, line: move line, pit: std.num.min(pit, last), hand: std.num.max(pit * 11 / 80, 3) }) }
+    }
+    let longest = all.fold(0u64) { m, a => std.num.max(m, a.pit) }
+    let best: Option<u64> = .None
+    let low = s.at.fold(FAR) { m, p => m.min(p.y) }
+    for i in 0..all.len() {
+        // a pouch or a spike is no arm, nor is an ear
+        if all[i].pit * 2 < longest || all[i].line.at(all[i].pit.to_f64()).y > low + 0.75 * tall { continue }
+        if best is .Some(b) && all[b].line.at(all[b].pit.to_f64()).y <= all[i].line.at(all[i].pit.to_f64()).y { continue }
+        best = .Some(i)
+    }
+    if best is .Some(b) { .Some(all[b].clone()) } else { .None }
+}
+
 pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
     let n = s.at.len()
     let f = Found { joints: [], tall: 0.0, notes: [] }
@@ -136,23 +193,22 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
             if tip is .Some(t) && far[t] >= far[i] { continue }
             tip = .Some(i)
         }
-        let .Some(t) = tip else { fail Unknown { name: "an arm" } }
-        let line = s.line(t, step, 0.75 * tall)
-        let r: view Vec<Ring> = line.rings
-        // the arm ends where its girth begins to grow by a hundredth of the height at every step, and goes on growing: no forearm, however strong, does that, and the cuff of a wide sleeve is one step
-        let pit = 0u64
-        if r.len() < 60 { fail Unknown { name: "a whole arm" } }
-        for k in 45..r.len() - 8 {
-            if r[k + 8].long - r[k].long > 0.08 * tall && r[std.num.min(k + 16, r.len() - 1)].long - r[k].long > 0.14 * tall {
-                // a puffed sleeve that is gathered at the wrist grows as fast. Nobody's arm is that short, so the search goes on, unless nothing else comes
-                if pit == 0 || k.to_f64() * step > 0.31 * tall { pit = k + 2 }
-                if k.to_f64() * step > 0.31 * tall { break }
-            }
+        let .Some(first) = tip else { fail Unknown { name: "an arm" } }
+        let t = first
+        // a small body with a large head has arms too short for the measures of a person, or ears that reach further than they do
+        let limb = s.arm(t, step, tall) catch { Unknown { name } => s.short_arm(far, leg, middle, side, step, tall) ?? fail Unknown { name } }
+        // a long ear passes for an arm as well. The arm is then what stands out to the side well below it; what hangs down there is a sheath or a rag
+        if s.short_arm(far, leg, middle, side, step, tall) is .Some(other) {
+            let root = other.line.at(other.pit.to_f64())
+            let way = s.at[other.tip].sub(root)
+            if root.y < limb.line.at(limb.pit.to_f64()).y - 0.1 * tall && way.x.abs() > way.y.abs() { limb = other }
         }
-        if pit == 0 { fail Unknown { name: "the place where an arm meets the chest" } }
+        let (line, pit) = (limb.line, limb.pit)
+        t = limb.tip
+        let r: view Vec<Ring> = line.rings
         // the wrist: where the arm has become narrow again behind the widest place of the hand
-        let wrist = 11u64
-        for k in 11..(pit.to_f64() * 0.42).to_u64() { if r[k].long > r[wrist].long { wrist = k } }
+        let wrist = limb.hand
+        for k in limb.hand..(pit.to_f64() * 0.42).to_u64() { if r[k].long > r[wrist].long { wrist = k } }
         let least = FAR
         for k in wrist..(pit.to_f64() * 0.62).to_u64() { least = least.min(r[k].long) }
         while r[wrist].long > 1.12 * least { wrist += 1 }
