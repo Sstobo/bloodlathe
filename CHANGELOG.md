@@ -7,6 +7,8 @@ Newest first.
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
 - **Steel shines, cloth doesn't.** Your agent now says what each thing is made of, 18 stuffs from bare metal to fur, and every build finds them on the model and gives each its own shine. Look at `materials-seen.png`, and change it in seconds without a drawing: `./bloodlathe materials NAME`. It works on creatures you have already. [How](AGENTS.md#what-it-is-made-of)
 - **Skin that light goes into.** What is skin is a mesh of its own, with a map that says where and how thin, for subsurface scattering in your engine. The stage shows it. [Godot, Unity, Unreal, three.js](docs/in-your-game.md#metal-cloth-and-skin)
+- **Much sharper from the same drawings.** The body comes from eight small drawings, with under 2 dots to the centimetre, so it looked soft beside its own head. Now it takes its fine detail, scratches, pores and hard rims, from your first picture and from the drawing of the head, and keeps it in a larger picture. No drawing more, and the build takes about as long. A quick model is some 2 MB larger. Build yours again
+- **Finer grain.** Cloth looked like sacking and leather like pebbles from close by. The grain is now as fine as the real thing, worn in some places and rough in others, and skin no longer looks wet
 - **Normal maps you can see.** Quick and `fast` models were nearly smooth. Painted seams and cracks are raised now, and leather, cloth, hide and metal get a grain of their own. `./bloodlathe materials NAME` adds it to an older one
 
 **31 December 2026**

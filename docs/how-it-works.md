@@ -33,7 +33,7 @@ flowchart TB
 
 | Step | What it does | What to look at |
 |---|---|---|
-| `spin` | Measures the drawings, carves one closed body from the outlines, presses in the relief, lays on the paint and puts in the eyeballs. This is most of the time | `eyes-close.png`, `head-painted.png`, `head-beside.png` (bare shape), `report.txt` |
+| `spin` | Measures the drawings, carves one closed body from the outlines, presses in the relief, makes the paint as fine as the head's drawing and the first picture, lays it on and puts in the eyeballs. This is most of the time | `eyes-close.png`, `head-painted.png`, `head-beside.png` (bare shape), `report.txt` |
 | `light` | Adds hats and straps, then thins the body and saves the lost relief as textures | `game.glb`, `full.glb` |
 | `stand` | Finds the joints, fits the skeleton, ties skin to bone, adds the recorded moves | |
 | `arms` | Sets in the ready-made forearms and hands, and feet if the character is barefoot. Keeps the file small | `NAME.glb`, `NAME-full.glb` |

@@ -477,3 +477,45 @@ test "the flat face of a cut neck is no skin, a painted one is" {
     assert views[0].bare[50 * 100 + 65] && !views[0].bare[50 * 100 + 30]
     for k in 1u64..8 { assert views[k].bare.len() == 0 }
 }
+
+/// Grey stripes that run across, each 24 dots wide, with a fine scratch every 4 dots between them if it is drawn finely.
+priv fn grainy(wide: u64, step: u64) -> image.Image {
+    let dots: Vec<u8> = Vec.filled(wide * wide * 4, 255)
+    for y in 0..wide { for x in 0..wide {
+        let sum: f32 = 0.0
+        for b in 0..step { for a in 0..step {
+            let (u, v) = (x * step + a, y * step + b)
+            sum += (if (u / 24) % 2 == 0 { 90.0f32 } else { 150.0 }) + (if (u / 2 + v / 2) % 2 == 0 { 40.0f32 } else { -40.0 })
+        } }
+        for c in 0..3u64 { dots[(y * wide + x) * 4 + c] = (sum / (step * step).to_f32()).to_u8() }
+    } }
+    image.Image { w: wide.to_u32(), h: wide.to_u32(), pixels: move dots }
+}
+
+/// How much a picture changes from one dot to the next, in the middle of it.
+priv fn busy(p: image.Image) -> f32 {
+    let sum: f32 = 0.0
+    let w = p.w.to_u64()
+    for y in w / 4..w * 3 / 4 { for x in w / 4..w * 3 / 4 { sum += (p.pixels[(y * w + x) * 4].to_f32() - p.pixels[(y * w + x + 1) * 4].to_f32()).abs() } }
+    sum / (w * w / 4).to_f32()
+}
+
+test "a small drawing takes its fine detail from a finer one of the same stuff" {
+    provide { std.tasks.PoolTasks } {
+        let (small, fine) = (grainy(64, 4), grainy(256, 1))
+        let view = View { w: 32, h: 32, d: Vec.filled(32 * 32, -20.0), light: Vec.filled(32 * 32, 0.5) }
+        let views: Vec<View> = [view.clone(), view.clone(), view.clone(), view.clone()]
+        // an example that is hardly finer teaches nothing
+        let (near, far): (Vec<Example>, Vec<Example>) = ([Example { p: fine.clone(), inside: shown_in(fine, []), times: 1.5 }], [Example { p: fine.clone(), inside: shown_in(fine, []), times: 4.0 }])
+        let same = grown(small.clone(), views, near)
+        assert(same.w == 64)
+        let out = grown(small.clone(), views, far)
+        assert(out.w == 256 && out.h == 256)
+        // as lively as the finer one, and no other colour at large
+        assert(busy(out) > busy(fine) * 0.5)
+        let (a, b) = (0.0f32, 0.0f32)
+        for i in 0..out.w.to_u64() * out.h.to_u64() { a += out.pixels[i * 4].to_f32() }
+        for i in 0..64u64 * 64 { b += small.pixels[i * 4].to_f32() }
+        assert((a / 65536.0 - b / 4096.0).abs() < 6.0)
+    }
+}

@@ -42,6 +42,8 @@ fights=$strikes; swings=$(sed -n 's/^ *"swings": *\([0-9.]*\).*/\1/p' "$me/brief
 # "fights": "recorded" in brief.json leaves them as they were recorded, for a game that was made for that
 ! grep -q '^ *"fights": *"recorded"' "$me/brief.json" || { fights=; swings=0; }
 good=0
+# the picture it all began with shows its cloth, hide and metal finer than the eight small sides do (spin/grow.blood)
+[ ! -f "$me/source/master.png" ] || options="$options --like $me/source/master.png"
 [ -z "$quick" ] || { options="$options --quick"; for n in "$name" "$name-full"; do rm -f "$o/$n.glb" "$o/$n-bare.glb" "$o/$n-unfit.glb" "$o/$n-wingless.glb"; done; rm -f "$o/game.glb"
   # whatever goes wrong with the bones, the painted body is there to be seen
   trap 'c=$?; [ $c != 1 ] || [ -f "$o/$name.glb" ] || [ ! -f "$o/game.glb" ] || { cp "$o/game.glb" "$o/$name.glb"; echo "It stands there painted, but its bones did not come: the lines above say why"; exit 2; }' EXIT; }
@@ -92,11 +94,15 @@ light)
     rm -f "$o/heavy.glb"; cp -c "$o/body.glb" "$o/heavy.glb" 2>/dev/null || cp "$o/body.glb" "$o/heavy.glb"; fi
   # the joints and the proportions are read from the body as it was before it got finer: the same shape, and minutes faster
   shape=$o/body.glb; [ ! -f "$o/body-drawn.glb" ] || shape=$o/body-drawn.glb
+  [ ! -f "$o/body-shape.glb" ] || shape=$o/body-shape.glb
   out/weigh find "$shape" > "$o/joints.txt"
   kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json
   # a ball round the head, one round each hand as big as it is tall, and a small one on each eye, a little wider than the eye
   care=$(awk -v hand="$(awk -v t="$tall" 'BEGIN{print 0.08*t}')" '$1=="Head"{hx=$2;hy=$3;hz=$4} $1=="crown"{cy=$3} $1=="hand_l"||$1=="middle_02_l"{lx+=$2/2;ly+=$3/2;lz+=$4/2} $1=="hand_r"||$1=="middle_02_r"{rx+=$2/2;ry+=$3/2;rz+=$4/2}
-    END{printf "care=%.3f,%.3f,%.3f,%.3f,8 care=%.3f,%.3f,%.3f,%.3f,4 care=%.3f,%.3f,%.3f,%.3f,4", hx,(hy+cy)/2,hz+0.03,(cy-hy)*0.7, lx,ly,lz,hand, rx,ry,rz,hand}' "$o/joints.txt")
+    END{printf "care=%.3f,%.3f,%.3f,%.3f,8,SHARE care=%.3f,%.3f,%.3f,%.3f,4 care=%.3f,%.3f,%.3f,%.3f,4", hx,(hy+cy)/2,hz+0.03,(cy-hy)*0.7, lx,ly,lz,hand, rx,ry,rz,hand}' "$o/joints.txt")
+  # as many dots on the head as its own sheet has, once the body's paint is nearly as fine
+  share=8; [ ! -f "$o/body-shape.glb" ] && [ $side != 4096 ] || share=3
+  care=$(echo "$care" | sed "s/SHARE/$share/")
   care="$care $(grep ' eyes; ' "$o/report.txt" | tr ';' '\n' | awk '/ mm at /{printf "care=%.3f,%.3f,%.3f,%.4f,24 ", $6,$7,$8,$3*0.0014}')"
   # drawn from nearer: a ball round the trunk and one round each knee get twice as much of the sheet, or it couldn't hold what was drawn
   [ -z "$near" ] || care="$care $(awk -v t="$tall" '$1=="pelvis"{y+=$3/2;z+=$4/2} $1=="neck_01"{y+=$3/2;z+=$4/2} $1=="calf_l"||$1=="calf_r"{k=k sprintf(" care=%.3f,%.3f,%.3f,%.3f,2",$2,$3,$4,t*0.1)} END{printf "care=0,%.3f,%.3f,%.3f,2%s",y,z,t*0.25,k}' "$o/joints.txt")"
@@ -106,6 +112,9 @@ light)
   g= f=; [ -z "$gear" ] || { g=$(out/loose words "$gear" game); f=$(out/loose words "$gear" full); }
   # of the quick one only the joints are read from its larger model
   large=120000:4096; [ -z "$quick" ] || large=60000:512
+  # the paint is finer than a sheet of 2048 can hold, and the thin one is made from the body as it was before it got finer
+  [ ! -f "$o/body-shape.glb" ] || { care="$care shape=$o/body-shape.glb"; [ $side = 4096 ] || side=3072; }
+  [ ! -f "$o/body-drawn.glb" ] || care="$care shape=$o/body-drawn.glb"
   # shellcheck disable=SC2086
   out/light "$o/heavy.glb" "$o/full.glb" $care body:cloth=body:$large $eyes_full $f & a=$!
   # drawn again in fine detail each takes about 5 GB: one after the other
@@ -147,6 +156,7 @@ arms)
     out/arms lean "$o/$n-acted.glb" "$to" $press
     out/spin "$to" --check-skin
   done
+  [ -n "$heavy" ] || [ ! -f "$o/body-shape.glb" ] || heavy='kilobytes=8000 graphics=90'
   # shellcheck disable=SC2086
   out/arms weigh "$o/$name.glb" $heavy ;;
 move)
@@ -189,6 +199,7 @@ wear)
     case $c in 0) ;; 2) good=2 ;; *) exit 1 ;; esac
   done
   [ -n "$quick" ] || out/wear try "$o/$name.glb" 2 > "$o/worn.txt" || { good=2; grep "NOT GOOD" "$o/worn.txt"; }
+  [ -n "$heavy" ] || [ ! -f "$o/body-shape.glb" ] || heavy='kilobytes=8000 graphics=90'
   # shellcheck disable=SC2086
   out/arms weigh "$o/$name.glb" $heavy ;;
 fit)
@@ -211,7 +222,7 @@ fit)
     out/loose heavy "$o/$n.glb" $rig/moves.json "$o/$n.glb" "$swings" $strikes || good=2
   done
   # with a globe, a pack and a tool he may weigh a little more than alone
-  if [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=11000 graphics=135; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
+  if [ $side != 4096 ] && [ -f "$o/body-shape.glb" ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=10000 graphics=110; elif [ $side = 4096 ]; then out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=12500 graphics=140; else out/arms weigh "$o/$name.glb" triangles=36000 kilobytes=7000 graphics=55; fi || good=2 ;;
 *) echo "look, spin, light, stand, arms, move, wear or fit, not $step" >&2; exit 1 ;;
 esac; echo "$step $(($(date +%s) - from)) s" | tee -a "$o/times.txt"; node studio/bloodlathe/skill/scripts/steps.mjs built "$name" "$step" "$from" "$o" || true; done
 # what it carries, looked at on the finished figure: gear-seen.png

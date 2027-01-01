@@ -17,7 +17,7 @@ pub struct Stuff { pub name: str, pub rough: f32, pub metal: f32, pub worn: f32,
 
 pub fn stuffs() -> Vec<Stuff> {
     [
-        Stuff { name: "skin", rough: 0.5, metal: 0.0, worn: 0.5, raised: 0.35, skin: 0.25 },
+        Stuff { name: "skin", rough: 0.6, metal: 0.0, worn: 0.8, raised: 0.35, skin: 0.25 },
         Stuff { name: "hide", rough: 0.62, metal: 0.0, worn: 0.8, raised: 1.0, skin: 0.1, inside: [1.0, 0.62, 0.36] },
         Stuff { name: "scales", rough: 0.46, metal: 0.0, worn: 1.0, raised: 1.0, skin: 0.06, inside: [1.0, 0.7, 0.4] },
         Stuff { name: "fur", rough: 0.82, metal: 0.0, worn: 0.4, raised: 0.8 },
@@ -43,7 +43,7 @@ pub fn stuff_of(e: Entry) -> Stuff fails { Wrong } {
     for s in stuffs() {
         if s.name == e.made_of {
             let out = s.clone()
-            out.rough = match e.shine { "dull" => (s.rough * 1.3).min(0.95), "shiny" => s.rough * 0.75, _ => s.rough }
+            out.rough = match e.shine { "dull" => (s.rough * 1.3).min(0.95), "shiny" => s.rough * 0.82, _ => s.rough }
             return out
         }
         names.push(s.name.clone())

@@ -106,3 +106,9 @@ test "a stuff or a colour nobody knows is said aloud" {
     assert(try { colour_of("grey")?; false } catch { Wrong { .. } => true })
     assert(stuff_of(Entry { made_of: "leather", colour: "#000000", shine: "shiny" })?.rough < stuff_of(Entry { made_of: "leather", colour: "#000000" })?.rough)
 }
+
+test "a grain is worn flat in some places and rough in others" {
+    let (low, high) = (1.0f32, 0.0f32)
+    for i in 0u64..400 { let v = worn_at(math.Vec3.new(i.to_f32() * 0.37, i.to_f32() * 0.11, 0.5)); low = low.min(v); high = high.max(v) }
+    assert(low >= 0.2 && low < 0.4 && high > 0.8 && high <= 1.0001)
+}

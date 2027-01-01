@@ -83,9 +83,10 @@ fn relief(mut m: model.Model, s: u64, which: Vec<u64>, paint: image.Image, raise
             let (a, b, c) = (sheet.tri[t * 3].to_u64(), sheet.tri[t * 3 + 1].to_u64(), sheet.tri[t * 3 + 2].to_u64())
             let at = sheet.at[a].scale(s.x).add(sheet.at[b].scale(s.y)).add(sheet.at[c].scale(s.z))
             let up = sheet.up[a].scale(s.x).add(sheet.up[b].scale(s.y)).add(sheet.up[c].scale(s.z))
-            // what is smaller than a few dots can't be shown, and would only flicker
-            let wide = (g.wide * big).max(usual * 4.0)
-            row[x] = g.at(at.scale(unit / wide), up) * wide / g.wide * g.deep * 0.5
+            // what is smaller than a few dots can't be shown, and would only flicker. Made larger it would be another stuff, a sack and not a shirt: so it fades instead
+            let wide = (g.wide * big).max(usual * 3.0)
+            let left = (g.wide * big / wide) * (g.wide * big / wide)
+            row[x] = g.at(at.scale(unit / wide), up) * worn_at(at.scale(unit / (0.09 * big))) * left * big * g.deep * 0.5
         }
     })
     let round = sheet.soft(lean, 6)
@@ -104,7 +105,7 @@ fn relief(mut m: model.Model, s: u64, which: Vec<u64>, paint: image.Image, raise
         let was = math.Vec3.new(map[i * 4].to_f32() / 127.5 - 1.0, map[i * 4 + 1].to_f32() / 127.5 - 1.0, (map[i * 4 + 2].to_f32() / 127.5 - 1.0).max(0.1))
         let now = math.Vec3.new(was.x + dx, was.y + dy, was.z).normalize_or_zero()
         let g: view Grain = if kind.is_empty() { untold } else { let c = kind[dot_at((x.to_f32() + 0.5) / nw.to_f32(), (y.to_f32() + 0.5) / nh.to_f32(), w, h)].to_u64(); if c < grains.len() { grains[c] } else { untold } }
-        if g.deep > 0.0 { let v = rises[i] / (g.deep * 0.5 * (big * 1.0).max(usual * 4.0 / g.wide)); shade[i * 4] = (128.0 + v * g.shade * much * 127.0).max(0.0).min(255.0).to_u8() }
+        if g.deep > 0.0 { let v = rises[i] / (g.deep * 0.5 * big); shade[i * 4] = (128.0 + v * g.shade * much * 127.0).max(0.0).min(255.0).to_u8() }
         after += now.x.hypot(now.y)
         for (c, v) in [(0u64, now.x), (1, now.y), (2, now.z)] { map[i * 4 + c] = shapes.byte(0.5 + v * 0.5) }
     }

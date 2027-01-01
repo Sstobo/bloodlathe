@@ -20,6 +20,8 @@ done
 options=$(of spin); options=${options:---straight --unturned --level --beast}
 # on two legs with the tail held out: two small arms before the chest
 ! grep -q '^ *"on_two": *true' "$me/brief.json" || options="$options --arms"
+# the picture it all began with shows its hide finer than the eight small sides do (spin/grow.blood)
+[ ! -f "$me/source/master.png" ] || options="$options --like $me/source/master.png"
 good=0
 [ "${1:-}" = look ] || rm -f "$o/$name-wingless.glb" "$o/wings.txt"
 side=2048 press= heavy='kilobytes=8000 graphics=75'; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=14000 graphics=170'; }
@@ -43,6 +45,9 @@ light)
   eyes="eye-left:eye=eye-left:400:256 eye-right:eye=eye-right:400:256"; grep -q '^[1-9][0-9]* eyes; ' "$o/body/report.txt" || eyes=
   # half the care goes to the head: a ball round each eye as wide as the face
   care=$(grep ' eyes; ' "$o/body/report.txt" | tr ';' '\n' | awk '/ mm at /{printf "care=%.3f,%.3f,%.3f,%.4f,16 care=%.3f,%.3f,%.3f,0.22,3 ", $6,$7,$8,$3*0.0014,$6,$7,$8}')
+  # the paint is finer than a sheet of 2048 can hold, and the thin one is made from the body as it was before it got finer
+  [ ! -f "$o/body/body-shape.glb" ] || { care="$care shape=$o/body/body-shape.glb"; [ $side = 4096 ] || side=3072; }
+  [ ! -f "$o/body/body-drawn.glb" ] || care="$care shape=$o/body/body-drawn.glb"
   # shellcheck disable=SC2086
   out/light "$o/body/body.glb" "$o/light.glb" $care body:skin=body:28000:$side $eyes > "$o/light.log" 2>&1 || { tail -5 "$o/light.log" >&2; exit 1; } ;;
 stand)
@@ -50,6 +55,7 @@ stand)
     # whoever is drawn with its mouth open gets a jaw and teeth, and shuts it again
     if [ -n "$jaws" ]; then if out/kit jaws "$o/stood.glb" "$o/jawed.glb" > "$o/jaws.txt" 2>&1; then mv "$o/jawed.glb" "$o/stood.glb"; else good=2; fi; cat "$o/jaws.txt"; fi
     # shellcheck disable=SC2086
+    [ $side = 4096 ] || [ ! -f "$o/body/body-shape.glb" ] || heavy='kilobytes=10000 graphics=100'
     out/arms lean "$o/stood.glb" "$o/$name.glb" $press; out/arms weigh "$o/$name.glb" triangles=33000 $heavy || good=2
     grep -q 'NOT GOOD' "$o/seen.txt" && good=2; cat "$o/seen.txt"
   else cat "$o/seen.txt" >&2; cp "$o/light.glb" "$o/$name.glb"; echo "It stands there painted, but its bones did not come: the line above says why"; good=2; fi ;;
