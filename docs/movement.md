@@ -30,6 +30,7 @@ node -p 'require("./library/parts/humanoid/moves.json").map(m => m.name + ": " +
   "moves": [
     {"name": "Stand", "loops": true, "steps": [{"stand": 8}]},
     {"name": "Walk", "loops": true, "steps": [{"walk": 0.96}]},
+    {"name": "Run", "loops": true, "steps": [{"jog": 1}]},
     {"name": "Turn_Left", "steps": [{"stand": 1.5, "turn": 90, "steady": true}]},
     {"name": "Turn_Right", "steps": [{"stand": 1.5, "turn": -90, "steady": true}]}
   ]
@@ -57,7 +58,9 @@ Every word is explained in [`sheet.blood`](../studio/bloodlathe/perform/sheet.bl
 
 ### Running and turning
 
-Everybody runs with the recorded `Jog_Fwd_Loop`, which comes along by itself. `Turn_Left` and `Turn_Right` are worked out from the body. Every step of a move of its own can turn, or run:
+`Run` is the recorded `Jog_Fwd_Loop` with each body's own weight in it: the same long strides, swinging arms and bounce, but a heavy one comes down on the whole foot, sinks into it and stays on it longer, and his back and head come after. His feet stand still on the ground. `seen.txt` says how fast he runs, in metres a second: move him through your game at that speed. The recording itself stays in the file too, as it was.
+
+`Turn_Left` and `Turn_Right` are worked out from the body. Every step of a move of its own can turn, or run:
 
 ```json
 {"name": "Chase", "steps": [
@@ -68,12 +71,13 @@ Everybody runs with the recorded `Jog_Fwd_Loop`, which comes along by itself. `T
 ]}
 ```
 
-- `run`: metres a second. This isn't the recorded jog but a run worked out from its weight: heavy bodies pound along low and slowly. For a loop of it, add `{"name": "Run", "loops": true, "steps": [{"run": 2.7}]}`. It sets off from a stand or out of a walk, and takes a few steps to slow down. Somebody with very broad hips stops before he walks on.
+- `jog`: how much of its weight is in `Run`: 1 all of it, 0.5 half, 0 none. Only alone in a move that loops, and only if `Jog_Fwd_Loop` is in `moves.txt`, as it is by itself.
+- `run`: metres a second. A calmer run for moves of several steps, worked out from its weight alone: heavy bodies pound along low and slowly. It sets off from a stand or out of a walk, and takes a few steps to slow down. Somebody with very broad hips stops before he walks on.
 - `turn`: degrees to its left, less than 0 to its right. On the spot the head looks there first, the chest follows, and the feet step round. On its way it goes in an even bend and leans into it.
 - `steady`: not done before both feet stand.
 - How it runs: `"run": {…}` beside `walk`, with `stands` and `airs` in seconds, `kicks` and `wide` in lengths of its leg, `leans`, `arms`, `elbows` and `counters` in degrees.
 
-**A `character.json` you have doesn't get the turns by itself.** Add the two lines above, or delete the file, and run `./bloodlathe build NAME move`.
+**A `character.json` you have doesn't get the run and the turns by itself.** Add the three lines from the example at the top, or delete the file, and run `./bloodlathe build NAME move`.
 
 ### How it carries itself
 

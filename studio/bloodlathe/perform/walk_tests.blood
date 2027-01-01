@@ -38,7 +38,7 @@ priv fn first(m: model.Model, kilos: f32, name: str) -> Played fails { moves.Bad
     for s in sheet.moves { if s.name == name { return sheet.play(m, s, 1.0)? } }
     fail moves.Bad { why: "its first sheet has no $name" }
 }
-/// A run by its own weight. No first sheet has one: everybody begins with the recorded jog.
+/// A run by its own weight alone. No first sheet has one: everybody begins with the recorded jog.
 priv fn runs(m: model.Model, kilos: u64, speed: f32) -> Played fails { moves.Bad, std.json.Bad, std.Malformed } {
     let sheet = std.json.decode<Sheet>("""
         {"name": "x", "kilos": $kilos, "moves": [{"name": "Run", "loops": true, "steps": [{"run": $speed}]}]}
@@ -156,10 +156,50 @@ test "nobody walks in a way that isn't known" {
     }
 }
 
-test "a first sheet has turns, and leaves running to the recorded jog" {
+/// The mannequin with the recorded jog, as a build gives it to everybody.
+priv fn jogger() -> model.Model needs { std.sys.Fs } fails { moves.Bad, model.Bad, std.sys.IoError } {
+    let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+    let book = moves.library(std.sys.Fs.read("library/parts/humanoid/humanoid.moves")?, m)?
+    m.moves.push(book.all[book.find(JOG) ?? fail moves.Bad { why: "the library has no $JOG" }].act.clone())
+    m
+}
+@tag("compiled") test "the combined run has a life of its own on feet that stand, and a heavy one sinks deeper and is slower" {
     provide { std.sys.Host } {
-        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
-        let sheet = std.json.decode<Sheet>(first_sheet("somebody", 80.0, m, "")?)?
-        assert([s.name.clone() for s in sheet.moves] == ["Stand", "Walk", "Turn_Left", "Turn_Right"])
+        let m = jogger()?
+        let (ball, hips) = (of(m, "ball_l")?, of(m, "pelvis")?)
+        let (dips, fast): (Vec<f32>, Vec<f32>) = ([], [])
+        for kilos in [75.0f32, 500.0] {
+            let p = first(m, kilos, "Run")?
+            let n = (p.made.seconds * 60.0).round().to_u64()
+            let (least, most, low, high, lands) = (1.0e9f32, -1.0e9f32, 1.0e9f32, 0.0f32, 0.0f32)
+            for i in 0..n {
+                let now: Vec<model.Stand> = [b.rest for b in m.bones]
+                p.made.pose(i.to_f32() / 60.0, mut now)
+                let (at, bent): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+                m.stand(now, mut at, mut bent)
+                if i == 0 { lands = at[hips].w_axis.y }
+                low = low.min(at[hips].w_axis.y)
+                high = high.max(at[hips].w_axis.y)
+                // the left foot comes down first, and stands for at least 10 pictures
+                if i <= 10 { let z = at[ball].w_axis.z + p.speed * i.to_f32() / 60.0; least = least.min(z); most = most.max(z) }
+            }
+            assert(most - least < 0.01)
+            assert(high - low > 0.10)
+            dips.push(lands - low)
+            fast.push(p.speed)
+        }
+        assert(dips[1] > dips[0] + 0.01)
+        assert(fast[1] < fast[0])
+        assert(fast[1] > 2.5)
+    }
+}
+
+test "a first sheet has turns, and a run if the recorded jog is there" {
+    provide { std.sys.Host } {
+        for (m, run) in [(model.read(std.sys.Fs.read(MANNEQUIN)?)?, false), (jogger()?, true)] {
+            let sheet = std.json.decode<Sheet>(first_sheet("somebody", 80.0, m, "")?)?
+            let names = [s.name.clone() for s in sheet.moves]
+            assert(names == (if run { ["Stand", "Walk", "Run", "Turn_Left", "Turn_Right"] } else { ["Stand", "Walk", "Turn_Left", "Turn_Right"] }))
+        }
     }
 }
