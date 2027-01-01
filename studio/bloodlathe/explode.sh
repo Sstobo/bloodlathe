@@ -7,6 +7,7 @@
 set -eu; cd "$(dirname "$0")/../.."; export PATH="$HOME/.blood/bin:$PATH"
 name=${1:?which one?}; shift
 for d in figure beast; do [ ! -f "out/$d/$name/$name.glb" ] || o=out/$d/$name; done; [ -n "${o:-}" ] || { echo "There is no model of $name with bones yet" >&2; exit 1; }
+node studio/bloodlathe/skill/scripts/steps.mjs at "$name" explode || true
 rm -f "$o/$name-pieces.glb"
 grep -aq '"skins"' "$o/$name.glb" || { echo "It has no bones, so it can't be cut into pieces" >&2; exit 1; }
 [ -x out/explode ] && [ -z "$(find studio/bloodlathe/explode testing/sprites/thin engine/model -name '*.blood' -newer out/explode | head -1)" ] || tools/turn blood build studio/bloodlathe/explode -o out/explode

@@ -13,7 +13,7 @@ for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model testing/limbs/slither testing/limbs/snake.blood -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
 good=0
-for step in ${*:-spin dress light join check}; do from=$(date +%s); case $step in
+for step in ${*:-spin dress light join check}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for f in body body-paint; do cp "$me/source/head.png" "$o/head/$f.png"; done; rm -f "$o/head/body-normal.png"; [ ! -f "$me/source/head-normal.png" ] || cp "$me/source/head-normal.png" "$o/head/body-normal.png"
   [ ! -f "$me/source/eyes.json" ] || cp "$me/source/eyes.json" "$o/head/"
@@ -24,8 +24,9 @@ dress)
   for n in middle middle-normal tail tail-normal head; do rm -f "$o/$n.png"; [ ! -f "$me/source/$n.png" ] || cp "$me/source/$n.png" "$o/"; done
   out/kit coil-dress "$o" > "$o/care.txt" ;;
 light)
-  # shellcheck disable=SC2046
-  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:9000:2048 eye-left:eye=eye-left:300:256 eye-right:eye=eye-right:300:256 > "$o/light-head.log" 2>&1 || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
+  eyes=; for e in eye-left eye-right; do ! grep -aq "\"$e\"" "$o/head-heavy.glb" || eyes="$eyes $e:eye=$e:300:256"; done
+  # shellcheck disable=SC2046,SC2086
+  out/light "$o/head-heavy.glb" "$o/head.glb" $(cat "$o/care.txt") body:skin=body:9000:2048 $eyes > "$o/light-head.log" 2>&1 || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
 # shellcheck disable=SC2086
 join) out/kit coil "$o" "$o/full.glb" $snake "brief=$me/brief.json"; out/arms lean "$o/full.glb" "$o/$name.glb"; out/arms weigh "$o/$name.glb" triangles=20000 kilobytes=8000 graphics=75 || good=2 ;;
 check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;

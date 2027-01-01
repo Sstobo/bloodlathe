@@ -4,12 +4,26 @@ Newest first.
 
 **1 January 2027**
 
+- **Small bodies with large heads get their arms.** A kobold or a goblin with short arms stopped with `couldn't find a whole arm`, and one with long ears could get its arm bones in the ears. Now the real arms are found. If they are too short for the ready-made hands it keeps the ones you drew, with stiff fingers, and says so. Your drawings are fine: build again
+- **A first model is there even if no arm is found.** That stopped the build before anything was written. Now the painted figure is left, as for every other fault in the bones
+- **Setup says all that is missing at once,** with how to get it, before it installs anything. Without `sudo` it now works too on Ubuntu and Debian: `sh tools/blood/clang-here.sh` puts Clang into your home folder. [How](README.md#linux)
+- **No answer is changed in silence.** 7.4 necks became 7, and a second thing on the same segment was dropped or stacked on the first. Now whatever can't be made as you answered it is listed under `CHANGED`, before anything is drawn
+- **Long steps show that they are alive.** A build says which step it is at, and once a minute that it still is. `watch` says so too, and no longer takes a build for dead that runs where it can't see it, as in some agents' sandboxes
+- **A build says whether its model is a good one.** It still ends with 0 as soon as there is a model, also one with faults. Now its last lines begin with `RESULT:` and say `good`, or which faults there are and what to do. `./bloodlathe result NAME` says it again and ends with 0 only if it is good, and `--json` is for programs. [More](AGENTS.md#4-build)
+- **`next` knows what went wrong.** After a build that stopped it gives the reason and a way out, in place of only telling you to build again
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about
 - **Steel shines, cloth doesn't.** Your agent now says what each thing is made of, 18 stuffs from bare metal to fur, and every build finds them on the model and gives each its own shine. Look at `materials-seen.png`, and change it in seconds without a drawing: `./bloodlathe materials NAME`. It works on creatures you have already. [How](AGENTS.md#what-it-is-made-of)
 - **Skin that light goes into.** What is skin is a mesh of its own, with a map that says where and how thin, for subsurface scattering in your engine. The stage shows it. [Godot, Unity, Unreal, three.js](docs/in-your-game.md#metal-cloth-and-skin)
 - **Much sharper from the same drawings.** The body comes from eight small drawings, with under 2 dots to the centimetre, so it looked soft beside its own head. Now it takes its fine detail, scratches, pores and hard rims, from your first picture and from the drawing of the head, and keeps it in a larger picture. No drawing more, and the build takes about as long. A quick model is some 2 MB larger. Build yours again
 - **Finer grain.** Cloth looked like sacking and leather like pebbles from close by. The grain is now as fine as the real thing, worn in some places and rough in others, and skin no longer looks wet
 - **Normal maps you can see.** Quick and `fast` models were nearly smooth. Painted seams and cracks are raised now, and leather, cloth, hide and metal get a grain of their own. `./bloodlathe materials NAME` adds it to an older one
+- **Blue and violet hydras and snakes build.** The questions ask for an orange backdrop for them, but necks, tails, fins and mouths were only read on blue, so the build stopped. Orange and green work now as blue does. Your drawings are fine: build again
+- **Stings and claws stay out of the floor.** A crab or scorpion that reared up to strike pushed its tail into the ground, and its pincers when it lunged. Both are held clear now. Build yours again, no new drawing needed
+- **Four arms keep their weapons apart on big bodies too.** On tall or broad fighters a shield could stand in the body while walking, and blades crossed in the heavy combo. A hand that gets stuck now finds another way round. Run `./bloodlathe fourarms NAME on` again
+- **No crumbs when it is blown up.** A second pair of arms could leave its shoulder rings flying about as pieces of their own, and a leg that was stuck into a body or a claw left a stump in the air. They stay now on what they touch. For one you have: `./bloodlathe explode NAME`, some seconds and no drawing
+- **A worm with a great mouth keeps it off the floor.** Where the head reaches lower than the body, as a mouth that opens like a flower does, it went into the ground while the worm crawled or struck. Now it carries its head just high enough. Build yours again, no new drawing needed
+- **Long centipedes no longer fail a check they pass.** With more than about 12 segments, the check said the feet slide by metres. They slide by about a centimetre: the check was wrong, not the walk
+- **Every head gets its two eyes.** A hydra or a snake with large eyes on a slim head came out with one, and then the build stopped. Now both are found, and made to fit if they are too large for the head. A side drawn without its eye gets the other one, mirrored, and a head drawn without eyes is built without. Your drawings are fine: build again
 
 **31 December 2026**
 

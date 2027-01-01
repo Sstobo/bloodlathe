@@ -37,3 +37,11 @@ test('the orders come from it: a twin for all but fin, tank and pod', () => {
     // the quick first model: twins for a beast's trunk and head alone, none for a chain
     assert.deepEqual(names(d, 'quick'), want.filter(n => !n.endsWith('-normal') || /beast|snake/.test(a.shape) && /^(trunk|head)-/.test(n) || /animal|fish/.test(a.shape))) } } finally { rmSync(here, { recursive: true }) }
 })
+
+test('no answer is changed in silence', () => {
+  assert.deepEqual(of(beast).changed, []); assert.deepEqual(of(crawler).changed, []); assert.deepEqual(of(animal).changed, [])
+  const b = of({ ...beast, necks: 7.4 }); assert.equal(b.brief.necks, 7); assert.match(b.changed.join(), /necks: 7\.4 is no whole number, so it gets 7/); assert.match(of({ ...crawler, legs: 8.3 }).changed.join(), /legs: 8\.3.*gets 8/); assert.match(of({ ...animal, wing_colours: 'brown' }).changed.join(), /"brown" aren't two colours/)
+  const c = of({ ...chain, tanks: [1, 3, 99], pod: 'A pod', pods: [3, 5, 2.5] }); assert.match(c.brief.chain, /tanks=1,3 pods=5$/); assert.equal(c.changed.length, 3); assert.match(c.changed.join('\n'), /tanks: 99 is left out, for the segments are counted from 0 to 11\npods: 3 is left out, for a tank stands there already\npods: 2\.5/)
+  const none = of({ ...chain, pod: 'A pod', pods: [1, 3] }); assert.equal(none.brief.sheets.pieces.pod, undefined); assert.match(none.changed.join(), /pod: it has no segment to stand on/); assert.match(of({ ...chain, pods: [2] }).changed.join(), /nothing is said under pod/) })
+test('a crawler without legs hears about legs, not about segments', () => { for (const legs of [0, 2, 9, null]) assert.throws(() => of({ ...crawler, legs }), /4, 6, 8, 10 or 12 legs/) })
+test('what is counted is asked for as a whole number', () => { assert.equal(FORMS.beast.properties.necks.type, 'integer'); assert.equal(FORMS.crawler.properties.legs.type, 'integer'); assert.equal(FORMS.chain.properties.many.type, 'integer') })

@@ -10,6 +10,7 @@ name=${1:?whose arms?}; shift; me=studio/creatures/$name; o=out/figure/$name
   const bad = words.find(w => !/^(on|none|(enamel|trim)=#[0-9a-f]{6})$/i.test(w)); if (bad) stop(`on, none, enamel=#rrggbb or trim=#rrggbb, not ${bad}`)
   if (words.includes("none")) delete b.four_arms; else { if (b.wings) stop("Wings and four arms on one body are not possible yet. Take the wings off first: ./bloodlathe wings NAME none"); b.four_arms = ["on", ...words.filter(w => w.includes("="))].join(" ") }
   fs.writeFileSync(f, JSON.stringify(b, null, 2) + "\n")' "$me/brief.json" "$@"
+node studio/bloodlathe/skill/scripts/steps.mjs at "$name" fourarms || true
 for n in "$name" "$name-full"; do [ ! -f "$o/$n-twoarmed.glb" ] || mv "$o/$n-twoarmed.glb" "$o/$n.glb"; done
 rm -f "$o/fourarms.txt"
 four=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).four_arms ?? ""' "$me/brief.json"); [ -n "$four" ] || exit 0

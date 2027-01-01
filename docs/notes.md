@@ -43,6 +43,7 @@ What was learned while making characters with this, for the agent that has to me
 - **A stare** comes from white above the iris. An opening is about 0.42 of the distance between the pupils wide, and a third of that high.
 - **The socket seen from the side never falls on the one seen from the front.** The straight side that shows the eye widest owns it.
 - **On an animal it depends.** The front of a long body is drawn at another size than its side, so a T. rex and a shark each got four eyes. Heights and widths are compared as shares of each outline now, and whoever shows the eye wider keeps it: the profile of a shark, the front of a wolf.
+- **Two cheeks are two eyes.** Large sockets on a slim head lie so near to each other that they were taken for one seen twice. Which way each looks tells them apart. And a ball that reaches past the middle of such a head comes out through the brow, so the opening is made smaller first.
 - **Ragged lids** have too few triangles. White slivers mean the lid lies too close to the ball.
 
 ## Mouths
@@ -94,6 +95,7 @@ The questions ask whether it is one. Then every plate goes with its strongest bo
 - **Bones fade in and out.** Where a spot can follow four bones and a fifth takes over, the fourth has to have faded to nothing by then, or skin tears into long smears.
 - **Stiff gear passes into soft skin over 10 cm or more.**
 - **Compare before and after the skeleton,** whole figure, front and back. A wrung wrist shows only there. Then a bowed head, a raised arm and a bent knee, on both files: their joints are found separately.
+- A kobold's arms are shorter than its ears, and the point furthest from the crotch is a horn. So everything that stands out to the side is tried, and the one that grows out lowest is the arm. What hangs down there is a sheath or a rag.
 
 ## Movement
 

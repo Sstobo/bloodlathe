@@ -25,7 +25,7 @@ options=$(of spin); options=${options:---straight --unturned --level --beast}
 good=0
 [ "${1:-}" = look ] || rm -f "$o/$name-wingless.glb" "$o/wings.txt"
 side=2048 press= heavy='kilobytes=8000 graphics=75'; ! ls "$me"/close/*.png 2>/dev/null | grep -qv -e '-photo.png$' || { side=4096 press=tight heavy='kilobytes=14000 graphics=170'; }
-for step in ${*:-spin close light stand}; do from=$(date +%s); case $step in
+for step in ${*:-spin close light stand}; do from=$(date +%s); node studio/bloodlathe/skill/scripts/steps.mjs at "$name" "$step" || true; case $step in
 look|spin)
   for n in body head; do rm -f "$o/body/$n.png" "$o/body/$n-paint.png" "$o/body/$n-normal.png"; [ -f "$me/source/$n.png" ] || continue
     cp "$me/source/$n.png" "$o/body/$n.png"; cp "$me/source/$n.png" "$o/body/$n-paint.png"; [ ! -f "$me/source/$n-normal.png" ] || cp "$me/source/$n-normal.png" "$o/body/"; done

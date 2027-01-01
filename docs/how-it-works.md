@@ -55,6 +55,7 @@ flowchart TB
 - **Relief comes from a second drawing.** Each sheet gets a twin, a normal map, that says which way every spot faces. Without it a face comes out smooth. It is used twice: for the body as a whole, and once more on the finished skin, so that the edge of a plate comes out as hard as it was drawn.
 - **Materials are found, not drawn.** Somebody who sees the picture says what is there, which colour it has and where. Colour and place then find it on the finished model, so it needs no further drawing and works on every body.
 - **Checks make remarks.** They say what doesn't fit and go on, for a model with a fault is worth more than none. Only the pieces have to pass: without them the model is still there, but the build says it isn't finished and ends with 3.
+- **The code says whether there is a model, the result says whether it is a good one.** A build with a fault still ends with 0. What its checks found is gathered in `result.json` beside the model, and `./bloodlathe result NAME` ends with 0 only if that is nothing. Every step prints `STEP ...` when it begins, and that is how a fault finds its step.
 - **The pieces are cut, not drawn.** They come from the finished model and its skeleton, so they fit every body and need no list for each kind.
 
 ## Where the code is
@@ -62,7 +63,7 @@ flowchart TB
 | Folder | What it is |
 |---|---|
 | `studio/bloodlathe/figure.sh` | The build, step by step |
-| `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done |
+| `studio/bloodlathe/skill/scripts/` | The brief, the words for the drawings, and `steps.mjs`, which tells each step of a build as it is done, and `result.mjs`, which says what came of it |
 | `studio/bloodlathe/spin/` | Drawings to body, paint and eyes |
 | `studio/bloodlathe/light/`, `loose/` | Thinning, hats, straps and tools, and feet that stand still in a fight |
 | `studio/bloodlathe/weight/`, `arms/`, `perform/` | Skeleton, hands and feet, movement and its checks |

@@ -363,12 +363,13 @@ fn headed(mut m: model.Model, p: Plan, r: Rig, head: model.Model, mouth: Mouth, 
     }
 }
 
-/// The drawing of a fin without its backdrop, and how high it is for its length. The colours run on over the edge, so no blue shows there.
+/// The drawing of a fin without its backdrop, and how high it is for its length. The colours run on over the edge, so no backdrop shows there.
 priv fn cut_out(f: image.Image) -> (image.Image, f32) {
     let w = f.w.to_u64()
     let h = f.h.to_u64()
+    let back = Backdrop.of(f)
     let (x0, x1, y0, y1) = (w, 0u64, h, 0u64)
-    for y in 0..h { for x in 0..w { if !blue(f, y * w + x) { x0 = std.num.min(x0, x); x1 = std.num.max(x1, x); y0 = std.num.min(y0, y); y1 = std.num.max(y1, y) } } }
+    for y in 0..h { for x in 0..w { if !back.at(f, y * w + x) { x0 = std.num.min(x0, x); x1 = std.num.max(x1, x); y0 = std.num.min(y0, y); y1 = std.num.max(y1, y) } } }
     let (wide, high) = (1024u64, 256u64)
     let hue: Vec<math.Vec3> = Vec.filled(wide * high, math.Vec3.ZERO)
     let open: Vec<f32> = Vec.filled(wide * high, 0.0)
@@ -380,10 +381,10 @@ priv fn cut_out(f: image.Image) -> (image.Image, f32) {
             let a = x0 + (((x * n + q % n).to_f32() + 0.5) / (wide * n).to_f32() * (x1 - x0).to_f32()).to_u64()
             let b = y0 + (((y * n + q / n).to_f32() + 0.5) / (high * n).to_f32() * (y1 - y0).to_f32()).to_u64()
             let k = b * w + a
-            if blue(f, k) { continue }
+            if back.at(f, k) { continue }
             let c = math.Vec3.new(f.pixels[k * 4].to_f32(), f.pixels[k * 4 + 1].to_f32(), f.pixels[k * 4 + 2].to_f32()).scale(1.0 / 255.0)
             // the rim dots are half backdrop
-            if c.z > c.x { continue }
+            if back.rim(f, k) { continue }
             hue[y * wide + x] = hue[y * wide + x].add(c)
             many += 1.0
         }
