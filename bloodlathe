@@ -83,8 +83,17 @@ $came${bones:+
 $bones}${unfinished:+
 $unfinished}" || true; exit $end
 }
+# A sign of life, every 5 seconds as long as this command runs, for whoever watches from where its process can't be seen. Once a minute also a line here: some steps say nothing for minutes.
+# A command that goes on as another one (make as build) keeps the one it has
+beats() {
+  [ -z "${BEAT:-}" ] || return 0
+  mkdir -p out/steps; : > "out/steps/$who.alive"
+  ( trap - EXIT; n=0; while sleep 5 2>/dev/null; kill -0 $$ 2>/dev/null; do : > "out/steps/$who.alive"; n=$((n + 1))
+      [ $((n % 12)) -ne 0 ] || echo "  still at work after $((n / 12)) min: $(grep '^[a-z]* \.\.\. ' "out/steps/$who.log" 2>/dev/null | tail -1)" >&2; done ) </dev/null >/dev/null &
+  BEAT=$!; export BEAT
+}
 # from here on every step is told to whoever runs ./bloodlathe watch NAME, and so is the end, however it comes
-told() { who=$1; node $scripts/steps.mjs begin "$who" $$; trap 'c=$?; node $scripts/steps.mjs end "$who" $c || true' EXIT
+told() { who=$1; beats; node $scripts/steps.mjs begin "$who" $$; trap 'c=$?; node $scripts/steps.mjs end "$who" $c || true; kill "$BEAT" 2>/dev/null || true; rm -f "out/steps/$who.alive"' EXIT
   echo "To see each step as it comes, and show it to the user, run beside this: ./bloodlathe watch $who"; }
 # an earlier build stays, to compare with and to go back to
 keep() {

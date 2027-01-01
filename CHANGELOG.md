@@ -6,6 +6,7 @@ Newest first.
 
 - **Setup says all that is missing at once,** with how to get it, before it installs anything. Without `sudo` it now works too on Ubuntu and Debian: `sh tools/blood/clang-here.sh` puts Clang into your home folder. [How](README.md#linux)
 - **No answer is changed in silence.** 7.4 necks became 7, and a second thing on the same segment was dropped or stacked on the first. Now whatever can't be made as you answered it is listed under `CHANGED`, before anything is drawn
+- **Long steps show that they are alive.** A build says which step it is at, and once a minute that it still is. `watch` says so too, and no longer takes a build for dead that runs where it can't see it, as in some agents' sandboxes
 - **A build says whether its model is a good one.** It still ends with 0 as soon as there is a model, also one with faults. Now its last lines begin with `RESULT:` and say `good`, or which faults there are and what to do. `./bloodlathe result NAME` says it again and ends with 0 only if it is good, and `--json` is for programs. [More](AGENTS.md#4-build)
 - **`next` knows what went wrong.** After a build that stopped it gives the reason and a way out, in place of only telling you to build again
 - **When something stops, it says why.** Some steps ended with only `blood failure: model.Bad`. Now every one names the reason, and the file or picture it is about

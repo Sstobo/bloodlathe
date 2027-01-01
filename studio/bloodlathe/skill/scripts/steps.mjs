@@ -18,6 +18,9 @@ export function steps(name, root = ROOT) {
   const file = join(root, 'out/steps', name + '.jsonl'), told = join(root, 'out/steps', name + '.told')
   const read = () => existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
   const put = o => appendFileSync(file, JSON.stringify(o) + '\n')
+  // whoever watches may not see the processes of the command, in a sandbox or a container, or see another one under its number. So its sign of life counts, if it gives one
+  const beat = join(root, 'out/steps', name + '.alive'), lives = all => all.length > 0 && !ended(all) && (existsSync(beat) ? Date.now() - statSync(beat).mtimeMs < 20000 : alive(all[0].pid))
+  const at_work = all => { const now = all.findLast(o => o.at || o.built); if (!now?.at) return ''; const s = Math.round((Date.now() - now.when) / 1000); return ` at ${now.at}${DONE[now.at] ? ` (${DONE[now.at][0].toLowerCase() + DONE[now.at].slice(1)})` : ''}, for ${s < 90 ? s + ' s' : Math.floor(s / 60) + ' min ' + s % 60 + ' s'}` }
   const ended = all => all.some(o => 'end' in o), going = all => all.length > 0 && !ended(all) && alive(all[0].pid)
   const me = {
     begin(pid) { const all = read(); if (going(all) && all[0].pid == pid) return; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify({ pid }) + '\n'); writeFileSync(told, '1') },
@@ -39,14 +42,16 @@ export function steps(name, root = ROOT) {
     },
     async watch(seconds = 100, grace = 10) {
       // begun in the same breath as the command itself? Then that one's list may still be the old one
-      if (!going(read())) await rest(Math.min(1500, grace * 150))
-      const from = Date.now()
+      if (!lives(read())) await rest(Math.min(1500, grace * 150))
+      const from = Date.now(); let quiet = 0
       for (;;) {
-        const busy = going(read()), news = me.news(); if (news) return news
+        const busy = lives(read()), news = me.news(); if (news) return news
         const waited = (Date.now() - from) / 1000, all = read()
+        // a computer that just woke up needs a moment for its next sign of life
+        if (!busy && all.length && !ended(all) && existsSync(beat) && quiet++ < 14) { await rest(500); continue }
         if (!busy && all.length && !ended(all)) return `It stopped without a word: the command is no longer running. See its output, tell the user, and run it again: it goes on where it stopped.`
         if (!busy && waited >= grace) return `Nothing is being made for ${name} just now, and you have seen every step. What it needs: ./bloodlathe next ${name}`
-        if (waited >= seconds) return `Still at work, nothing new in ${Math.round(waited)} s. Wait on: ./bloodlathe watch ${name}`
+        if (waited >= seconds) return `Still at work${at_work(all)}. Nothing new in ${Math.round(waited)} s, and that is usual. Wait on: ./bloodlathe watch ${name}`
         await rest(500)
       }
     } }
