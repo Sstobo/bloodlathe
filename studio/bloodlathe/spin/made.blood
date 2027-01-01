@@ -46,8 +46,8 @@ pub fn Sided.odd_one(g: Sided) -> (u64, f32) needs { std.tasks.Tasks } {
     (which, least)
 }
 
-/// sheet: as drawn, magenta sockets and all. second: the same sheet with each dot coloured by the way the skin looks. hold: a side that takes no part. trust: take the ordered angles as they are. straight: of eight sides only the four straight ones shape the body. turns: may a drawing be turned from its ordered angle, or only shifted? square: may only the slanted ones be turned? level: painters draw the front of a long body larger than its side; seen from far away every side is equally high, so each is brought to the height of the highest.
-pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: bool, straight: bool, turns: bool, square: bool = false, level: bool = false, plain: bool = false, coarse: bool = false, beast: bool = false, arms: bool = false) -> Made needs { std.tasks.Tasks } fails { Unreadable } {
+/// sheet: as drawn, magenta sockets and all. second: the same sheet with each dot coloured by the way the skin looks. hold: a side that takes no part. trust: take the ordered angles as they are. straight: of eight sides only the four straight ones shape the body. turns: may a drawing be turned from its ordered angle, or only shifted? square: may only the slanted ones be turned? level: painters draw the front of a long body larger than its side; seen from far away every side is equally high, so each is brought to the height of the highest. tips: a head, whose horns, antlers and ears come out whole even where the sides miss each other.
+pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: bool, straight: bool, turns: bool, square: bool = false, level: bool = false, plain: bool = false, coarse: bool = false, beast: bool = false, arms: bool = false, tips: bool = false) -> Made needs { std.tasks.Tasks } fails { Unreadable } {
     let g = laid(sheet, hold, trust, straight, turns, square, level, plain)?
     let (views, cams, use, half, high, before, after) = (g.views, g.cams, g.use, g.half, g.high, g.before, g.after)
     let text = "The drawings leave ${share(before)} that no common body can fill at the ordered angles, ${share(after)} at the angles used.\n"
@@ -66,7 +66,7 @@ pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: b
     let wide = extent(mine, from)
     let lo = math.Vec3.new(-wide.x - 10.0, -8.0, -wide.z - 10.0)
     let hi = math.Vec3.new(wide.x + 10.0, high + 8.0, wide.z + 10.0)
-    let (solid, alike) = body_of(mine, from, lo, hi, half, std.f32.max(if coarse { std.f32.max(high, std.f32.max(wide.x, wide.z) * 2.0) / 190.0 } else { high / 270.0 }, 1.0))
+    let (solid, alike) = body_of(mine, from, lo, hi, half, std.f32.max(if coarse { std.f32.max(high, std.f32.max(wide.x, wide.z) * 2.0) / 190.0 } else { high / 270.0 }, 1.0), tips)
     if beast { solid.on_fours(views, cams, high) }
     // the better the drawings agree, the closer the slanted ones may cut
     let spare = high * std.f32.min(std.f32.max((after - 0.004) * 1.4, 0.004), 0.04)
@@ -100,11 +100,12 @@ pub fn made(sheet: image.Image, second: Option<image.Image>, hold: u64, trust: b
                 aside.push(cams[k])
             }
             if loose.len() > 0 {
-                let room = room_of(loose, aside, lo, hi, solid.step)
+                let room = room_of(loose, aside, lo, hi, solid.step, if tips { 100.0f32 } else { 20.0 })
                 room.spared(views, cams, high * 0.04)
+                if tips { room.yielding(solid, slim(mine, high / 60.0), from, half, high * 0.2) }
                 solid.within(room)
             }
-            let (deeper, how, ways) = shaped(solid, twin.clone(), views, alike, held, use, loose, aside, cams, half, high / 400.0, coarse)
+            let (deeper, how, ways) = shaped(solid, twin.clone(), views, alike, held, use, loose, aside, cams, half, high / 400.0, coarse, tips)
             solid = deeper
             looks = [[] for _v in views]
             for e in 0..use.len() { looks[use[e]] = ways[e].clone() }
