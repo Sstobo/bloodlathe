@@ -4,6 +4,8 @@ Newest first.
 
 **1 January 2027**
 
+- **Small bodies with large heads get their arms.** A kobold or a goblin with short arms stopped with `couldn't find a whole arm`, and one with long ears could get its arm bones in the ears. Now the real arms are found. If they are too short for the ready-made hands it keeps the ones you drew, with stiff fingers, and says so. Your drawings are fine: build again
+- **A first model is there even if no arm is found.** That stopped the build before anything was written. Now the painted figure is left, as for every other fault in the bones
 - **Setup says all that is missing at once,** with how to get it, before it installs anything. Without `sudo` it now works too on Ubuntu and Debian: `sh tools/blood/clang-here.sh` puts Clang into your home folder. [How](README.md#linux)
 - **No answer is changed in silence.** 7.4 necks became 7, and a second thing on the same segment was dropped or stacked on the first. Now whatever can't be made as you answered it is listed under `CHANGED`, before anything is drawn
 - **Long steps show that they are alive.** A build says which step it is at, and once a minute that it still is. `watch` says so too, and no longer takes a build for dead that runs where it can't see it, as in some agents' sandboxes

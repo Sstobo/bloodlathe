@@ -85,6 +85,7 @@ The questions ask whether it is one. Then every plate goes with its strongest bo
 - **Bones fade in and out.** Where a spot can follow four bones and a fifth takes over, the fourth has to have faded to nothing by then, or skin tears into long smears.
 - **Stiff gear passes into soft skin over 10 cm or more.**
 - **Compare before and after the skeleton,** whole figure, front and back. A wrung wrist shows only there. Then a bowed head, a raised arm and a bent knee, on both files: their joints are found separately.
+- A kobold's arms are shorter than its ears, and the point furthest from the crotch is a horn. So everything that stands out to the side is tried, and the one that grows out lowest is the arm. What hangs down there is a sheath or a rag.
 
 ## Movement
 

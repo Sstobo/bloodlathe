@@ -92,8 +92,9 @@ light)
     rm -f "$o/heavy.glb"; cp -c "$o/body.glb" "$o/heavy.glb" 2>/dev/null || cp "$o/body.glb" "$o/heavy.glb"; fi
   # the joints and the proportions are read from the body as it was before it got finer: the same shape, and minutes faster
   shape=$o/body.glb; [ ! -f "$o/body-drawn.glb" ] || shape=$o/body-drawn.glb
-  out/weigh find "$shape" > "$o/joints.txt"
-  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json
+  # a first model is slimmed all the same: `stand` says again what it couldn't find, and the painted figure is left
+  found=1; out/weigh find "$shape" > "$o/joints.txt" || { [ -n "$quick" ] || exit 1; found=; }
+  kind=$(sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p' "$me/brief.json" | head -1); [ -z "$kind" ] || [ -z "$found" ] || out/weigh shares "$shape" "$kind" studio/bloodlathe/parts/shares.json
   # a ball round the head, one round each hand as big as it is tall, and a small one on each eye, a little wider than the eye
   care=$(awk -v hand="$(awk -v t="$tall" 'BEGIN{print 0.08*t}')" '$1=="Head"{hx=$2;hy=$3;hz=$4} $1=="crown"{cy=$3} $1=="hand_l"||$1=="middle_02_l"{lx+=$2/2;ly+=$3/2;lz+=$4/2} $1=="hand_r"||$1=="middle_02_r"{rx+=$2/2;ry+=$3/2;rz+=$4/2}
     END{printf "care=%.3f,%.3f,%.3f,%.3f,8 care=%.3f,%.3f,%.3f,%.3f,4 care=%.3f,%.3f,%.3f,%.3f,4", hx,(hy+cy)/2,hz+0.03,(cy-hy)*0.7, lx,ly,lz,hand, rx,ry,rz,hand}' "$o/joints.txt")
@@ -139,7 +140,10 @@ arms)
     to=$o/$name-full.glb; [ $n = full ] || to=$o/$name.glb
     if [ "$arms" = own ]; then cp "$o/$n-strung.glb" "$o/$n-armed.glb"
     # shellcheck disable=SC2086
-    else set -- $arms; whose=$1; shift; out/arms give "$o/$n-strung.glb" studio/bloodlathe/parts/arms/$whose.glb "$o/$n-armed.glb" ${hand:+hand=$hand} "$@"; fi
+    else set -- $arms; whose=$1; shift; out/arms give "$o/$n-strung.glb" studio/bloodlathe/parts/arms/$whose.glb "$o/$n-armed.glb" ${hand:+hand=$hand} "$@" 2> "$o/arms.txt" || {
+      # arms too short for a hand of that length keep the hands that were drawn: better than no bones
+      cat "$o/arms.txt" >&2; grep -q "no room for a forearm" "$o/arms.txt" || exit 1
+      echo "its arms are too short for ready-made hands, so it keeps the drawn ones, and their fingers stay stiff   NOT GOOD"; cp "$o/$n-strung.glb" "$o/$n-armed.glb"; }; fi
     # shellcheck disable=SC2086
     if [ "$feet" != own ]; then set -- $feet; whose=$1; shift; out/arms feet "$o/$n-armed.glb" studio/bloodlathe/parts/feet/$whose.glb "$o/$n-footed.glb" "$@"; mv "$o/$n-footed.glb" "$o/$n-armed.glb"; fi
     out/weigh act "$o/$n-armed.glb" "$o/$n-acted.glb"
