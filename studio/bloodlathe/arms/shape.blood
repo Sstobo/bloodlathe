@@ -1,0 +1,78 @@
+/// Other hands than a person's out of the same ready-made one: a giant's with a slab of a palm and thick blunt fingers, a small creature's with a wide palm and short stubby ones.
+/// The skin, its sheet, its bones and how it bends stay. What changes is how long and how thick each piece of it is.
+namespace arms
+
+/// Each beside a person's hand of the same length from wrist to fingertip. wide and deep: the palm. long and fat: the fingers, and short ones leave more of the hand to the palm. thumb: how thick that one is.
+@derive(Eq, Copy)
+pub struct Shape { pub wide: f32 = 1.0, pub deep: f32 = 1.0, pub long: f32 = 1.0, pub fat: f32 = 1.0, pub thumb: f32 = 1.0 }
+
+/// The ready-made ones by name.
+pub fn Shape.named(name: str) -> Option<Shape> {
+    match name {
+        "person" => .Some(Shape {}),
+        "brute" => .Some(Shape { wide: 1.28, deep: 1.45, long: 0.80, fat: 1.45, thumb: 1.45 }),
+        "stout" => .Some(Shape { wide: 1.22, deep: 1.25, long: 0.66, fat: 1.35, thumb: 1.30 }),
+        _ => .None,
+    }
+}
+
+priv fn eased(t: f32) -> f32 { let u = t.max(0.0).min(1.0); u * u * (3.0 - 2.0 * u) }
+
+/// The palm grows wider and deeper from the wrist on, so that the wrist itself goes on into the forearm as it did.
+priv fn Shape.palm(h: Shape, d: math.Vec3, whole: f32) -> math.Vec3 {
+    let t = eased(d.x / (whole * 0.24))
+    math.Vec3.new(d.x, d.y * (1.0 + (h.deep - 1.0) * t), d.z * (1.0 + (h.wide - 1.0) * t))
+}
+
+/// The ready-made arm with such a hand. Everything up to the wrist stays where it was.
+pub fn shaped(arm: model.Model, h: Shape) -> model.Model fails { Wrong } {
+    let m = arm.clone()
+    let was = Stood.of(arm)
+    let hand = there(arm, "hand_l")?
+    let root = was.at[hand]
+    let whole = arm.parts[0].high.x - root.x
+    let now = was.at.clone()
+    // where each bone of a finger points, and how thick what hangs on it gets; none: it isn't a finger's
+    let way: Vec<math.Vec3> = Vec.filled(arm.bones.len(), math.Vec3.ZERO)
+    let fat: Vec<f32> = Vec.filled(arm.bones.len(), 1.0f32)
+    for finger in ["thumb", "index", "middle", "ring", "pinky"] {
+        let last = there(arm, "${finger}_01_l")?
+        now[last] = root.add(h.palm(was.at[last].sub(root), whole))
+        for joint in ["02", "03", "04_leaf"] {
+            let next = there(arm, "${finger}_${joint}_l")?
+            let step = was.at[next].sub(was.at[last])
+            way[last] = step.normalize_or_zero()
+            way[next] = way[last]
+            now[next] = now[last].add(step.scale(h.long))
+            fat[last] = if finger == "thumb" { h.thumb } else { h.fat }
+            fat[next] = fat[last]
+            last = next
+        }
+    }
+    for i in 0..m.parts[0].points.len() / model.POINT {
+        let (p, o) = (spot(arm.parts[0], i), Owner.of(arm.parts[0], i))
+        let (to, all) = (math.Vec3.ZERO, 0.0f32)
+        for k in 0u64..4 {
+            if o.much[k] <= 0.0 { continue }
+            let b = o.bones[k]
+            let q = if way[b] != math.Vec3.ZERO {
+                let d = p.sub(was.at[b])
+                let along = way[b].scale(d.dot(way[b]))
+                now[b].add(along.scale(h.long)).add(d.sub(along).scale(fat[b]))
+            } else if b == hand || p.x > root.x { root.add(h.palm(p.sub(root), whole)) } else { p }
+            to = to.add(q.scale(o.much[k]))
+            all += o.much[k]
+        }
+        to = to.scale(1.0 / all)
+        for (k, v) in [(0u64, to.x), (4, to.y), (8, to.z)] { put(mut m.parts[0].points, i * model.POINT + k, v) }
+    }
+    for i in 0..m.bones.len() {
+        let .Some(up) = m.bones[i].up else { continue }
+        if now[i] == was.at[i] && now[up] == was.at[up] { continue }
+        m.bones[i].rest.at = was.turn[up].conjugate().mul_vec3(now[i].sub(now[up]))
+        m.bones[i].undo = math.Mat4.from_rotation_translation(was.turn[i], now[i]).try_inverse() ?? math.Mat4.IDENTITY
+    }
+    faced(mut m.parts[0])
+    measured(mut m.parts[0])
+    m
+}

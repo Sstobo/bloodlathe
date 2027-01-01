@@ -77,6 +77,29 @@ priv fn Skin.arm(s: Skin, tip: u64, step: f64, tall: f64) -> Reach fails { Unkno
     Reach { tip, line: move line, pit, hand: 11 }
 }
 
+/// Does anything within `near` of this point, along the skin, lie further out than it does? It looks no further than it must: a hide full of scales or warts has hundreds of small tips, and a walk over the whole body from each took minutes.
+fn Skin.further_near(s: Skin, far: Vec<f64>, t: u64, near: f64) -> bool {
+    let off: Map<u64, f64> = Map.new()
+    off.insert(t, 0.0)
+    let edge: Vec<u64> = [t]
+    while edge.len() > 0 {
+        let next: Vec<u64> = []
+        for i in edge {
+            let here = off.lookup(i) ?? FAR
+            for e in s.first[i]..s.first[i + 1] {
+                let j = s.next[e].to_u64()
+                let d = here + s.at[i].sub(s.at[j]).long()
+                if d >= near || d + 0.0000000001 >= (off.lookup(j) ?? FAR) { continue }
+                if far[j] > far[t] { return true }
+                off.insert(j, d)
+                next.push(j)
+            }
+        }
+        edge = move next
+    }
+    false
+}
+
 /// The arm of a small body with a large head: hardly longer than its ears, and it ends in a belly as thick as it is high. Whatever stands out on this side is tried,
 /// and the one that grows out lowest is the arm: ears and horns sit above it. If they are all there is, no arm was found. far: how far each point lies from the crotch over the skin.
 priv fn Skin.short_arm(s: Skin, far: Vec<f64>, leg: Vec<bool>, middle: f64, side: f64, step: f64, tall: f64) -> Option<Reach> {
@@ -87,9 +110,7 @@ priv fn Skin.short_arm(s: Skin, far: Vec<f64>, leg: Vec<bool>, middle: f64, side
         let out = true
         for e in s.first[t]..s.first[t + 1] { if far[s.next[e].to_u64()] > far[t] { out = false; break } }
         if !out { continue }
-        let off = s.walk([t.to_u32()])
-        for i in 0..far.len() { if off[i] < 16.0 * step && far[i] > far[t] { out = false; break } }
-        if !out { continue }
+        if s.further_near(far, t, 16.0 * step) { continue }
         let line = s.line(t, step, 1.6 * tall)
         let r: view Vec<Ring> = line.rings
         let last = r.len().saturating_sub(1)

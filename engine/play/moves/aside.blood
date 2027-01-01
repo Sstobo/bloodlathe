@@ -1,5 +1,6 @@
 /// Recorded moves that keep their hands out of the body: a drawn move doesn't know how fat the body is that wears it.
 /// Each arm is turned at the shoulder, just far enough and gently over time. Elbow, wrist and fingers stay as they were drawn.
+/// Only an arm that would have to be thrown right round, a short one with a huge fist before a huge chest, opens its elbows as well.
 namespace moves
 
 /// Pictures a second that are looked at and written.
@@ -48,8 +49,32 @@ pub fn Bulk.deep(mut k: Bulk, m: model.Model, v: model.Move) -> (f32, f32, f32) 
     worst
 }
 
+/// Turned further than this, in radians, an arm no longer does what was recorded: then its elbows open instead.
+const THROWN: f32 = 1.31
+
 /// The same move with both arms kept out of trunk, head and thighs. A move that is clear already comes back as it was.
 pub fn Bulk.keep_out(mut k: Bulk, m: model.Model, v: model.Move) -> (model.Move, Aside) {
+    let (best, did) = k.cleared(m, v)
+    for open in [0.2f32, 0.4, 0.6, 0.8] {
+        if did.turned <= THROWN { break }
+        let (next, now) = k.cleared(m, k.opened(m, v, open))
+        if now.turned < did.turned { best = move next; did = Aside { was: did.was, deep: now.deep, turned: now.turned } }
+    }
+    (move best, did)
+}
+
+/// The move with both elbows bent less, by this share of the way to where the forearm lies at rest, which is nearly straight.
+priv fn Bulk.opened(k: Bulk, m: model.Model, v: model.Move, share: f32) -> model.Move {
+    let out = v.clone()
+    for i in 0..out.tracks.len() {
+        let b = out.tracks[i].bone
+        if b != k.f.fore[0] && b != k.f.fore[1] { continue }
+        for q in 0..out.tracks[i].turns.len() { out.tracks[i].turns[q] = out.tracks[i].turns[q].slerp(m.bones[b].rest.turn, share) }
+    }
+    out
+}
+
+fn Bulk.cleared(mut k: Bulk, m: model.Model, v: model.Move) -> (model.Move, Aside) {
     let (was, _, _) = k.deep(m, v)
     let most = 0.0f32
     let n = looks(v)

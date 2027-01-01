@@ -2,7 +2,8 @@
 namespace arms
 
 /// A piece of hide out of the drawing, evenly lit. dots: how many of its dots a metre has.
-struct Hide { w: u64, h: u64, dots: f32, c: Vec<math.Vec3> }
+/// soft: from a coarse picture, so its dots run into each other.
+struct Hide { w: u64, h: u64, dots: f32, soft: bool = false, c: Vec<math.Vec3> }
 
 /// Is there something on this dot, or only the plain ground?
 priv fn drawn(pic: image.Image, x: u64, y: u64) -> bool {
@@ -42,7 +43,11 @@ fn Hide.of(pic: image.Image, low: bool, long: f32, metal: bool = false) -> Hide 
     right -= edge
     let h = Hide { w: right - left, h: to - from, dots: high.to_f32() / 1.5 / long, c: [] }
     for y in from..to { for x in left..right { let o = (y * w + x) * 4; h.c.push(math.Vec3.new(light_of(pic.pixels[o]), light_of(pic.pixels[o + 1]), light_of(pic.pixels[o + 2]))) } }
-    // the drawing is lighter in the middle of the arm and darker at its edges: that goes
+    h.evened()
+    h
+}
+/// The drawing is lighter in the middle of the arm and darker at its edges: that goes.
+priv fn Hide.evened(mut h: Hide) {
     let all = 0.0f32
     let column = Vec.filled(h.w, 0.0f32)
     for i in 0..h.c.len() { let l = h.c[i].dot(math.Vec3.new(0.3, 0.6, 0.1)); column[i % h.w] += l / h.h.to_f32(); all += l / h.c.len().to_f32() }
@@ -53,11 +58,56 @@ fn Hide.of(pic: image.Image, low: bool, long: f32, metal: bool = false) -> Hide 
         let by = (all / (sum / n).max(0.001)).max(0.6).min(1.8)
         for y in 0..h.h { h.c[y * h.w + x] = h.c[y * h.w + x].scale(by) }
     }
-    h
+}
+/// A piece of hide off the figure's own left arm, seen from in front or behind, where the drawings show it best, for a creature whose hand has no sheet of its own. from and to: between where along the arm. none: too little of it to be seen.
+fn Hide.worn(body: model.Part, paint: image.Image, is_arm: Vec<bool>, behind: bool, from: f32, to: f32) -> Option<Hide> {
+    let (near, far) = (1.0e9f32, -1.0e9f32)
+    for i in 0..is_arm.len() { let p = spot(body, i); if is_arm[i] && p.x > from && p.x < to { near = near.min(p.y); far = far.max(p.y) } }
+    if far <= near || to <= from { return .None }
+    // not its edges: there the paint is stretched
+    let (y0, wide) = (near + (far - near) * 0.22, (far - near) * 0.56)
+    let dots = 256.0 / wide.max(to - from)
+    let (w, n) = ((wide * dots).to_u64() + 1, ((to - from) * dots).to_u64() + 1)
+    if w < 24 || n < 24 { return .None }
+    let h = Hide { w, h: n, dots, soft: true, c: Vec.filled(w * n, math.Vec3.ZERO) }
+    let high: Vec<f32> = Vec.filled(w * n, -1.0e9f32)
+    for t in 0..body.count / 3 {
+        let q = [corner(body, t * 3 + k) for k in 0u64..3]
+        if !(is_arm[q[0]] && is_arm[q[1]] && is_arm[q[2]]) { continue }
+        let at = [spot(body, i) for i in q]
+        let (ax, ay) = ([(p.y - y0) * dots for p in at], [(p.x - from) * dots for p in at])
+        let turn = (ax[1] - ax[0]) * (ay[2] - ay[0]) - (ax[2] - ax[0]) * (ay[1] - ay[0])
+        if turn.abs() < 1.0e-6 { continue }
+        let (x1, y1) = (ax[0].max(ax[1]).max(ax[2]), ay[0].max(ay[1]).max(ay[2]))
+        if x1 < 0.0 || y1 < 0.0 { continue }
+        for y in ay[0].min(ay[1]).min(ay[2]).max(0.0).to_u64()..std.num.min(y1.to_u64() + 1, n) { for x in ax[0].min(ax[1]).min(ax[2]).max(0.0).to_u64()..std.num.min(x1.to_u64() + 1, w) {
+            let (px, py) = (x.to_f32(), y.to_f32())
+            let b = ((px - ax[0]) * (ay[2] - ay[0]) - (ax[2] - ax[0]) * (py - ay[0])) / turn
+            let c = ((ax[1] - ax[0]) * (py - ay[0]) - (px - ax[0]) * (ay[1] - ay[0])) / turn
+            if b < -0.001 || c < -0.001 || b + c > 1.001 { continue }
+            let up = (at[0].z * (1.0 - b - c) + at[1].z * b + at[2].z * c) * (if behind { -1.0f32 } else { 1.0 })
+            if up <= high[y * w + x] { continue }
+            high[y * w + x] = up
+            let u = number(body.points, q[0] * model.POINT + 24) * (1.0 - b - c) + number(body.points, q[1] * model.POINT + 24) * b + number(body.points, q[2] * model.POINT + 24) * c
+            let v = number(body.points, q[0] * model.POINT + 28) * (1.0 - b - c) + number(body.points, q[1] * model.POINT + 28) * b + number(body.points, q[2] * model.POINT + 28) * c
+            h.c[y * w + x] = smooth_at(paint, u, v)
+        } }
+    }
+    // a hole takes what lies beside it
+    let empty = 0u64
+    for i in 0..high.len() { if high[i] < -1.0e8 { empty += 1; if i > 0 { h.c[i] = h.c[i - 1] } } }
+    if empty * 10 > high.len() { return .None }
+    h.evened()
+    .Some(move h)
 }
 /// Laid out without end: every other piece is turned over, so that no seam shows.
 priv fn Hide.at(h: Hide, across: f32, along: f32) -> math.Vec3 {
-    h.c[folded(along * h.dots, h.h) * h.w + folded(across * h.dots, h.w)]
+    let (x, y) = (across * h.dots, along * h.dots)
+    if !h.soft { return h.c[folded(y, h.h) * h.w + folded(x, h.w)] }
+    let (x0, y0) = (x.floor(), y.floor())
+    let (a, b) = (folded(x0, h.w), folded(x0 + 1.0, h.w))
+    let (c, d) = (folded(y0, h.h) * h.w, folded(y0 + 1.0, h.h) * h.w)
+    h.c[c + a].lerp(h.c[c + b], x - x0).lerp(h.c[d + a].lerp(h.c[d + b], x - x0), y - y0)
 }
 priv fn folded(v: f32, n: u64) -> u64 {
     let m = n.to_f32()
@@ -78,6 +128,29 @@ fn claw_colour(pic: image.Image) -> math.Vec3 {
     middle_colour(c)
 }
 
+/// Every dot of the sheet that this triangle covers, with its share of each corner. uv: its corners, in dots. done: what a triangle covers fully, no other one's edge paints over.
+fn dots_of(uv: Vec<math.Vec2>, w: u64, h: u64, mut done: Vec<bool>) -> Vec<(u64, f32, f32, f32)> {
+    let out: Vec<(u64, f32, f32, f32)> = []
+    let turn = (uv[1].x - uv[0].x) * (uv[2].y - uv[0].y) - (uv[2].x - uv[0].x) * (uv[1].y - uv[0].y)
+    if turn.abs() < 1.0e-6 { return out }
+    let (x0, x1) = (uv[0].x.min(uv[1].x).min(uv[2].x).max(0.0).to_u64(), std.num.min((uv[0].x.max(uv[1].x).max(uv[2].x) + 1.0).max(0.0).to_u64(), w - 1))
+    let (y0, y1) = (uv[0].y.min(uv[1].y).min(uv[2].y).max(0.0).to_u64(), std.num.min((uv[0].y.max(uv[1].y).max(uv[2].y) + 1.0).max(0.0).to_u64(), h - 1))
+    // a little over the edge, so that no old skin shines through at the seams
+    let over = 2.5 * (x1 - x0 + y1 - y0).to_f32().max(1.0) / turn.abs()
+    for y in y0..y1 + 1 { for x in x0..x1 + 1 {
+        let (px, py) = (x.to_f32(), y.to_f32())
+        let b = ((px - uv[0].x) * (uv[2].y - uv[0].y) - (uv[2].x - uv[0].x) * (py - uv[0].y)) / turn
+        let c = ((uv[1].x - uv[0].x) * (py - uv[0].y) - (px - uv[0].x) * (uv[1].y - uv[0].y)) / turn
+        let a = 1.0 - b - c
+        let low = a.min(b).min(c)
+        let i = y * w + x
+        if low < -over.min(1.0) || low < 0.0 && done[i] { continue }
+        if low >= 0.0 { done[i] = true }
+        out.push((i, a, b, c))
+    } }
+    out
+}
+
 /// Lays the hide over the ready-made arm's sheet. Its creases and knuckles stay: they darken the hide as they darkened the skin.
 fn hidden_under(mut look: image.Image, arm: model.Part, top: Hide, palm: Hide) {
     let (w, h) = (look.w.to_u64(), look.h.to_u64())
@@ -93,21 +166,7 @@ fn hidden_under(mut look: image.Image, arm: model.Part, top: Hide, palm: Hide) {
             face.push(math.Vec3.new(number(arm.points, o + 12), number(arm.points, o + 16), number(arm.points, o + 20)))
             uv.push(math.Vec2.new(number(arm.points, o + 24) * w.to_f32() - 0.5, number(arm.points, o + 28) * h.to_f32() - 0.5))
         }
-        let turn = (uv[1].x - uv[0].x) * (uv[2].y - uv[0].y) - (uv[2].x - uv[0].x) * (uv[1].y - uv[0].y)
-        if turn.abs() < 1.0e-6 { continue }
-        let (x0, x1) = (uv[0].x.min(uv[1].x).min(uv[2].x).max(0.0).to_u64(), std.num.min((uv[0].x.max(uv[1].x).max(uv[2].x) + 1.0).max(0.0).to_u64(), w - 1))
-        let (y0, y1) = (uv[0].y.min(uv[1].y).min(uv[2].y).max(0.0).to_u64(), std.num.min((uv[0].y.max(uv[1].y).max(uv[2].y) + 1.0).max(0.0).to_u64(), h - 1))
-        // a little over the edge, so that no old skin shines through at the seams
-        let over = 2.5 * (x1 - x0 + y1 - y0).to_f32().max(1.0) / turn.abs()
-        for y in y0..y1 + 1 { for x in x0..x1 + 1 {
-            let (px, py) = (x.to_f32(), y.to_f32())
-            let b = ((px - uv[0].x) * (uv[2].y - uv[0].y) - (uv[2].x - uv[0].x) * (py - uv[0].y)) / turn
-            let c = ((uv[1].x - uv[0].x) * (py - uv[0].y) - (px - uv[0].x) * (uv[1].y - uv[0].y)) / turn
-            let a = 1.0 - b - c
-            let low = a.min(b).min(c)
-            let i = y * w + x
-            if low < -over.min(1.0) || low < 0.0 && done[i] { continue }
-            if low >= 0.0 { done[i] = true }
+        for (i, a, b, c) in dots_of(uv, w, h, mut done) {
             let p = at[0].scale(a).add(at[1].scale(b)).add(at[2].scale(c))
             let n = face[0].scale(a).add(face[1].scale(b)).add(face[2].scale(c)).normalize_or_zero()
             // from above and below, and from the sides
@@ -117,7 +176,7 @@ fn hidden_under(mut look: image.Image, arm: model.Part, top: Hide, palm: Hide) {
             look.pixels[i * 4] = byte_of(colour.x)
             look.pixels[i * 4 + 1] = byte_of(colour.y)
             look.pixels[i * 4 + 2] = byte_of(colour.z)
-        } }
+        }
     }
 }
 

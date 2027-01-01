@@ -56,3 +56,25 @@ test "ears alone are no arms" {
     let said = try { squat(armless(0.34)).stands()?; "" } catch { Unknown { name } => name }
     assert said == "a whole arm"
 }
+
+test "a tip is looked at no further round than it must, and the answer is that of a walk over the whole skin" {
+    let s = squat(armless(0.34))
+    let foot = 0u64
+    while s.first[foot] == s.first[foot + 1] { foot += 1 }
+    let far = s.walk([foot.to_u32()])
+    let both = [0u64, 0]
+    for t in 0..far.len() {
+        if s.first[t] == s.first[t + 1] { continue }
+        let tip = true
+        for e in s.first[t]..s.first[t + 1] { if far[s.next[e].to_u64()] > far[t] { tip = false; break } }
+        if !tip && t % 97 != 0 { continue }
+        let off = s.walk([t.to_u32()])
+        for near in [0.05f64, 0.3] {
+            let whole = false
+            for i in 0..far.len() { if off[i] < near && far[i] > far[t] { whole = true; break } }
+            assert s.further_near(far, t, near) == whole
+            both[if whole { 1 } else { 0 }] += 1
+        }
+    }
+    assert both[0] > 0 && both[1] > 0
+}

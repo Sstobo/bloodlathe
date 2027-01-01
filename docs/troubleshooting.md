@@ -36,8 +36,8 @@
 | Everything shines alike, metal looks like plastic | Nobody said what it is made of. `./bloodlathe materials NAME` |
 | Cloth shines, or skin looks like steel | It was taken for something else: look at `materials-seen.png`, mend the colour or the places in [`materials.json`](character-files.md#what-it-is-made-of), then `./bloodlathe materials NAME` |
 | Smooth, puffy face | The `head-normal.png` twin is missing or shows light and shadow instead of directions |
-| Seam or colour step at the wrist | The end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"` |
-| Hands too small or too large | Set `hand_percent` in `brief.json` |
+| Seam or colour step at the wrist | On a person the end of the sleeve was found in the wrong place. Set it: `"arms": "man cut=0.3"`. On a creature write `"hands": "drawn"` into `brief.json`, if it isn't there, and build again |
+| Hands too small, too large or of the wrong kind | In `brief.json` set `hands` to `brute`, `stout` or `person`, and `hand_percent` to the length. [How](character-files.md) |
 | A skirt's hips or knees bend in the wrong place | Give the joints in `joints.json` |
 | Hat too high, too low or tilted | Set `tip` in `gear.json`, in degrees |
 | A blow does damage before the weapon arrives | The weapon is heavy, so the move takes longer. Read its [`hits`](in-your-game.md#bones) from the file, or set `"swings": 0` in `brief.json` |
