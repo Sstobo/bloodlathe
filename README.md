@@ -134,6 +134,8 @@ With any other image maker, your agent gets the exact words for each drawing.
 | Linux | Yes, from nothing on Ubuntu 26.04 and 24.04 and Debian 13, with a simple test drawing. On Ubuntu 24.04 also with a real character | Not yet |
 | Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing. Not yet on somebody's own Windows 10 or 11 PC | Not yet |
 
+**Want to try yours first?** [Build the brass robot](examples/brass-robot) from the picture at the top. Its drawings are all here, so it needs no image maker.
+
 Something doesn't work? [Tell us in an issue](https://github.com/Sstobo/bloodlathe/issues), with your system and the last lines it printed.
 
 ## Docs
