@@ -79,6 +79,23 @@ pub fn Limb.share(l: Limb, p: math.Vec3) -> f32 {
     t * shapes.ramp(0.0, wide * 0.1, side - 8.0 + wide * 0.4 * shapes.ramp(0.3, 0.45, a))
 }
 
+/// The same for the paint. The block of a head also takes in the shoulder beside it and the hunch over it, and seen from the side a shoulder lies right before the face:
+/// it got an eye of its own, and the hunch a fan of streaks from the rim of the head. So a head paints only what lies within its own outlines.
+pub fn Limb.paints(l: Limb, p: math.Vec3) -> f32 {
+    let t = l.share(p)
+    if t <= 0.0 || l.kind != Kind.Head { return t }
+    // how far outside the outline it lies on the side where that shows most: the solid knows distances only close to its skin
+    let q = l.seat.own(p)
+    let far: f32 = 0.0
+    for k in 0..l.made.cams.len() {
+        let v: view View = l.made.views[k]
+        let c = l.made.cams[k].see(q)
+        far = far.max(at(v.d, v.w, v.h, c.x, c.y))
+    }
+    // the eight sides never quite agree, so a temple can lie outside one of them. What is on the skin of the head is the head's all the same: an ogre got a dark smudge beside its eye
+    t * (1.0 - shapes.ramp(0.008, 0.024, far / l.made.high) * shapes.ramp(0.006, 0.014, l.made.solid.at(q) / l.made.high))
+}
+
 /// Horns and antlers are drawn a little larger or wider on the one sheet than on the other, and what the body has of them would stand beside the new ones: two pairs. So whatever of the body hangs on it by its old head alone goes.
 /// A horn that also touches the back stays. Says how many cubes went.
 pub fn Solid.shed(mut s: Solid, l: Limb) -> u64 {

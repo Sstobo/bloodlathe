@@ -215,8 +215,29 @@ priv fn View.upper(v: View, share: f32) -> Vec<u64> {
 
 priv fn eye_of(c: math.Vec3) -> math.Vec3 { math.Vec3.new(std.f32.sqrt(c.x.max(0.0)), std.f32.sqrt(c.y.max(0.0)), std.f32.sqrt(c.z.max(0.0))) }
 
-/// m stands as its sheet sees it. Gives back how many points were painted. Colours that a side sees well stay as they are.
-pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: image.Image) -> u64 needs { std.tasks.Tasks } {
+/// Where the drawings show a face, side by side: no patch for a shoulder or a crown may come from there. Small bodies under large heads got an eye on the arm and a mouth between the horns.
+/// face: which points of m are one. Each marks the dots round it on every side that it looks towards.
+pub fn faces_in(m: shapes.Mesh, ups: Vec<math.Vec3>, face: Vec<bool>, cams: Vec<Cam>, views: Vec<View>) -> Vec<Vec<bool>> {
+    let out: Vec<Vec<bool>> = []
+    for k in 0..views.len() {
+        let (w, h) = (views[k].w, views[k].h)
+        let on: Vec<bool> = Vec.filled(w * h, false)
+        let (sn, cs) = std.f32.sin_cos(cams[k].yaw)
+        let round = h / 60 + 1
+        for i in 0..m.at.len() {
+            if !face[i] || sn * ups[i].x + cs * ups[i].z <= 0.0 { continue }
+            let p = cams[k].see(m.at[i])
+            if p.x < 0.0 || p.y < 0.0 || p.x >= w.to_f32() || p.y >= h.to_f32() { continue }
+            let (x, y) = (p.x.to_u64(), p.y.to_u64())
+            for b in y - std.num.min(y, round)..std.num.min(y + round + 1, h) { for a in x - std.num.min(x, round)..std.num.min(x + round + 1, w) { on[b * w + a] = true } }
+        }
+        out.push(move on)
+    }
+    out
+}
+
+/// m stands as its sheet sees it. Gives back how many points were painted. Colours that a side sees well stay as they are. faces: from `faces_in`, or none.
+pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: image.Image, faces: Vec<Vec<bool>> = []) -> u64 needs { std.tasks.Tasks } {
     if coat.broad.len() != m.at.len() { return 0 }
     let across: u64 = if views.len() > 4 { 4 } else { 2 }
     let (vw, vh) = (views[0].w, views[0].h)
@@ -260,7 +281,7 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
         let k = vy / vh * across + vx / vw
         if k >= views.len() { continue }
         let i = vy % vh * vw + vx % vw
-        if low[k][vx % vw] <= vy % vh || views[k].d[i] > -4.0 || (views[k].quiet.len() > 0 && views[k].quiet[i]) { continue }
+        if low[k][vx % vw] <= vy % vh || views[k].d[i] > -4.0 || (views[k].quiet.len() > 0 && views[k].quiet[i]) || (faces.len() > 0 && faces[k][i]) { continue }
         let o = (h + y) * w + x
         skin[o] = true
         c[o] = eye_of(hue_at(paint, (x.to_f32() + 0.5) * paint.w.to_f32() / sw.to_f32() - 0.5, (y.to_f32() + 0.5) * paint.h.to_f32() / sh.to_f32() - 0.5))

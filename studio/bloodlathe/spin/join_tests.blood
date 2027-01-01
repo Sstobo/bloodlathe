@@ -80,3 +80,14 @@ test "a head below the hump is put where its eyes are drawn, and one on top stay
         assert(low_seat(body, head, sheet, face, seat(27.0, 20.0)) is .None)
     }
 }
+
+test "a head paints its own skin, and no shoulder that lies beside it or before its face" {
+    let (head, _face) = balls([(math.Vec3.new(0.0, 45.0, 0.0), 45.0)], 90.0, 35.0, 52.5)
+    head.views.push(head.views[0].clone())
+    head.cams.push(Cam { yaw: 1.5707964, cx: 60.0, cy: 115.0 })
+    let l = Limb { kind: Kind.Head, made: move head, seat: seat(0.0, 0.0), ahead: true }
+    assert(l.paints(l.seat.on(math.Vec3.new(0.0, 60.0, 42.0))) > 0.95)
+    // over the corner of its block, and far out to its side at the height of the eyes
+    assert(l.paints(l.seat.on(math.Vec3.new(38.0, 84.0, 0.0))) < 0.001)
+    assert(l.paints(l.seat.on(math.Vec3.new(62.0, 52.0, 0.0))) < 0.001)
+}

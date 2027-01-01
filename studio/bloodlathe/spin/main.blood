@@ -479,7 +479,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
                 if narrow.len() > 0 { slow = seen_from(body, narrow, l.seat).1 }
                 let own = coat_of(near, ways, l.made.cams, l.made.views, eyes_healed(paint, l.made.views), l.made.high * 0.02, move slow)
                 for q in 0..body.at.len() {
-                    let t = l.share(body.at[q])
+                    let t = l.paints(body.at[q])
                     if t <= 0.0 { continue }
                     // where only one of the two sees a point, that one counts
                     let x = t * std.f32.min(own.sure[q] * 20.0, 1.0)
@@ -499,7 +499,13 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
         } }
         skin.filled(ties)
         if roomy(out, "body", "-paint")? is .Some(paint) {
-            let done = skin.topped(body, views, eyes_healed(paint, views))
+            let face: Vec<bool> = Vec.filled(body.at.len(), false)
+            for l in field.limbs {
+                if l.kind != Kind.Head { continue }
+                let middle = shapes.mix(l.made.lo.z, l.made.hi.z, 0.45)
+                for i in 0..face.len() { if !face[i] && l.seat.own(body.at[i]).z > middle && l.paints(body.at[i]) > 0.3 { face[i] = true } }
+            }
+            let done = skin.topped(body, views, eyes_healed(paint, views), faces_in(body, ups, face, cams, views))
             std.sys.Stdio.eprintln("from above: $done of ${body.at.len()} points painted patch by patch, ${ms(clock)} ms")
         }
         tint = skin.c.clone()
