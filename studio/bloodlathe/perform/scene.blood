@@ -12,13 +12,14 @@ priv const STEADY: f32 = 0.2
 /// A walk this much quicker or slower than its steps should be has lost its rhythm, as a share.
 priv const OUT_OF_STEP: f32 = 0.06
 
-/// A move and what was seen while it was worked out. speed: metres a second, for whoever carries a walk through the world.
-pub struct Played { pub made: model.Move, pub fell: Option<f32>, pub speed: f32, pub steps: u64, pub blows: Vec<Blow>, pub bag: f32, pub flies: bool = false, pub turns: bool = false }
+/// A move and what was seen while it was worked out. leaps: how high above the ground a run may have its lower foot. speed: metres a second, for whoever carries a walk through the world.
+pub struct Played { pub made: model.Move, pub fell: Option<f32>, pub speed: f32, pub steps: u64, pub blows: Vec<Blow>, pub bag: f32, pub flies: bool = false, pub turns: bool = false, pub leaps: f32 = 0.12 }
 /// The hardest touch of one act: when, how hard in newtons, with what, how far above the bag's middle, and how fast the bag left.
 @derive(Copy)
 pub struct Blow { pub when: f32 = 0.0, pub hard: f32 = 0.0, pub with: u64 = 0, pub high: f32 = 0.0, pub leaves: f32 = 0.0 }
 
 pub fn Sheet.play(sheet: Sheet, m: model.Model, scene: Scene, heavier: f32) -> Played fails { moves.Bad } {
+    if scene.loops && scene.steps.len() == 1 { if scene.steps[0].jog is .Some(much) { return sheet.jog(m, scene, much)? } }
     if scene.loops { return sheet.in_step(m, scene, heavier)? }
     let a = sheet.actor(m, heavier, 1.0)?
     let has = scene.bag is .Some(_)
