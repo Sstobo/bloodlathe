@@ -11,11 +11,13 @@ const HERS = /\b(woman|girl|lady|queen|princess|priestess|witch|sorceress|huntre
 const BLUE = /\b(blue|violet|purple|indigo|navy|azure|cobalt|teal|turquoise|lapis|sapphire)\b/i, GREEN = /\b(green|emerald|olive|moss|jade|lime)\b/i
 const KNOWN = { tall: /^\d+(\.\d+)?$/, kilos: /^\d+(\.\d+)?$/, arms: /^(man|woman)$/, moves: new RegExp(`^(${Object.keys(MOVES).join('|')})$`) }
 
+// what can be made
+const LIMITS = { tall: [.4, 4], kilos: [3, 2000] }, kept = (k, x) => Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], +x))
 /** From a line of words to files: { brief, moves }. Touches nothing. sha: of the picture, if there is one. */
 export function fast(line, { tall = 1.8, kilos, arms, moves, face } = {}, sha) {
   const who = line.trim().replace(/[.\s]+$/, '')
   return {
-    brief: { identity: who + '.', line: who, fast: true, tall: Math.min(4, Math.max(.4, +tall)), ...(kilos && { kilos: Math.min(2000, Math.max(3, +kilos)) }), hand_percent: 11, arms: arms ?? (HERS.test(who) ? 'woman' : 'man'), figure: 'the sole character',
+    brief: { identity: who + '.', line: who, fast: true, tall: kept('tall', tall), ...(kilos && { kilos: kept('kilos', kilos) }), hand_percent: 11, arms: arms ?? (HERS.test(who) ? 'woman' : 'man'), figure: 'the sole character',
       ...(sha && { references: { master: 'source/master.png', master_sha256: sha } }),
       sheets: { ...(BLUE.test(who) && { backdrop: GREEN.test(who) ? 'orange #d06a10' : 'green #00a03c' }), who, off: 'Everything worn lies CLOSE to the body: no cape, no cloak, no loose robe, no wide hat, nothing on the back, and hair lies close to the skull. Exactly two arms and two legs. Nothing in the hands, no weapons, no props.', ...(face && { head: 'The whole neck, bare or in what it wears, cut off straight and level at its bottom, no shoulders. A closed helmet stays on in every view, and then no eyes show anywhere.' }) },
       written_by: 'studio/bloodlathe/skill/scripts/fast.mjs, from the line alone' },
@@ -42,5 +44,6 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
   if (t.picture && (!existsSync(t.picture) || readFileSync(t.picture).subarray(1, 4).toString() != 'PNG')) stop('The picture has to be a PNG. On a Mac: sips -s format png IN --out OUT.png')
   const w = fast(line, t, t.picture && createHash('sha256').update(readFileSync(t.picture)).digest('hex')), put = (f, x) => writeFileSync(join(folder, f), (typeof x == 'string' ? x : JSON.stringify(x, null, 2)) + '\n')
   mkdirSync(join(folder, 'source'), { recursive: true }); if (t.picture) copyFileSync(t.picture, join(folder, 'source/master.png'))
+  for (const k in LIMITS) if (t[k] && w.brief[k] != +t[k]) console.log(`CHANGED: ${k}=${t[k]} is beyond what can be made, ${LIMITS[k].join(' to ')}, so it gets ${w.brief[k]}`)
   put('moves.txt', held(w.moves).join('\n')); put('brief.json', { ...w.brief, asked })
 }
