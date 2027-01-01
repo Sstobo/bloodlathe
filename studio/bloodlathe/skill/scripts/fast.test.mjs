@@ -8,7 +8,7 @@ test('words alone are enough, and say whose arms and which backdrop', () => {
   const k = fast('a knight', { moves: 'sword' }); assert.equal(k.brief.arms, 'man'); assert.equal(k.brief.sheets.backdrop, undefined); assert.ok(k.moves.includes('Sword_Attack'))
 })
 test('a word it does not know is refused', () => {
-  assert.deepEqual(told(['me.png', 'tall=2.1', 'moves=sword']), { picture: 'me.png', tall: '2.1', moves: 'sword' }); assert.throws(() => told(['size=3'])); assert.throws(() => told(['tall=high']))
+  assert.deepEqual(told(['me.png', 'tall=2.1', 'moves=sword']), { picture: 'me.png', tall: '2.1', moves: 'sword' }); assert.equal(fast('an old king', told(['walks=weary'])).brief.walks, 'weary'); assert.throws(() => told(['walks=hopping'])); assert.throws(() => told(['size=3'])); assert.throws(() => told(['tall=high']))
 })
 test('one drawing is ordered, of the whole body, and it speaks of a picture only if there is one', t => {
   const d = mkdtempSync(join(tmpdir(), 'fast-')); t.after(() => rmSync(d, { recursive: true, force: true })); writeFileSync(join(d, 'p.png'), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))

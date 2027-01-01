@@ -170,7 +170,8 @@ move)
   for n in "$name" "$name-full"; do if [ -f "$o/$n-bare.glb" ]; then mv "$o/$n-bare.glb" "$o/$n.glb"; elif [ -f "$o/$n-unfit.glb" ]; then mv "$o/$n-unfit.glb" "$o/$n.glb"; fi; rm -f "$o/$n-unfit.glb"; done
   if [ ! -f "$sheet" ]; then
     kilos=$(sed -n 's/.*"kilos": *\([0-9.]*\).*/\1/p' "$me/brief.json" | head -1); kilos=${kilos:-$(awk -v t="$tall" 'BEGIN{printf "%d", 80*(t/1.8)^3+0.5}')}
-    out/perform-tool sheet "$name" "$kilos" "$o/$name.glb" > "$sheet.new" && mv "$sheet.new" "$sheet"; echo "wrote $sheet, somebody at ease of $kilos kg"
+    walks=$(sed -n 's/^  "walks": *"\([a-z ]*\)".*/\1/p' "$me/brief.json" | head -1); walks=${walks:-at ease}
+    out/perform-tool sheet "$name" "$kilos" "$o/$name.glb" "$walks" > "$sheet.new" && mv "$sheet.new" "$sheet"; echo "wrote $sheet, somebody of $kilos kg who walks $walks"
   fi
   : > "$o/seen.txt"
   for to in "$o/$name.glb" "$o/$name-full.glb"; do

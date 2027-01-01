@@ -34,10 +34,11 @@ node -p 'require("./library/parts/humanoid/moves.json").map(m => m.name + ": " +
 }
 ```
 
-Everything has a default for a strong person at ease, so write only what is special. Then run `./bloodlathe build NAME move`, which takes seconds.
+Everything has a default for a strong person at ease, so write only what is special. By itself the walk lets the shoulders follow behind the hips, swings each arm with the other leg, lifts the heel to push off, and stands breathing, with its weight going from foot to foot. Somebody heavy for the length of their legs steps slower and waddles instead. Then run `./bloodlathe build NAME move`, which takes seconds.
 
 | Somebody says | Change |
 |---|---|
+| walks like somebody else | `manner` in `walk`, [one word](#how-it-carries-itself) |
 | heavier, lighter | `kilos` |
 | small and quick, a slow giant | `pace`: 1 for a person's legs, 2 for legs a quarter as long, 0.9 for a goblin of 3 m |
 | slower, more tired | Lower `quick` of the joints. `springs` 8 to 9 in `walk` sinks into each step |
@@ -45,9 +46,27 @@ Everything has a default for a strong person at ease, so write only what is spec
 | stands broader or narrower | `wide` in `walk`: half the way between its feet, in lengths of its leg. 0.12 is a person. The first sheet gives broad hips more by itself |
 | bent, proud | `turn` of `spine_01` to `spine_03`, `neck_01` and `Head`. `stoop` in `walk` |
 | limps | `left` and `right` in `walk` that differ: `takes`, `share`, `lift`, `tip`, `stamp` |
-| restless | `sways` |
+| restless | `sways`, or more `idles` in `walk`: 1 as usual, 0 stands like a statue |
+| swings its arms more or less | `arms` and `elbows` in `walk`, in degrees |
+| stiff, or loose in the trunk | `counters` in `walk`: degrees the shoulders turn against the hips. `rolls`: how far it leans from foot to foot |
+| shuffles | `pushes` in `walk`: degrees the heel lifts to push off. 0 keeps the foot flat |
 
 Every word is explained in [`sheet.blood`](../studio/bloodlathe/perform/sheet.blood).
+
+### How it carries itself
+
+The questions about a picture ask for it, and the answer stands in `brief.json` as `walks`. The first `character.json` takes it over as `manner`:
+
+| Word | For |
+|---|---|
+| `at ease` | Everybody else. It needs no word |
+| `proud` | Upright, chest out, long steps: a knight, a king |
+| `weary` | Bent, slow, feet hardly lifted: old, ill or worn out |
+| `brisk` | Quick steps and busy arms |
+| `swaggering` | Broad and rolling, arms out from the sides: a brute, a pirate, a champion |
+| `wary` | Crouched, arms up, head up: a thief, a hunted creature |
+
+To change it later, write `"walk": {"manner": "proud"}` into `character.json` and run `./bloodlathe build NAME move`. Whatever else the sheet says still counts on top. A `fast` one takes it as `walks=proud`. The recorded moves, such as `Walk_Loop`, stay as they are.
 
 ## What is tested
 

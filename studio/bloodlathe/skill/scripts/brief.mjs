@@ -22,6 +22,9 @@ export const EVERYDAY = ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Fwd_Loop', 'Jog
 export const NEAR = { Walk_Fwd_Loop: 'Walk_Loop', Mining_Loop: 'TreeChopping_Loop' }
 export const held = (names, have = new Set(JSON.parse(readFileSync('library/parts/humanoid/moves.json', 'utf8')).map(m => m.name))) => [...new Set(names.map(n => have.has(n) ? n : NEAR[n]).filter(n => have.has(n)))]
 
+/** The walks that perform can make: MANNERS in studio/bloodlathe/perform/manner.blood. */
+export const WALKS = ['at ease', 'proud', 'weary', 'brisk', 'swaggering', 'wary']
+
 export const QUESTIONS = group('One two-legged figure', {
   skeleton: question(),
   who: text('How to call the figure in an order to a painter, a few words with "the": "the old wizard"'),
@@ -58,7 +61,8 @@ export const QUESTIONS = group('One two-legged figure', {
   outline: outline(),
   materials: materials(),
   held: { type: 'array', items: { type: 'string' }, description: 'Everything else that isn\'t part of the body or worn close, and that no answer above holds: further weapons and bags, capes, jewellery that dangles, animals, magic effects. Each in a few words' },
-  role: one('What it mostly does', ...Object.keys(MOVES))
+  role: one('What it mostly does', ...Object.keys(MOVES)),
+  walks: one('How it carries itself when it walks and stands, by its age, its trade and its look: proud, upright with the chest out, a knight or a king; weary, bent and slow, somebody old, ill or worn out; brisk, quick with busy arms; swaggering, broad and rolling, a brute, a pirate or a champion; wary, crouched with the arms up, a thief or a hunted creature; at ease for everybody else', ...WALKS)
 })
 
 // a machine: plates and joints have to read as hard and closed, and nothing may shine beyond its own edge, or the outline can't be cut out
@@ -81,7 +85,7 @@ export function written(a, { sha, line }) {
     winged && `ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is closed.`, a.held.length ? `Also taken off and nowhere in the picture: ${a.held.join('; ')}.` : 'Nothing in the hands, no props.'].filter(Boolean).join(' ')
   const { span } = measured(a.sizes, { tall, wings: a.wings, person: true }, changed)
   const brief = {
-    identity: a.identity, line, tall, kilos: near('kilos', a.kilos, 3, 2000, undefined), ...(a.kind != 'other' && { kind: a.kind }), ...(machine && { machine: true }), ...(armour && { armour: true }), ...(winged && { wings: a.wings + (span ? ` span=${span}` : '') }), ...(helm && { spin: `--straight --unturned --no-eyes${machine ? ' --plates' : ''}` }), hand_percent: HAND[a.hand] ?? 11, ...(a.arms != 'own' && { hands: 'drawn' }), arms: a.arms == 'own' ? 'own' : a.arms + (Math.abs(thick - 1) >= .1 ? ` broad=${thick}` : '') + (hide || machine ? ' skin' : '') + (machine ? ' metal=1' : '') + (claws ? ` claws=${claws}` : ''), figure: 'the sole character', ...(shape && { shape }),
+    identity: a.identity, line, tall, kilos: near('kilos', a.kilos, 3, 2000, undefined), ...(a.kind != 'other' && { kind: a.kind }), ...(WALKS.indexOf(a.walks) > 0 && { walks: a.walks }), ...(machine && { machine: true }), ...(armour && { armour: true }), ...(winged && { wings: a.wings + (span ? ` span=${span}` : '') }), ...(helm && { spin: `--straight --unturned --no-eyes${machine ? ' --plates' : ''}` }), hand_percent: HAND[a.hand] ?? 11, ...(a.arms != 'own' && { hands: 'drawn' }), arms: a.arms == 'own' ? 'own' : a.arms + (Math.abs(thick - 1) >= .1 ? ` broad=${thick}` : '') + (hide || machine ? ' skin' : '') + (machine ? ' metal=1' : '') + (claws ? ` claws=${claws}` : ''), figure: 'the sole character', ...(shape && { shape }),
     references: { master: 'source/master.png', master_sha256: sha },
     sheets: { who: a.who, sides: sentence(a.body) + (machine ? ` ${MACHINE}` : armour ? ` ${ARMOUR}` : ''), off, head: `${sentence(a.head)} ${long || hat || globe || helm ? '' : sentence(a.hair.under_hat)}${machine ? `Its lamps, visor and eye lights are hard flat glass set into the shell, painted in their own colours, without any glow around them. ${MACHINE}` : helm ? 'The helmet stays on in every view. No eyes show anywhere: where the openings for them are, it is closed, dark and solid.' : ''} The whole ${helm ? '' : 'bare '}neck, cut off straight and level at its bottom, no shoulders, no clothes.`.replace(/ +/g, ' '),
       ...((a.arms == 'own' || hide) && { hand: `${sentence(a.hand_looks)} With a third of the ${a.gloved ? 'forearm in the same glove or gauntlet' : 'bare forearm'}.`, ...(fingers != 4 && { fingers }) }), ...(bare ? { feet: 'bare' } : { foot: sentence(a.foot), ...(/\bfive\b[^.]*\btoes?\b/i.test(a.foot) && { toes: true }) }), ...(a.ears == 'wide' && !helm && { ears: 'wide' }), ...(helm && { magenta: false }), ...(robe && { flats: { robe: a.robe.looks.replace(/[.\s]+$/, '') } }), ...((hat || back || tool) && { pieces: { ...(hat && { hat: `${plain(a.hat.looks)}, level, closed at the top, seen from exactly the height of its lower rim.` }),
@@ -111,7 +115,7 @@ if (mine) {
     a = await answer({ codex: findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: [picture, SHEET], schema: { ...QUESTIONS, properties: { ...QUESTIONS.properties, skeleton: question(named('')) } },
       prompt: `The first attached picture shows a figure for a game. The second one shows every skeleton we have, for the question about it. Its owner says about it: "${line}". Look closely and answer every question of the form. We build a 3D figure from your answers: the words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. LEFT and RIGHT are always the figure's own. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` })
   }
-  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'sizes', 'skeleton', 'armour', 'materials', 'outline'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
+  const missing = QUESTIONS.required.filter(q => a[q] == null && !['wings', 'sizes', 'skeleton', 'armour', 'materials', 'outline', 'walks'].includes(q)); if (missing.length) stop('Without an answer: ' + missing.join(', '))
   let bones, stuffs; try { bones = picked(a.skeleton, ''); stuffs = taken(a.materials, from) } catch (e) { stop(e.message) }
   const w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }), put = (f, x) => writeFileSync(join(folder, f), (typeof x == 'string' ? x : JSON.stringify(x, null, 2)) + '\n')
   mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'))

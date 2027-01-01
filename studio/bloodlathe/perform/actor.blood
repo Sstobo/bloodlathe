@@ -8,6 +8,8 @@ priv const MIND: f32 = 0.22
 priv const EASES: f32 = 0.04
 /// How hard a wrist stops at its end, so that it stays in line when it hits something.
 priv const WRIST: f32 = 900.0
+/// A walk in which everything swings as far as the sheet says: 1.2 m/s on a person's legs, as a share of what they could fall at.
+priv const BRISK: f32 = 0.42
 /// How firmly the end of a chain is screwed on, in newtons a metre.
 priv const SCREWED: f32 = 2000.0
 
@@ -19,7 +21,8 @@ pub struct Actor {
     held: Vec<Held>
     /// what clings, and how much
     wet: Vec<(u64, f32)>
-    fingers: Vec<(u64, bool)>
+    /// each joint, and how much more or less it curls than the others
+    fingers: Vec<(u64, bool, f32)>
     curl: f32
     curls: f32
     was: Vec<math.Quat>
@@ -29,7 +32,16 @@ pub struct Actor {
     goal: math.Vec3
     /// the middle of each palm, from the wrist
     palms: [math.Vec3; 2]
+    /// how the trunk and the arms go with the legs, and how much of it there is now: 0 while it stands
+    swing: Swing
+    going: f32
+    /// a round of breath and of shifting its weight, in seconds, and how much. 0: it has none
+    idle: f32
+    idles: f32
 }
+/// In radians, see Gait.
+@derive(Copy)
+priv struct Swing { counters: f32 = 0.0, arms: f32 = 0.0, elbows: f32 = 0.0, rolls: f32 = 0.0 }
 
 priv fn bone(m: model.Model, name: str) -> u64 fails { moves.Bad } { m.bone(name) ?? fail moves.Bad { why: "the model has no bone called $name" } }
 priv fn is(name: str, asked: str) -> bool { name == asked || name == "${asked}_l" || name == "${asked}_r" }
@@ -44,7 +56,8 @@ priv fn links(m: model.Model, name: str) -> u64 {
 }
 
 /// The body with its weight, its joints, its feet and all that hangs on it. heavier: 1 is as the sheet says.
-pub fn Sheet.actor(sheet: Sheet, m: model.Model, heavier: f32) -> Actor fails { moves.Bad } {
+/// calm: how much of its rolling and swinging is left, 1 is all.
+pub fn Sheet.actor(sheet: Sheet, m: model.Model, heavier: f32, calm: f32) -> Actor fails { moves.Bad } {
     let f = moves.Frame.of(m, moves.Names {})?
     let names = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
     let joints: Vec<u64> = [bone(m, n)? for n in names]
@@ -56,8 +69,13 @@ pub fn Sheet.actor(sheet: Sheet, m: model.Model, heavier: f32) -> Actor fails { 
     joints.sort()
     let b = moves.Body.of(f, moves.weigh(m, (sheet.kilos * heavier).to_f64())?, joints, [bone(m, "thigh_l")?, bone(m, "thigh_r")?])?
     for l in sheet.carries { b.load(b.link(bone(m, l.on)?), l.kilos, three(l.at, "what it carries on ${l.on}")?) }
-    let a = Actor { s: moves.Stride.new(f, move b, moves.Tramp {}), held: [], wet: [], fingers: [], curl: sheet.curl, curls: sheet.curl, was: [], from: [], goal: math.Vec3.ZERO, palms: [math.Vec3.ZERO; 2] }
+    let a = Actor { s: moves.Stride.new(f, move b, moves.Tramp {}), held: [], wet: [], fingers: [], curl: sheet.curl, curls: sheet.curl, was: [], from: [], goal: math.Vec3.ZERO, palms: [math.Vec3.ZERO; 2], swing: Swing {}, going: 0.0, idle: 0.0, idles: sheet.idles }
 
+    let how = manner(sheet.walk.manner)?
+    // folds of a fat body tear before they bend as far
+    let fat = 1.0 - 0.5 * stout(f.leg, sheet.kilos)
+    how.stoops *= fat
+    how.tall *= fat
     let all = anybody()
     for j in sheet.joints {
         if !names.any({ n => is(n, j.joint) }) { fail moves.Bad { why: "the sheet speaks of a joint ${j.joint}. It can be one of ${std.text.join(names.to_vec(), ", ")}, or an arm's without its side" } }
@@ -79,6 +97,11 @@ pub fn Sheet.actor(sheet: Sheet, m: model.Model, heavier: f32) -> Actor fails { 
             most = j.most ?? most
             for w in j.sways { h.sways.push(w.clone()) }
         }
+        // the whole back bends, and the neck makes up for most of it
+        if name.starts_with("spine") { h.turn.x += how.stoops / 3.0 }
+        if name == "neck_01" || name == "Head" { h.turn.x -= how.stoops * 0.35 + how.chin * 0.5 }
+        if name.starts_with("lowerarm") { h.turn.y -= how.elbows }
+        if name.starts_with("upperarm") { h.turn.z += how.out }
         muscle.quick *= sheet.pace
         h.quick = muscle.quick
         a.s.body.limbs[n].muscle = muscle
@@ -101,16 +124,39 @@ pub fn Sheet.actor(sheet: Sheet, m: model.Model, heavier: f32) -> Actor fails { 
     for i in 0..m.bones.len() {
         let name = m.bones[i].name
         if !(["index_0", "middle_0", "ring_0", "pinky_0"]).any({ x => name.starts_with(x) }) || name.contains("leaf") { continue }
-        a.fingers.push((i, name.ends_with("_r")))
+        // at ease the little finger is bent most
+        a.fingers.push((i, name.ends_with("_r"), if name.starts_with("index") { 0.7 } else if name.starts_with("middle") { 0.9 } else if name.starts_with("ring") { 1.1 } else { 1.25 }))
     }
     a.s.tramp = sheet.walk.tramp()
-    let slow = 1.0 / sheet.pace.max(0.1)
+    let slow = 1.0 / (sheet.pace * how.quick).max(0.1)
+    a.s.tramp.left.lift *= how.lift
+    a.s.tramp.right.lift *= how.lift
     a.s.tramp.left.takes *= slow
     a.s.tramp.left.both *= slow
     a.s.tramp.right.takes *= slow
     a.s.tramp.right.both *= slow
     a.s.tramp.starts *= slow
     a.s.tramp.springs *= sheet.pace
+    let heavy = stout(a.s.frame.leg, sheet.kilos)
+    // a barrel on short legs is in no hurry: each step takes longer, and longest with both feet down
+    a.s.tramp.left.takes *= mix(1.0, 1.18, heavy)
+    a.s.tramp.right.takes *= mix(1.0, 1.18, heavy)
+    a.s.tramp.left.both *= mix(1.0, 1.7, heavy)
+    a.s.tramp.right.both *= mix(1.0, 1.7, heavy)
+    let light = (1.0 - 0.7 * heavy) * calm
+    a.swing = Swing {
+        counters: (sheet.walk.counters ?? mix(7.0, 3.5, heavy) + how.counters) * DEGREES, arms: (sheet.walk.arms ?? mix(13.0, 12.0, heavy) * how.arms) * DEGREES,
+        elbows: (sheet.walk.elbows ?? mix(10.0, 7.0, heavy)) * DEGREES, rolls: (sheet.walk.rolls ?? mix(1.5, 2.5, heavy) * calm + how.rolls * light) * DEGREES,
+    }
+    a.swing.counters *= 0.3 + 0.7 * calm
+    a.swing.arms *= 0.3 + 0.7 * calm
+    a.s.tramp.push = (sheet.walk.pushes ?? mix(34.0, 20.0, heavy) * how.pushes) * DEGREES
+    // it waddles from the hips: a great chest thrown from side to side would throw the feet out of step
+    a.s.tramp.drop += (how.drops * light + 2.0 * heavy * calm) * DEGREES
+    a.s.tramp.tall += how.tall
+    // who stands broad already spreads no farther
+    a.s.tramp.wide = (a.s.tramp.wide * how.wide).min(a.s.tramp.wide.max(0.3))
+    a.s.tramp.springs *= how.springs
     // each foot stands on its own sole, and nothing goes through the body
     a.s.shod(m)
     a.s.body.solid(m, a.s.frame, [bone(m, "upperarm_l")?, bone(m, "upperarm_r")?], [bone(m, "${h.name}_01")? for h in sheet.hangs])
@@ -209,6 +255,64 @@ pub fn Actor.minds(mut a: Actor) {
     }
     a.curl += (a.curls - a.curl) * MIND
 }
+
+priv fn mix(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+/// How heavily somebody is built, from 0, a person, to 1, a barrel on short legs.
+pub fn stout(leg: f32, kilos: f32) -> f32 { ((std.f32.pow(kilos / 75.0, 0.3333) * moves.RIG_LEG / leg - 1.1) / 1.4).max(0.0).min(1.0) }
+
+/// What goes with the legs, on top of what it wants: the chest turns against the hips, the head stays on its way, and each arm goes ahead with
+/// the other side's foot. A muscle follows late and a slow one later, so each is told earlier by as much (the sum of its spring, turned round).
+/// Call after `minds`, and `settle` it before the next picture.
+pub fn Actor.swings(mut a: Actor, t: f32) {
+    let (ahead, over, fast) = a.s.beat()
+    let speed = a.s.wish.go.length() / (9.81 * a.s.frame.leg).sqrt()
+    a.going += ((speed / BRISK).min(1.3) - a.going) * 0.06
+    let w = a.swing
+    let g = a.going
+    // the hips turn by as much as the step is long
+    let hips = a.s.tramp.twist * 2.0 * 0.62 * g
+    let chest = w.counters * g
+    let (breath, shift, looks): (f32, f32, f32) = if a.idle > 0.0 { a.idling(t) } else { (0.0, 0.0, 0.0) }
+    for h in a.held {
+        if h.name == "pelvis" { continue }
+        let m = a.s.body.limbs[h.link].muscle
+        // ahead = -cos, over = -sin: each is the other's speed
+        let y = told(m, ahead, -over, fast)
+        let z = told(m, over, ahead, fast)
+        let more = math.Quat.IDENTITY
+        if h.name.starts_with("spine") {
+            let part = if h.name == "spine_01" { 0.2f32 } else { 0.4f32 }
+            more = math.Quat.from_rotation_y((chest + hips) * part * y + looks * 0.15).mul(math.Quat.from_rotation_z(-(w.rolls * g * z + shift * 0.5) * part)).mul(math.Quat.from_rotation_x(-breath * part))
+        } else if h.name == "neck_01" || h.name == "Head" {
+            more = math.Quat.from_rotation_y(-0.45 * chest * y + looks * 0.4).mul(math.Quat.from_rotation_z((w.rolls * g * z + shift * 0.5) * 0.4)).mul(math.Quat.from_rotation_x(breath * 0.4))
+        } else if h.name.starts_with("upperarm") {
+            let s = if h.right { 1.0f32 } else { -1.0f32 }
+            // ahead a little farther than back
+            more = math.Quat.from_rotation_x(-w.arms * g * (s * y + 0.15))
+        } else if h.name.starts_with("lowerarm") {
+            let s = if h.right { 1.0f32 } else { -1.0f32 }
+            more = math.Quat.from_rotation_y(s * w.elbows * g * (0.5 + 0.5 * s * y))
+        } else { continue }
+        a.s.body.limbs[h.link].want = more.mul(a.was[h.link])
+    }
+}
+/// What a muscle has to be told so that it does `x` of a wave now, not later. v: how fast the wave changes, as a share of its height.
+priv fn told(m: moves.Muscle, x: f32, v: f32, fast: f32) -> f32 {
+    let r = fast / m.quick.max(1.0)
+    x * (1.0 - r * r) + v * 2.0 * m.damp * r
+}
+/// Breath, the weight from foot to foot, and where it looks, `t` seconds in. Whole rounds of each fit into one of `idle`, so that a loop closes.
+priv fn Actor.idling(mut a: Actor, t: f32) -> (f32, f32, f32) {
+    let u = TURN * t / a.idle
+    let breaths = (a.idle * a.s.tramp.springs / 15.0 / 3.8).round().max(1.0)
+    let much = a.idles
+    // over onto one foot, rest there, and back: no pendulum
+    let over = ((u.sin() + 0.2 * (3.0 * u).sin()) * 1.15).max(-1.0).min(1.0)
+    a.s.sway = math.Vec3.new(over * 0.035 * a.s.frame.leg * much, 0.0, 0.006 * a.s.frame.leg * (2.0 * u + 0.7).sin() * much)
+    (2.2 * DEGREES * (breaths * u).sin() * much, 3.0 * DEGREES * over * much, 7.0 * DEGREES * ((u + 2.2).sin() + 0.4 * (2.0 * u).sin()) * much)
+}
+/// How long one step of each foot should take.
+pub fn Actor.beats(a: Actor) -> f32 { a.s.tramp.left.takes + a.s.tramp.left.both + a.s.tramp.right.takes + a.s.tramp.right.both }
 pub fn Actor.tick(mut a: Actor) {
     let hips = a.s.body.limbs[0].speed
     for (n, much) in a.wet {
@@ -223,9 +327,9 @@ pub fn Actor.tick(mut a: Actor) {
 pub fn Actor.pose(a: Actor, mut now: Vec<model.Stand>) {
     a.s.pose(mut now)
     let f: view moves.Frame = a.s.frame
-    for (i, right) in a.fingers {
+    for (i, right, much) in a.fingers {
         let over = f.turn[f.up[i]]
-        now[i].turn = over.conjugate().mul(sided(math.Vec3.new(0.0, 0.0, -a.curl), right)).mul(over).mul(now[i].turn).normalize_or_identity()
+        now[i].turn = over.conjugate().mul(sided(math.Vec3.new(0.0, 0.0, -a.curl * much), right)).mul(over).mul(now[i].turn).normalize_or_identity()
     }
     let root = f.up[f.hips]
     let turn = math.Quat.from_rotation_y(a.s.facing())

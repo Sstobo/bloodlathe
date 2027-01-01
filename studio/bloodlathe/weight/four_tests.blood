@@ -97,3 +97,13 @@ test "a mane behind an ear goes with the neck, the ear itself doesn't" {
         assert((shares.much[4] + shares.much[5] + shares.much[6] + shares.much[7] - 1.0).abs() < 0.000001)
     }
 }
+test "a raptor's leg is read past its raised claw, up to the knee" {
+    provide { std.sys.Host } {
+        let rig = model.read(std.sys.Fs.read("library/parts/animals/velociraptor/velociraptor.glb")?)?
+        let f = skin(rig, 0).stands_on(eyes_of(rig), 0.5)?
+        let knee = joints(rig)[known(rig, "BackUpperLeg.L")?]
+        assert(f.legs[2].top() > knee.y)
+        // the claw is half as far ahead of the shank as the knee is high
+        assert((f.legs[2].at(knee.y * 0.6).z - knee.z).abs() < knee.y * 0.3)
+    }
+}

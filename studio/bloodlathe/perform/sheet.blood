@@ -14,8 +14,10 @@ pub struct Sheet {
     pub pace: f32 = 1.0
     pub carries: Vec<Load> = []
     pub joints: Vec<Joint> = []
-    /// how far the fingers are curled, joint by joint
-    pub curl: f32 = 0.0
+    /// how far the fingers are curled, joint by joint. A hand at ease is never flat
+    pub curl: f32 = 22.0
+    /// how much it breathes and shifts its weight while it stands: 0 is a statue
+    pub idles: f32 = 1.0
     pub walk: Gait = Gait {}
     pub hangs: Vec<Hang> = []
     pub acts: Vec<Act> = []
@@ -48,19 +50,30 @@ pub struct Sways { pub turn: Vec<f32>, pub every: f32, pub from: f32 = 0.0 }
 /// How it walks. The words are those of moves.Tramp.
 @derive(std.Json)
 pub struct Gait {
+    /// how it carries itself, in a word: see manner.blood
+    pub manner: str = ""
     pub both: Foot = Foot {}
     pub left: Foot = Foot {}
     pub right: Foot = Foot {}
     pub wide: f32 = 0.12
-    pub tall: f32 = 0.965
-    pub springs: f32 = 11.0
-    pub damps: f32 = 0.6
+    pub tall: f32 = 0.995
+    pub springs: f32 = 15.0
+    pub damps: f32 = 0.8
     pub firm: f32 = 4.0
     pub twist: f32 = 7.0
     pub drop: f32 = 4.0
     pub stoop: f32 = 0.0
     pub braced: f32 = 0.12
     pub starts: f32 = 0.45
+    pub over: f32 = 0.13
+    /// The rest is worked out from how heavily it is built, unless the sheet says it. All in degrees.
+    /// counters: how far the chest turns against the hips, to each side. arms: how far an arm swings ahead and back of where it hangs. elbows: how much more it bends ahead.
+    /// rolls: how far the chest leans over the foot that carries. pushes: how far the heel is up when a foot leaves the ground.
+    pub counters: Option<f32> = .None
+    pub arms: Option<f32> = .None
+    pub elbows: Option<f32> = .None
+    pub rolls: Option<f32> = .None
+    pub pushes: Option<f32> = .None
 }
 /// One foot, see moves.Tread. A limp is two feet that differ.
 @derive(Copy, std.Json)
@@ -133,8 +146,8 @@ priv fn anybody() -> Vec<Joint> { [
     like("spine_03", [0.0, 0.0, 0.0], 13.0, 0.7, 0.95, 180.0),
     like("neck_01", [0.0, 0.0, 0.0], 11.0, 0.6, 0.95, 34.0),
     like("Head", [0.0, 0.0, 0.0], 12.0, 0.6, 0.95, 32.0),
-    like("upperarm", [0.0, -8.0, -74.0], 6.0, 0.4, 0.7, 83.0),
-    like("lowerarm", [0.0, -24.0, 0.0], 7.0, 0.4, 0.7, 69.0),
+    like("upperarm", [0.0, -6.0, -79.0], 7.0, 0.5, 0.7, 83.0),
+    like("lowerarm", [0.0, -20.0, 0.0], 9.0, 0.9, 0.8, 80.0),
     // the hand goes on where the forearm points
     like("hand", [0.0, 0.0, 0.0], 22.0, 0.6, 1.0, 4.0),
 ] }
@@ -143,7 +156,7 @@ priv fn like(name: str, turn: Vec<f32>, quick: f32, damp: f32, holds: f32, most:
 }
 
 pub fn Foot.tread(f: Foot, both: Foot) -> moves.Tread {
-    let t = moves.Tread {}
+    let t = moves.Tread { lands: 0.33 }
     for x in [both, f] {
         t.takes = x.takes ?? t.takes
         t.both = x.both ?? t.both
@@ -159,7 +172,7 @@ pub fn Foot.tread(f: Foot, both: Foot) -> moves.Tread {
 pub fn Gait.tramp(g: Gait) -> moves.Tramp {
     moves.Tramp {
         left: g.left.tread(g.both), right: g.right.tread(g.both), wide: g.wide, tall: g.tall, springs: g.springs, damps: g.damps, firm: g.firm,
-        twist: g.twist * DEGREES, drop: g.drop * DEGREES, stoop: g.stoop * DEGREES, braced: g.braced, starts: g.starts,
+        twist: g.twist * DEGREES, drop: g.drop * DEGREES, stoop: g.stoop * DEGREES, braced: g.braced, starts: g.starts, over: g.over,
     }
 }
 priv const DEGREES: f32 = 0.017453293

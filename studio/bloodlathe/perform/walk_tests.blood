@@ -1,0 +1,75 @@
+/// The plain walk of a first sheet on the free mannequin: what makes it look like somebody and not like a doll.
+namespace perform
+
+const MANNEQUIN: str = "library/parts/humanoid/mannequin-m.glb"
+
+/// How far a bone to the left of the body is ahead of its twin, seen from above, as an angle.
+priv fn ahead(at: Vec<math.Mat4>, l: u64, r: u64) -> f32 {
+    let d = at[l].w_axis.truncate().sub(at[r].w_axis.truncate())
+    std.f32.atan2(d.z, d.x)
+}
+priv fn of(m: model.Model, name: str) -> u64 fails { moves.Bad } { m.bone(name) ?? fail moves.Bad { why: "it has no $name" } }
+/// Every 30th of a second of the walk: pelvis turn, shoulder turn, the left heel over the ball of its foot, the left foot ahead of the hips, the left hand ahead of them.
+priv fn walked(m: model.Model, mv: model.Move) -> Vec<[f32; 5]> fails { moves.Bad } {
+    let (tl, tr, ul, ur, heel, ball, hand, hips) = (of(m, "thigh_l")?, of(m, "thigh_r")?, of(m, "upperarm_l")?, of(m, "upperarm_r")?, of(m, "foot_l")?, of(m, "ball_l")?, of(m, "hand_l")?, of(m, "pelvis")?)
+    let out: Vec<[f32; 5]> = []
+    for i in 0..(mv.seconds * 30.0).to_u64() {
+        let now: Vec<model.Stand> = [b.rest for b in m.bones]
+        mv.pose(i.to_f32() / 30.0, mut now)
+        let (at, bent): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+        m.stand(now, mut at, mut bent)
+        let z = at[hips].w_axis.z
+        out.push([ahead(at, tl, tr), ahead(at, ul, ur), at[heel].w_axis.y - at[ball].w_axis.y, at[heel].w_axis.z - z, at[hand].w_axis.z - z])
+    }
+    out
+}
+/// How much two curves go together: 1 the same, -1 against each other.
+priv fn together(rows: Vec<[f32; 5]>, a: u64, b: u64) -> f32 {
+    let n = rows.len().to_f32()
+    let (ma, mb): (f32, f32) = (0.0, 0.0)
+    for r in rows { ma += r[a] / n; mb += r[b] / n }
+    let (ab, aa, bb): (f32, f32, f32) = (0.0, 0.0, 0.0)
+    for r in rows { ab += (r[a] - ma) * (r[b] - mb); aa += (r[a] - ma) * (r[a] - ma); bb += (r[b] - mb) * (r[b] - mb) }
+    ab / (aa * bb).sqrt()
+}
+priv fn walk_of(m: model.Model, how: str) -> Played fails { moves.Bad, std.json.Bad, std.Malformed } {
+    let sheet = std.json.decode<Sheet>(first_sheet("somebody", 80.0, m, how)?)?
+    for s in sheet.moves { if s.name == "Walk" { return sheet.play(m, s, 1.0)? } }
+    fail moves.Bad { why: "its first sheet has no walk" }
+}
+
+@tag("compiled") test "shoulders turn against the hips, hands go with the other foot, and heels lift to push off" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        let p = walk_of(m, "")?
+        assert(p.fell is .None)
+        let rows = walked(m, p.made)?
+        assert(rows.len() > 20)
+        // as people do: the shoulders are well past a quarter of a round behind the hips, and not with them
+        assert(together(rows, 0, 1) < -0.15)
+        assert(together(rows, 3, 4) < -0.5)
+        let (low, high): (f32, f32) = (9.0, -9.0)
+        for r in rows { low = low.min(r[2]); high = high.max(r[2]) }
+        assert(high - low > 0.05)
+    }
+}
+
+@tag("compiled") test "every manner walks without a fall, and each at a pace of its own" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        let speeds: Vec<f32> = []
+        for how in MANNERS {
+            let p = walk_of(m, how)?
+            assert(p.fell is .None)
+            speeds.push(p.speed)
+        }
+        // weary is slower than at ease, brisk is faster
+        assert(speeds[2] < speeds[0])
+        assert(speeds[3] > speeds[0])
+    }
+}
+
+test "nobody walks in a way that isn't known" {
+    let none = manner("hopping") catch { _ => Manner { speed: -1.0 } }
+    assert(none.speed < 0.0)
+}
