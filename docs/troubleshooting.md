@@ -11,6 +11,7 @@
 | `NOT GOOD: drawn again it would come out better` | A remark, and the build goes on. The sides of that drawing don't fit one shape. If it shows in the model, [order that one again](drawings.md#when-a-drawing-is-wrong) |
 | `no empty eye sockets` | The eyes were drawn, or the magenta is not `#FF00FF`. The quick model keeps them painted on. `better` needs the sheet drawn again |
 | `its bones did not come` | You have the painted figure, but it can't move. The lines above say why, most often arms that aren't stretched out in `body.png` |
+| `couldn't find a pair of legs`, or `a place where the legs part` | Look at `body-beside.png`. A leg that ends too high, or is missing, has the colour of the backdrop: [another backdrop](notes.md#machines). Legs that touch: have `body.png` drawn again with the feet apart |
 | `Before it can go on, this is missing` | All that is missing, each with how to get it. You may not install programs? `sh tools/blood/clang-here.sh` puts Clang into your home folder, on Ubuntu and Debian |
 | `There is no ready-made Blood for MINGW…` | You are in Windows itself. [Do it inside Ubuntu in WSL](../README.md#windows-experimental) |
 | `Node 22 or newer, and here is …` | The Node of your Linux is too old: [how to get a newer one](../README.md#linux) |

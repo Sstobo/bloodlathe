@@ -39,6 +39,23 @@ priv fn Line.middle(l: Line, from: f64, to: f64, share: f64) -> f64 {
     best
 }
 
+/// What a body can't stand without. Fingers it can: then its hands stay stiff.
+const NEEDED: [str; 7] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "crown"]
+const NEEDED_TWICE: [str; 10] = ["clavicle", "upperarm", "lowerarm", "hand", "fingers", "thigh", "calf", "foot", "ball", "ball_leaf"]
+
+/// The same for a body whose joints are known already, such as a slim model that stands on those of the full one. given: their names.
+/// If its own can't be made out, that costs it nothing as long as no joint is missing among the given ones. They still have to be put in.
+pub fn Skin.stands_with(s: Skin, given: Vec<str>) -> Found fails { Unknown } {
+    try { s.stands()? } catch {
+        Unknown { name } => {
+            let need: Vec<str> = [n.clone() for n in NEEDED]
+            for n in NEEDED_TWICE { need.push("${n}_l"); need.push("${n}_r") }
+            for n in need { if !given.any({ g => g == n }) { fail Unknown { name } } }
+            Found { joints: [], tall: 0.0, notes: ["$name can't be made out on this one: it goes by the joints it was given"] }
+        },
+    }
+}
+
 /// An arm: the point it begins at, its rings, which of them is at the armpit, and from which one on to look for the widest of the hand.
 priv struct Reach { tip: u64, line: Line, pit: u64, hand: u64 }
 
@@ -122,7 +139,10 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
         let last = legs[0].rings[legs[0].rings.len() - 1].long.max(legs[1].rings[legs[1].rings.len() - 1].long)
         // half as thick all at once: that is the tip of a rag that hangs between the legs, no longer the leg
         let less = (rings[a].long / legs[0].rings[legs[0].rings.len() - 1].long).min(rings[b].long / legs[1].rings[legs[1].rings.len() - 1].long)
-        if a == b || less < 0.55 || rings[a].long.min(rings[b].long) > 1.5 * last { crotch = k.to_f64() - 0.5; break }
+        // below the knee, and still where the leg was, it is the top of a great boot
+        let moved = (rings[a].mid.x - legs[0].rings[legs[0].rings.len() - 1].mid.x).abs().max((rings[b].mid.x - legs[1].rings[legs[1].rings.len() - 1].mid.x).abs())
+        let boot = k < 50 && moved < 6.0 * step
+        if a == b || less < 0.55 && !boot || rings[a].long.min(rings[b].long) > 1.5 * last { crotch = k.to_f64() - 0.5; break }
         legs[0].rings.push(rings[a])
         legs[1].rings.push(rings[b])
     }
@@ -159,7 +179,11 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
 
     // the arms: over the skin from the crotch, the furthest point on each side that isn't leg
     let from: Vec<u32> = []
-    for i in 0..n { if s.main[i] && (high[i] - low - (crotch + 2.0) * step).abs() < 4.0 * step && (s.at[i].x - middle).abs() < 6.0 * step { from.push(i.to_u32()) } }
+    // a flat plate on a slim model has points at its corners only, and two unlike boots put the middle a little aside: then from further out
+    for wide in [6.0f64, 9.0, 13.0, 18.0] {
+        for i in 0..n { if s.main[i] && (high[i] - low - (crotch + 2.0) * step).abs() < 4.0 * step && (s.at[i].x - middle).abs() < wide * step { from.push(i.to_u32()) } }
+        if from.len() > 0 { break }
+    }
     if from.is_empty() { fail Unknown { name: "skin at the crotch" } }
     let far = s.walk(from)
     let leg = s.below(high, low, low + crotch * step)
@@ -219,10 +243,14 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
 
     // the head: from the furthest point on the middle line, the crown of a human or the nose of a beast, towards the body. The neck is narrow behind something wide
     let peak: Option<u64> = .None
-    for i in 0..n {
-        if !s.main[i] || (s.at[i].x - middle).abs() > 3.0 * step || high[i] < low + (crotch + 20.0) * step || far[i] >= FAR { continue }
-        if peak is .Some(p) && far[p] >= far[i] { continue }
-        peak = .Some(i)
+    // a square head has points at its corners only
+    for wide in [3.0f64, 6.0, 12.0] {
+        for i in 0..n {
+            if !s.main[i] || (s.at[i].x - middle).abs() > wide * step || high[i] < low + (crotch + 20.0) * step || far[i] >= FAR { continue }
+            if peak is .Some(p) && far[p] >= far[i] { continue }
+            peak = .Some(i)
+        }
+        if peak is .Some(_) { break }
     }
     let .Some(top_at) = peak else { fail Unknown { name: "a head" } }
     let line = s.line(top_at, step, 1.1 * tall)

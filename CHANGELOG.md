@@ -4,6 +4,9 @@ Newest first.
 
 **1 January 2027**
 
+- **Robots of flat plates get their bones.** A build could stop with `skin at the crotch` not found, after the fine model had found all its joints: the slim one has points at the corners of its plates only, and the search looked between them. Now it looks further out, and where it still finds nothing the slim model stands on the joints of the fine one. Build yours again, no new drawing needed
+- **Great boots no longer hide the legs.** Where a boot is much wider than the leg that comes out of it, the search took its top for the end of the leg and stopped with `a place where the legs part` not found. Your drawings are fine: build again
+- **Left and right unlike each other?** What to write for a robot with a cannon on one arm, or with two different boots: [Machines](docs/notes.md#machines)
 - **Fights seen live.** The stage in your browser now follows the path of an attack: whoever strikes goes forward over the floor, feet that stand stay on their spot, and the camera comes after. A model built before paths came plays as before. Build yours again to see it. [What a path is](docs/in-your-game.md#bones)
 - **Wings, necks and heads as large as in your picture.** They came in one usual size: a dragon could get wings ten times as wide as it is high, and tiny heads on endless necks. Now the questions ask how long they are in the picture, and the build goes by that. For one you have: `./bloodlathe wings NAME bat span=6`, or `"neck_long"`, `"neck_thick"` and `"head_long"` in its `brief.json`. [How](docs/creatures.md#beast-four-legs-and-long-necks)
 - **Horns, antlers and ears come out whole.** Their tips were cut off where the eight drawings of a head don't quite agree, and small ears went missing altogether. Build yours again, no new drawing needed
