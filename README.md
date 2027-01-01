@@ -50,6 +50,10 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 - **Only to test with?** `./bloodlathe fast NAME "who it is"` makes a model that moves from a line of words and one drawing, in a minute or two.
 - **Quick first.** Four or five drawings and a build of one to three minutes give you a model that moves. A finer pass comes after, only if you want it.
 
+<p align="center"><img src="turtle-gladiator.jpg" width="820" alt="A snapping turtle as a gladiator, in rusty iron armour and with a spiked maul, whole and from close by: wrinkled hide, rivets, scratches and rust"></p>
+
+<p align="center"><sub>A turtle gladiator after all the finer passes, as he stands in the stage. Iron, hide and shell each have their own shine.</sub></p>
+
 [Every step](docs/how-it-works.md)
 
 ## System requirements and setup
@@ -176,8 +180,7 @@ The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
 - **Crisp armour and weapons.** Rims, rivets, straps and blades come out as hard as they were drawn, and skin stays as soft. The quick first model gains most: it lost nearly all of this before. Build yours again, no new drawing needed
 - **Steel shines, cloth doesn't, and light goes into skin.** Your agent says what everything is made of, and every build gives each its own shine, its own grain and a normal map you can see. For one you have: `./bloodlathe materials NAME`. [How](AGENTS.md#what-it-is-made-of)
-
-  <img src="materials-preview.jpg" width="640" alt="A blacksmith from behind and his apron from close by, each twice. Left, as it was: smooth like plastic. Right, as it is now: light in the skin, pebbled leather, woven cloth"><br><sub>Left of each pair: before. Right: now.</sub>
+- **Much sharper from the same drawings.** The body takes its fine detail from your first picture and from the drawing of its head. Build yours again, no new drawing needed. [A turtle gladiator, close up](#how-it-works)
 - **Blow it up, and it comes apart** into its own heads, limbs and chunks, whatever it is. Every build makes the pieces. For one you have: `./bloodlathe explode NAME`. [More](docs/creatures.md#it-comes-apart)
 - **Fights that fit the fighter.** What a character holds stays above the floor and goes round the body, feet stand or step in place of sliding, and a heavy weapon is swung heavily. A game can go from one move to the next without skating. Build yours again. [What a game has to do](docs/in-your-game.md#bones)
 
