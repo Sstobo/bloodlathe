@@ -46,7 +46,7 @@ flowchart LR
 An image maker is good at drawing one character from many sides, and bad at 3D. So it only draws. Ordinary code does the 3D, the way a lathe cuts a shape from its outline.
 
 - **No 3D AI model and no graphics card.** The same drawings give the same model, on a Mac or a small Linux machine.
-- **Ready to move.** The `.glb` has bones and recorded moves, plus a walk worked out from the character's own weight.
+- **Ready to move.** The `.glb` has bones and recorded moves, plus a walk, a run and turns that carry the character's own weight.
 - **Only to test with?** `./bloodlathe fast NAME "who it is"` makes a model that moves from a line of words and one drawing, in a minute or two.
 - **Quick first.** Four or five drawings and a build of one to three minutes give you a model that moves. A finer pass comes after, only if you want it.
 
@@ -180,6 +180,9 @@ Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshl
 
 The latest big things. [Everything that changed](CHANGELOG.md), newest first.
 
+- **Everybody walks, turns and runs with their own weight.** A giant lands on the whole foot and sinks into it, somebody light flies over the ground, and feet that stand don't slide. New characters have it by themselves, older ones with [a few lines](docs/movement.md#running-and-turning), no new drawing needed
+
+  <a href="run-preview.mp4"><img src="run-preview.webp" width="480" alt="A turtle gladiator with a maul and a bog ogre run side by side, seen from the side and then from the front. The ogre is lower and heavier on its feet"></a><br><sub>The same run on two bodies. <a href="run-preview.mp4">▶ Watch it</a> (9 seconds, no sound). Made from a recorded jog by <a href="https://quaternius.com">Quaternius</a>, CC0.</sub>
 - **Crisp armour and weapons.** Rims, rivets, straps and blades come out as hard as they were drawn, and skin stays as soft. The quick first model gains most: it lost nearly all of this before. Build yours again, no new drawing needed
 - **Steel shines, cloth doesn't, and light goes into skin.** Your agent says what everything is made of, and every build gives each its own shine, its own grain and a normal map you can see. For one you have: `./bloodlathe materials NAME`. [How](AGENTS.md#what-it-is-made-of)
 - **Much sharper from the same drawings.** The body takes its fine detail from your first picture and from the drawing of its head. Build yours again, no new drawing needed. [A turtle gladiator, close up](#how-it-works)
