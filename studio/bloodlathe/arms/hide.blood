@@ -2,7 +2,8 @@
 namespace arms
 
 /// A piece of hide out of the drawing, evenly lit. dots: how many of its dots a metre has.
-struct Hide { w: u64, h: u64, dots: f32, c: Vec<math.Vec3> }
+/// soft: from a coarse picture, so its dots run into each other.
+struct Hide { w: u64, h: u64, dots: f32, soft: bool = false, c: Vec<math.Vec3> }
 
 /// Is there something on this dot, or only the plain ground?
 priv fn drawn(pic: image.Image, x: u64, y: u64) -> bool {
@@ -65,12 +66,11 @@ fn Hide.worn(body: model.Part, paint: image.Image, is_arm: Vec<bool>, behind: bo
     if far <= near || to <= from { return .None }
     // not its edges: there the paint is stretched
     let (y0, wide) = (near + (far - near) * 0.22, (far - near) * 0.56)
-    let dots = 160.0 / wide.max(to - from)
+    let dots = 256.0 / wide.max(to - from)
     let (w, n) = ((wide * dots).to_u64() + 1, ((to - from) * dots).to_u64() + 1)
     if w < 24 || n < 24 { return .None }
-    let h = Hide { w, h: n, dots, c: Vec.filled(w * n, math.Vec3.ZERO) }
+    let h = Hide { w, h: n, dots, soft: true, c: Vec.filled(w * n, math.Vec3.ZERO) }
     let high: Vec<f32> = Vec.filled(w * n, -1.0e9f32)
-    let (pw, ph) = (paint.w.to_u64(), paint.h.to_u64())
     for t in 0..body.count / 3 {
         let q = [corner(body, t * 3 + k) for k in 0u64..3]
         if !(is_arm[q[0]] && is_arm[q[1]] && is_arm[q[2]]) { continue }
@@ -90,8 +90,7 @@ fn Hide.worn(body: model.Part, paint: image.Image, is_arm: Vec<bool>, behind: bo
             high[y * w + x] = up
             let u = number(body.points, q[0] * model.POINT + 24) * (1.0 - b - c) + number(body.points, q[1] * model.POINT + 24) * b + number(body.points, q[2] * model.POINT + 24) * c
             let v = number(body.points, q[0] * model.POINT + 28) * (1.0 - b - c) + number(body.points, q[1] * model.POINT + 28) * b + number(body.points, q[2] * model.POINT + 28) * c
-            let o = (std.num.min((v.max(0.0) * ph.to_f32()).to_u64(), ph - 1) * pw + std.num.min((u.max(0.0) * pw.to_f32()).to_u64(), pw - 1)) * 4
-            h.c[y * w + x] = math.Vec3.new(light_of(paint.pixels[o]), light_of(paint.pixels[o + 1]), light_of(paint.pixels[o + 2]))
+            h.c[y * w + x] = smooth_at(paint, u, v)
         } }
     }
     // a hole takes what lies beside it
@@ -103,7 +102,12 @@ fn Hide.worn(body: model.Part, paint: image.Image, is_arm: Vec<bool>, behind: bo
 }
 /// Laid out without end: every other piece is turned over, so that no seam shows.
 priv fn Hide.at(h: Hide, across: f32, along: f32) -> math.Vec3 {
-    h.c[folded(along * h.dots, h.h) * h.w + folded(across * h.dots, h.w)]
+    let (x, y) = (across * h.dots, along * h.dots)
+    if !h.soft { return h.c[folded(y, h.h) * h.w + folded(x, h.w)] }
+    let (x0, y0) = (x.floor(), y.floor())
+    let (a, b) = (folded(x0, h.w), folded(x0 + 1.0, h.w))
+    let (c, d) = (folded(y0, h.h) * h.w, folded(y0 + 1.0, h.h) * h.w)
+    h.c[c + a].lerp(h.c[c + b], x - x0).lerp(h.c[d + a].lerp(h.c[d + b], x - x0), y - y0)
 }
 priv fn folded(v: f32, n: u64) -> u64 {
     let m = n.to_f32()

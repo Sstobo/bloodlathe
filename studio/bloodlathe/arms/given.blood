@@ -539,7 +539,7 @@ pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails {
             slimmed(mut body.points, arms, drawn, j, sign, tall)
             slimmed(mut hem, edge, drawn, j, sign, tall)
             let length = (wrist.x * sign - cut).max(0.0) + long * 0.42
-            trimmed(mut piece, first, cut - 0.0015 * tall, sign, 0.006 * tall, length)
+            trimmed(mut piece, first, cut - 0.0015 * tall, sign, 0.11 * long, length * 0.7)
             let last = piece.points.len() / model.POINT
             moulded(mut piece, first, last, j, sign, length, tall)
             let seam = Seam { cut: j.clone(), sign, from: first, to: last, long: length, colours: move colours }
@@ -577,6 +577,11 @@ pub fn given(mut m: model.Model, plain: model.Model, wish: Wish) -> Told fails {
         hidden_under(mut look, from, Hide.of(sheet, false, long, w.metal)?, Hide.of(sheet, true, long, w.metal)?)
         claw = claw_colour(sheet)
     } else if top is .Some(top) && palm is .Some(palm) {
+        // cut out of a figure of any size, and laid on a hand of a person's: as fine there as on its own arm
+        let as_large = w.hand * tall / (from.high.x - theirs.at[there(arm, "hand_l")?].x)
+        let (top, palm) = (top.clone(), palm.clone())
+        top.dots = top.dots * as_large
+        palm.dots = palm.dots * as_large
         hidden_under(mut look, from, top, palm)
     } else { for i in 0..look.pixels.len() / 4 {
         look.pixels[i * 4] = byte_of(light_of(look.pixels[i * 4]) * by.x)
