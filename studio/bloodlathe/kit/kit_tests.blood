@@ -79,6 +79,7 @@ test "so does one body with eight legs or six round it" { on_points(Chain.told([
 priv fn on_points(c: Chain) fails { image.Error, model.Bad } {
     let (segment, skull, leg) = (box("segment", math.Vec3.new(0.65, 0.5, 0.5))?, box("skull", math.Vec3.new(0.6, 0.6, 0.6))?, box("leg", math.Vec3.new(0.1, 1.0, 0.1))?)
     let m = c.built { name => if name == "segment" { .Some(segment.clone()) } else if name == "skull" { .Some(skull.clone()) } else if name == "leg" { .Some(leg.clone()) } else { .None } }?
+    let hangs = hung_on(m)
     for a in crawling() {
         let mv = c.goes(m, a)
         let (now, at, skin): (Vec<model.Stand>, Vec<math.Mat4>, Vec<math.Mat4>) = ([], [], [])
@@ -94,7 +95,10 @@ priv fn on_points(c: Chain) fails { image.Error, model.Bad } {
             for k in 0..c.pairs() { for side in 0u64..2 {
                 let i = k * 2 + side
                 let bone = m.bone("Leg$k${if side == 0 { "L" } else { "R" }}Blade") ?? 0
-                let tip = at[bone].transform_point3(math.Vec3.new(0.0, -(1.0 - c.joints[1]) * c.leg * c.fat(k), 0.0))
+                // the spot of its skin that is lowest: always the same one, for the blade keeps its slant
+                let spot = hangs[bone][0]
+                for p in hangs[bone] { if at[bone].transform_point3(p).y < at[bone].transform_point3(spot).y - 0.001 { spot = p } }
+                let tip = at[bone].transform_point3(spot)
                 assert(tip.y > -0.01)
                 highest = highest.max(tip.y)
                 if tip.y < 0.004 {
@@ -111,6 +115,54 @@ priv fn on_points(c: Chain) fails { image.Error, model.Bad } {
         assert(hi - lo < 0.15)
         if c.round == 0 || a.name != "Strike" { assert((highest > 0.1) == (a.name == "Walk" || a.name == "Charge")) }
     }
+}
+
+test "whatever strikes keeps its sting, its claws and its belly out of the ground, and its feet on it" {
+    for words in [["round=12", "leg=2.2", "claw=1.6"], ["round=8", "leg=1.8", "claw=1.8"], ["round=4", "leg=1.5", "claw=2.5"], ["many=5", "leg=2.0", "claw=2.0"]] {
+        let c = Chain.told(words)?
+        // a sting three times as long as the body is high, and a body longer than wide
+        let parts = [("segment", box("segment", math.Vec3.new(0.9, 0.5, if c.round > 0 { 1.5 } else { 0.5 }))?), ("skull", box("skull", math.Vec3.new(0.6, 0.6, 0.6))?), ("leg", box("leg", math.Vec3.new(0.1, 1.0, 0.1))?), ("claw", box("claw", math.Vec3.new(0.15, 1.0, 0.15))?), ("tail", box("tail", math.Vec3.new(0.4, 0.4, 1.9))?)]
+        let m = c.built { name => for p in parts { if p.0 == name { return .Some(p.1.clone()) } }; .None }?
+        let hangs = hung_on(m)
+        for a in crawling() {
+            let mv = c.goes(m, a)
+            let (now, at, skin): (Vec<model.Stand>, Vec<math.Mat4>, Vec<math.Mat4>) = ([], [], [])
+            let was: Vec<math.Vec3> = []
+            let frames = (a.seconds * 60.0).to_u64()
+            for f in 0..=frames {
+                now.clear()
+                for b in m.bones { now.push(b.rest) }
+                mv.pose(a.seconds * f.to_f32() / frames.to_f32() * 0.9999, mut now)
+                m.stand(now, mut at, mut skin)
+                let low = Vec.filled(m.bones.len(), 99.0f32)
+                for b in 0..m.bones.len() { for p in hangs[b] { low[b] = low[b].min(at[b].transform_point3(p).y) } }
+                for b in 0..m.bones.len() {
+                    assert(low[b] > -0.01)
+                    // only the front pair is lifted
+                    if a.name == "Strike" && m.bones[b].name.ends_with("Blade") && !(c.round > 0 && m.bones[b].name.starts_with("Leg0")) { assert(low[b] < 0.01) }
+                }
+                // and nothing jumps: no joint goes more than 20 cm in a sixtieth of a second
+                for b in 0..m.bones.len() {
+                    let p = at[b].transform_point3(math.Vec3.ZERO)
+                    if f > 0 { assert(p.distance(was[b]) < 0.2); was[b] = p } else { was.push(p) }
+                }
+            }
+        }
+    }
+}
+
+test "the check measures a slide, and only a slide, also twenty metres behind the head" {
+    let c = Chain.told(["many=20", "thin=0.4"])?
+    let (segment, skull, leg) = (box("segment", math.Vec3.new(0.65, 0.5, 0.5))?, box("skull", math.Vec3.new(0.6, 0.6, 0.6))?, box("leg", math.Vec3.new(0.1, 1.0, 0.1))?)
+    let m = c.built { name => if name == "segment" { .Some(segment.clone()) } else if name == "skull" { .Some(skull.clone()) } else if name == "leg" { .Some(leg.clone()) } else { .None } }?
+    for a in crawling() { m.moves.push(c.goes(m, a)) }
+    for k in 0u64..3 { assert(walked(m, k).1 < 0.02) }
+    // the whole body pushed 15 cm ahead in the course of a walk, and back again
+    let one = m.moves[1].tracks.find_index { t => t.bone == 0 && !t.places.is_empty() } ?? 0
+    let n = m.moves[1].tracks[one].places.len()
+    for i in 0..n { m.moves[1].tracks[one].places[i].z += 0.15 * std.f32.sin(std.f32.PI * i.to_f32() / (n - 1).to_f32()) }
+    let worst = walked(m, 1).1
+    assert(worst > 0.1 && worst < 0.4)
 }
 
 test "a limb cut through is closed again, and nothing sticks out of the cut" {
