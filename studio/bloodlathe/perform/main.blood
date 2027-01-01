@@ -94,6 +94,7 @@ pub fn first_sheet(name: str, kilos: f32, m: model.Model, how: str) -> str fails
     if hips > 0.17 { words.push("\"wide\": ${hundredths((hips * 0.9).min(0.5))}") }
     let walk = if words.is_empty() { "" } else { "\n  \"walk\": {${std.text.join(words, ", ")}}," }
     let speed = 1.2 * slow * (1.0 - 0.15 * stout(f.leg, kilos)) * manner(how)?.speed
+    let fast = 3.7 * slow * (1.0 - 0.25 * stout(f.leg, kilos)) * mix(1.0, manner(how)?.speed, 0.6)
     """
     {
       "name": "$name",
@@ -101,7 +102,10 @@ pub fn first_sheet(name: str, kilos: f32, m: model.Model, how: str) -> str fails
       "pace": ${hundredths(1.0 / slow)},$walk
       "moves": [
         {"name": "Stand", "loops": true, "steps": [{"stand": 8}]},
-        {"name": "Walk", "loops": true, "steps": [{"walk": ${hundredths(speed)}}]}
+        {"name": "Walk", "loops": true, "steps": [{"walk": ${hundredths(speed)}}]},
+        {"name": "Run", "loops": true, "steps": [{"run": ${hundredths(fast)}}]},
+        {"name": "Turn_Left", "steps": [{"stand": 1.5, "turn": 90, "steady": true}]},
+        {"name": "Turn_Right", "steps": [{"stand": 1.5, "turn": -90, "steady": true}]}
       ]
     }
     """

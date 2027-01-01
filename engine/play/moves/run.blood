@@ -1,0 +1,206 @@
+/// Running: from one foot to the other through the air. The same body and the same feet as in `Stride`, with another sum for the legs. A leg
+/// throws the weight up for as long as its foot stands, just so hard that it flies for as long as it should, and where the next foot comes
+/// down decides whether it goes faster or slower (Raibert 1986): farther ahead brakes. In the air nothing holds it, so trunk and arms have to
+/// balance each other.
+namespace moves
+
+/// Where the pressure is as a foot leaves, from the ankle to the joint of the toes, and where it is on the average.
+priv const FRONT: f32 = 1.2
+priv const MID: f32 = 1.0
+
+/// So slow a walk can take over, as a share of how fast a leg of that length can walk at all.
+priv const CALM: f32 = 0.3
+/// Whoever stands broader than this, in leg lengths to each side, can't go over from a run into a walk without a stop.
+priv const BROAD: f32 = 0.2
+
+/// How somebody runs. Seconds, leg lengths and radians as in `Tramp`.
+@derive(Copy)
+pub struct Dash {
+    /// how long one foot stands, and how long both are in the air after it
+    pub stands: f32 = 0.22
+    pub airs: f32 = 0.11
+    /// from the middle to each foot: runners nearly tread on one line
+    pub wide: f32 = 0.06
+    /// how far the leg is stretched as it lands
+    pub tall: f32 = 0.975
+    /// how high the heel comes up behind, and how high the foot passes over the ground
+    pub kicks: f32 = 0.2
+    /// how far the trunk leans ahead
+    pub leans: f32 = 0.11
+    /// how far the heel is up as the foot leaves, and how the foot lands
+    pub push: f32 = 0.85
+    pub lands: f32 = 0.08
+    /// how much the hips turn with the legs and hang on the side that has no foot down
+    pub twist: f32 = 0.14
+    pub drop: f32 = 0.05
+    /// how firmly the legs hold the body to its bounce, in radians a second
+    pub springs: f32 = 22.0
+}
+
+/// How long it takes from one landing to the next.
+pub fn Dash.step(d: Dash) -> f32 { d.stands + d.airs }
+
+/// From a walk into a run, as the body comes over the foot that stands: the run begins in the middle of that foot's time, with the other one on its way.
+fn Stride.sets_off(mut s: Stride) {
+    s.runs = true
+    s.ebbs = 0
+    s.rounds = false
+    s.catches = false
+    s.t = 0.5 * s.dash.stands
+    s.enters = (s.t + s.dash.airs) / (s.dash.step() + s.dash.airs)
+    s.shift = math.Vec3.ZERO
+    s.goes = level(s.body.speed)
+    s.land = level(s.soles[s.swing].at)
+    for i in 0u64..2 { s.soles[i].from = s.soles[i].at; s.soles[i].from_face = s.soles[i].face; s.soles[i].from_tip = s.soles[i].tip; s.soles[i].from_high = s.soles[i].high }
+}
+
+/// How high the middle of the weight should be and how fast it should rise, `t` seconds after the landing, beside where it lands; and the push, in pulls of the earth.
+priv fn Dash.bounce(d: Dash, t: f32) -> (f32, f32, f32) {
+    let whole = d.step()
+    let falls = PULL * d.airs * 0.5
+    let w = std.f32.PI / d.stands
+    let (sin, cos) = std.f32.sin_cos(w * t)
+    let high = -falls * t + PULL * whole * 0.5 * (t - sin / w) - 0.5 * PULL * t * t
+    (high, -falls + PULL * whole * 0.5 * (1.0 - cos) - PULL * t, whole / d.stands * 0.5 * std.f32.PI * sin)
+}
+
+/// How far each foot comes down from the middle: on nearly one line, and broader as the run ebbs into a walk.
+priv fn Stride.apart(s: Stride) -> f32 { mix(s.dash.wide, s.tramp.wide, 0.35 * s.ebbs.to_f32().min(2.0)) }
+
+fn Stride.run_tick(mut s: Stride, ground: (f32, f32) -> f32) {
+    let dt = STRIDE_TICK
+    let d = s.dash
+    let leg = s.frame.leg
+    let whole = d.step()
+    s.t += dt
+    let on = 1 - s.swing
+    let centre = s.body.centre
+    let speed = level(s.body.speed)
+    s.goes = s.goes.lerp(speed, 1.0 - std.f32.exp(-dt * 2.0 / whole))
+    s.catches = !s.hurries && s.tramp.wide > BROAD
+    let wants = s.way()
+    let up = 0.0f32
+    let hips = s.body.limbs[0]
+    let floor = s.soles[on].at.y
+    let toes = s.frame.at[s.frame.toes[on]].z - s.frame.at[s.frame.foot[on]].z
+    let heavy = s.body.kg
+    // where the next foot goes: under the middle of the way it will carry, and farther ahead by what there is too much of speed
+    let left = (whole - s.t).max(0.0)
+    let goes = if s.t > d.stands { speed } else { s.goes }
+    let high = (centre.y - floor).max(0.3 * leg)
+    let over = goes.sub(wants).scale(0.55 * high / (PULL * whole))
+    let most = over.length()
+    if most > 0.25 * leg { over = over.scale(0.25 * leg / most) }
+    let face = s.looks(left)
+    let under = level(centre).add(goes.scale(left + 0.5 * d.stands)).add(over)
+    let spot = under.add(turned(face).mul_vec3(math.Vec3.new(side(s.swing) * s.apart() * leg, 0.0, -MID * toes)))
+    s.land = if s.t < 2.0 * dt { spot } else { level(s.land).lerp(spot, 1.0 - std.f32.exp(-25.0 * dt)) }
+    s.land.y = ground(s.land.x, s.land.z)
+    s.off = over.length()
+    let press = level(s.soles[on].at)
+    if s.t < d.stands {
+        // it lands with the leg this far ahead: the faster it goes by now, the farther, and the lower it runs
+        let far = ((if s.hurries { s.goes.length().min(wants.length()) } else { s.goes.length() }) * 0.5 * d.stands - MID * toes).min(0.7 * leg)
+        let r = leg * d.tall
+        let f: view Frame = s.frame
+        let lands = floor + f.at[f.foot[on]].y + (r * r - far * far).sqrt() + f.at[f.hips].y - f.at[f.thigh[on]].y + (centre.y - hips.at.y)
+        let (rises, fast, share) = d.bounce(s.t)
+        let k = d.springs
+        // whoever is far too low comes up over a few steps, and doesn't shoot up in one
+        let most_off = 0.04 * leg
+        up = heavy * (PULL * share + k * k * (lands + rises - centre.y).max(-most_off).min(most_off) + 2.0 * k * (fast - s.body.speed.y)) * soft(0.0, 0.12 * d.stands, s.t)
+        up = up.max(0.0).min(4.5 * heavy * PULL)
+        // the pressure rolls from the heel to the ball
+        press = press.add(turned(s.soles[on].face).mul_vec3(math.Vec3.Z.scale(FRONT * toes * soft(-0.3, 0.5, s.t / d.stands))))
+        s.leans = s.leans.lerp(s.body.tips, 1.0 - std.f32.exp(-20.0 * dt))
+        let tips = s.leans
+        let way = press.sub(centre)
+        way.y = floor - centre.y
+        let push = math.Vec3.new((way.x * up - tips.z) / way.y, up, (tips.x + way.z * up) / way.y)
+        let slide = level(push).length()
+        if slide > 0.9 * up { push = math.Vec3.new(push.x * 0.9 * up / slide, up, push.z * 0.9 * up / slide) }
+        s.body.push(0, push, centre)
+        s.load = push
+    } else {
+        s.load = math.Vec3.ZERO
+        s.leans = s.leans.scale(0.95)
+    }
+    s.press = press
+    let (ahead, lifts, _) = s.beat()
+    let sink = s.sink.to(-lifts, 14.0, dt)
+    s.body.limbs[0].want = turned(s.face - d.twist * ahead).mul(math.Quat.from_rotation_z(-d.drop * sink + s.tilts())).mul(math.Quat.from_rotation_x(if s.hurries { d.leans } else { -0.5 * d.leans }))
+    if !s.body.shells.is_empty() {
+        for i in 0u64..2 {
+            let g = s.leg(i)
+            s.body.leg(s.frame.thigh[i], g.hip, g.thigh, dt)
+        }
+    }
+    // in the air it can still pull its legs against its trunk
+    s.body.tick(dt, s.tramp.braced * leg * up.max(0.35 * heavy * PULL))
+    s.run_feet(ground)
+    if s.body.centre.y - floor < 0.5 * (PULL / (s.omega * s.omega)) || level(s.body.centre).distance(level(s.soles[on].at)) > 2.2 * leg { s.fallen = true }
+}
+
+/// The foot on the ground rolls off over its ball; the other one swings from where it left, heel up behind, through under the hips and down.
+priv fn Stride.run_feet(mut s: Stride, ground: (f32, f32) -> f32) {
+    let d = s.dash
+    let whole = d.step()
+    let on = 1 - s.swing
+    let long = whole + d.airs
+    for i in 0u64..2 {
+        let f = s.soles[i]
+        if i == on && s.t < d.stands {
+            let heel = -d.push * soft(0.4, 1.0, s.t / d.stands)
+            f.high = 0.0
+            f.tip += (heel - f.tip) * (1.0 - std.f32.exp(-STRIDE_TICK * 38.0))
+            f.from = f.at
+            f.from_face = f.face
+            f.from_tip = f.tip
+            f.from_high = 0.0
+            s.soles[i] = f
+            continue
+        }
+        let u = ((if i == on { s.t - d.stands } else { s.t + d.airs }) / long).min(1.0)
+        // a foot that was on its way already as the run began has passed the other one: it only comes down, and doesn't kick up again
+        let passed = i != on && s.enters > 0.0
+        if i != on { u = ((u - s.enters) / (1.0 - s.enters)).max(0.0) }
+        // the one that has just left doesn't know yet where it will land: as far past the other as that one came past it
+        let to = if i == on { level(s.land).add(s.goes.scale(whole)).add(turned(s.face).mul_vec3(math.Vec3.X.scale(side(i) * 2.0 * s.apart() * s.frame.leg))) } else { level(s.land) }
+        let way = soft(0.0, 1.0, u)
+        let at = level(f.from).lerp(to, way)
+        at.y = mix(f.from.y, ground(to.x, to.z), way).max(ground(at.x, at.z))
+        f.at = at
+        f.face = f.from_face + wrap(s.looks((1.0 - u) * long) + side(i) * s.tramp.of(i).out * 0.5 - f.from_face) * soft(0.0, 0.9, u)
+        // up quickly behind, low as it reaches ahead
+        let bow = 6.75 * u * (1.0 - u) * (1.0 - u)
+        f.high = d.kicks * s.frame.leg * bow * (if passed { 0.2 } else { 1.0 }) + f.from_high * (1.0 - u) * (1.0 - u)
+        let back = -d.push - 0.35
+        f.tip = if passed { mix(f.from_tip, d.lands, soft(0.0, 0.92, u)) } else if u < 0.3 { mix(f.from_tip, back, soft(0.0, 0.3, u)) } else { mix(back, d.lands, soft(0.3, 0.92, u)) }
+        s.soles[i] = f
+    }
+    if s.t < whole { return }
+    let down = s.swing
+    s.enters = 0.0
+    s.soles[down].at = s.land
+    s.soles[down].high = 0.0
+    s.soles[down].trod = true
+    s.soles[down].from = s.land
+    s.steps += 1
+    s.t -= whole
+    s.swing = on
+    if s.hurries && s.way().length() > 0.05 { s.ebbs = 0; return }
+    s.ebbs += 1
+    // nobody stops out of a run at once: it runs on, each foot farther ahead, until a walk can hold it
+    if s.ebbs < 2 || s.goes.length() > s.way().length().max(CALM * (PULL * s.frame.leg).sqrt()) { return }
+    // down to a walk, or to a stand
+    s.runs = false
+    s.high = s.body.limbs[0].at.y
+    s.shift = math.Vec3.ZERO
+    // the other foot is in the air already, and goes on from there
+    s.lift(on, 0.0)
+    s.soles[on].from = s.soles[on].at
+    s.soles[on].from_face = s.soles[on].face
+    s.soles[on].from_tip = s.soles[on].tip
+    s.soles[on].from_high = s.soles[on].high
+    s.plan(ground)
+}

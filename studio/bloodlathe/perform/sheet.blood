@@ -19,6 +19,7 @@ pub struct Sheet {
     /// how much it breathes and shifts its weight while it stands: 0 is a statue
     pub idles: f32 = 1.0
     pub walk: Gait = Gait {}
+    pub run: Running = Running {}
     pub hangs: Vec<Hang> = []
     pub acts: Vec<Act> = []
     /// what is saved in the model, each a move of its own
@@ -75,6 +76,19 @@ pub struct Gait {
     pub rolls: Option<f32> = .None
     pub pushes: Option<f32> = .None
 }
+/// How it runs, if the build's own guess from its weight and manner won't do. Times in seconds, angles in degrees, the rest in leg lengths: see moves.Dash.
+/// arms: how far they swing. elbows: how far they are bent. counters: how far the chest turns against the hips.
+@derive(std.Json)
+pub struct Running {
+    pub stands: Option<f32> = .None
+    pub airs: Option<f32> = .None
+    pub wide: Option<f32> = .None
+    pub kicks: Option<f32> = .None
+    pub leans: Option<f32> = .None
+    pub arms: Option<f32> = .None
+    pub elbows: Option<f32> = .None
+    pub counters: Option<f32> = .None
+}
 /// One foot, see moves.Tread. A limp is two feet that differ.
 @derive(Copy, std.Json)
 pub struct Foot {
@@ -118,7 +132,8 @@ pub struct Beat { pub lasts: f32, pub takes: Option<f32> = .None, pub pose: Vec<
 /// A move. loops: one round of its only step, standing or walking on the spot.
 @derive(std.Json)
 pub struct Scene { pub name: str, pub loops: bool = false, pub steps: Vec<Step>, pub bag: Option<Bag> = .None }
-/// One thing after the other: `stand` for so many seconds, `walk` at so many metres a second, or an `act` by its name.
+/// One thing after the other: `stand` for so many seconds, `walk` or `run` at so many metres a second, or an `act` by its name.
+/// turn: it turns by so many degrees meanwhile, to its left. Standing it does that at once, on its way in an even bend.
 /// until: walk until the hips are this near the bag; else for `seconds`. steady: and not before it has its feet under it again.
 /// go: where an act throws it, rows of a moment and metres a second ahead. starts: how soon the first foot leaves the ground.
 /// lifts: after so long somebody pulls the bag away.
@@ -126,6 +141,8 @@ pub struct Scene { pub name: str, pub loops: bool = false, pub steps: Vec<Step>,
 pub struct Step {
     pub stand: Option<f32> = .None
     pub walk: Option<f32> = .None
+    pub run: Option<f32> = .None
+    pub turn: f32 = 0.0
     pub act: Option<str> = .None
     pub seconds: f32 = 3.0
     pub until: Option<f32> = .None

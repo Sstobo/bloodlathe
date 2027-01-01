@@ -32,6 +32,22 @@ priv fn together(rows: Vec<[f32; 5]>, a: u64, b: u64) -> f32 {
     for r in rows { ab += (r[a] - ma) * (r[b] - mb); aa += (r[a] - ma) * (r[a] - ma); bb += (r[b] - mb) * (r[b] - mb) }
     ab / (aa * bb).sqrt()
 }
+/// One move of a first sheet, by its name.
+priv fn first(m: model.Model, kilos: f32, name: str) -> Played fails { moves.Bad, std.json.Bad, std.Malformed } {
+    let sheet = std.json.decode<Sheet>(first_sheet("somebody", kilos, m, "")?)?
+    for s in sheet.moves { if s.name == name { return sheet.play(m, s, 1.0)? } }
+    fail moves.Bad { why: "its first sheet has no $name" }
+}
+/// Where the hips are as a move ends, and where they look, in degrees to the left.
+priv fn ends(m: model.Model, mv: model.Move) -> (math.Vec3, f32) fails { moves.Bad } {
+    let now: Vec<model.Stand> = [b.rest for b in m.bones]
+    mv.pose(mv.seconds, mut now)
+    let (at, bent): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+    m.stand(now, mut at, mut bent)
+    let (l, r) = (of(m, "thigh_l")?, of(m, "thigh_r")?)
+    let d = at[l].w_axis.truncate().sub(at[r].w_axis.truncate())
+    (at[of(m, "pelvis")?].w_axis.truncate(), std.f32.atan2(-d.z, d.x) * 180.0 / std.f32.PI)
+}
 priv fn walk_of(m: model.Model, how: str) -> Played fails { moves.Bad, std.json.Bad, std.Malformed } {
     let sheet = std.json.decode<Sheet>(first_sheet("somebody", 80.0, m, how)?)?
     for s in sheet.moves { if s.name == "Walk" { return sheet.play(m, s, 1.0)? } }
@@ -72,4 +88,63 @@ priv fn walk_of(m: model.Model, how: str) -> Played fails { moves.Bad, std.json.
 test "nobody walks in a way that isn't known" {
     let none = manner("hopping") catch { _ => Manner { speed: -1.0 } }
     assert(none.speed < 0.0)
+}
+
+@tag("compiled") test "a run leaves the ground, and a heavy body runs slower than a light one" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        let (light, heavy) = (first(m, 75.0, "Run")?, first(m, 600.0, "Run")?)
+        assert(light.fell is .None && heavy.fell is .None)
+        assert(light.speed > 3.0)
+        assert(heavy.speed < 0.9 * light.speed)
+        let (l, r) = (of(m, "ball_l")?, of(m, "ball_r")?)
+        let (least, most): (f32, f32) = (9.0, -9.0)
+        for i in 0..(light.made.seconds * 60.0).to_u64() {
+            let now: Vec<model.Stand> = [b.rest for b in m.bones]
+            light.made.pose(i.to_f32() / 60.0, mut now)
+            let (at, bent): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+            m.stand(now, mut at, mut bent)
+            let low = at[l].w_axis.y.min(at[r].w_axis.y)
+            least = least.min(low)
+            most = most.max(low)
+        }
+        assert(most - least > 0.02)
+    }
+}
+
+@tag("compiled") test "a turn ends where it was to look, on both feet, light or heavy" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        for kilos in [75.0f32, 600.0] {
+            for (name, to) in [("Turn_Left", 90.0f32), ("Turn_Right", -90.0f32)] {
+                let p = first(m, kilos, name)?
+                assert(p.fell is .None)
+                assert(p.made.seconds < 4.0)
+                let (at, looks) = ends(m, p.made)?
+                assert((looks - to).abs() < 8.0)
+                assert(at.x.abs() < 0.3 && at.z.abs() < 0.3)
+            }
+        }
+    }
+}
+
+@tag("compiled") test "from a walk into a run it goes on ahead, and out of a run it comes to a stand" {
+    provide { std.sys.Host } {
+        let m = model.read(std.sys.Fs.read(MANNEQUIN)?)?
+        let sheet = std.json.decode<Sheet>("""
+            {"name": "x", "kilos": 400, "moves": [
+                {"name": "Walk", "steps": [{"walk": 1.2, "seconds": 2}]},
+                {"name": "Into", "steps": [{"walk": 1.2, "seconds": 2}, {"run": 3, "seconds": 1}]},
+                {"name": "Out", "steps": [{"walk": 1.2, "seconds": 2}, {"run": 3, "seconds": 1}, {"walk": 1.2, "seconds": 2}, {"stand": 1.5}]}]}
+            """)?
+        let far: Vec<f32> = []
+        for s in sheet.moves {
+            let p = sheet.play(m, s, 1.0)?
+            assert(p.fell is .None)
+            far.push(ends(m, p.made)?.0.z)
+        }
+        // it set off backwards once, thrown back by a foot far ahead
+        assert(far[1] > far[0] + 1.0)
+        assert(far[2] > far[1] + 1.5)
+    }
 }
