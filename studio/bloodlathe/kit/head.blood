@@ -10,18 +10,19 @@ pub fn mouth_of(p: image.Image, lo: math.Vec3, hi: math.Vec3) -> Mouth fails { m
     let w = p.w.to_u64()
     let side = w / 4
     let high = p.h.to_u64() / 2
+    let back = Backdrop.of(p)
     let (x0, x1, y0, y1) = (side, 0u64, high, 0u64)
-    for y in 0..high { for x in 0..side { if !blue(p, y * w + side * 2 + x) { x0 = std.num.min(x0, x); x1 = std.num.max(x1, x); y0 = std.num.min(y0, y); y1 = std.num.max(y1, y) } } }
+    for y in 0..high { for x in 0..side { if !back.at(p, y * w + side * 2 + x) { x0 = std.num.min(x0, x); x1 = std.num.max(x1, x); y0 = std.num.min(y0, y); y1 = std.num.max(y1, y) } } }
     if x1 <= x0 + 20 { fail model.Bad { why: "no head in the left profile" } }
     let (wide, tall) = ((hi.z - lo.z) / (x1 - x0).to_f32(), (hi.y - lo.y) / (y1 - y0).to_f32())
     // for each column the first opening under the upper jaw that has jaw below it
     let gaps: Vec<(f32, f32, f32)> = []
     for x in x0 + 2..x1 {
         let y = y0
-        while y < y1 && blue(p, y * w + side * 2 + x) { y += 1 }
-        while y < y1 && !blue(p, y * w + side * 2 + x) { y += 1 }
+        while y < y1 && back.at(p, y * w + side * 2 + x) { y += 1 }
+        while y < y1 && !back.at(p, y * w + side * 2 + x) { y += 1 }
         let top = y
-        while y <= y1 && blue(p, y * w + side * 2 + x) { y += 1 }
+        while y <= y1 && back.at(p, y * w + side * 2 + x) { y += 1 }
         if y >= y1 || y - top < 4 {
             if gaps.len() > side / 12 { break }
             gaps.clear()

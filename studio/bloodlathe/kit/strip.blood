@@ -1,22 +1,17 @@
-/// A neck or a tail, drawn as three straight rows on blue: from above, from the side, from below. Read here as one round, tapering hide.
+/// A neck or a tail, drawn as three straight rows on a plain backdrop: from above, from the side, from below. Read here as one round, tapering hide.
 namespace kit
 
 /// across: for each row and each column the first and last dot of the figure. from and wide: the columns all three rows share.
 pub struct Strip { pub pic: image.Image, pub slants: Option<image.Image>, across: Vec<Vec<math.Vec2>>, from: u64, wide: u64, pub girth: f32 }
 
-/// Is this dot the blue backdrop?
-pub fn blue(p: image.Image, k: u64) -> bool {
-    let (r, g, b) = (p.pixels[k * 4].to_f32(), p.pixels[k * 4 + 1].to_f32(), p.pixels[k * 4 + 2].to_f32())
-    b > 110.0 && b > 1.35 * r.max(g)
-}
-
 pub fn Strip.of(move pic: image.Image, move slants: Option<image.Image>) -> Strip fails { model.Bad } {
     let (w, h) = (pic.w.to_u64(), pic.h.to_u64())
+    let back = Backdrop.of(pic)
     // three rows of the picture that hold figure, whatever their heights
     let full: Vec<bool> = []
     for y in 0..h {
         let many = 0u64
-        for x in 0..w { if !blue(pic, y * w + x) { many += 1 } }
+        for x in 0..w { if !back.at(pic, y * w + x) { many += 1 } }
         full.push(many > w / 50)
     }
     let bands: Vec<(u64, u64)> = []
@@ -27,7 +22,7 @@ pub fn Strip.of(move pic: image.Image, move slants: Option<image.Image>) -> Stri
         while y < h && full[y] { y += 1 }
         if y - top > h / 40 { bands.push((top, y)) }
     }
-    if bands.len() != 3 { fail model.Bad { why: "wants three rows with blue between them, found ${bands.len()}" } }
+    if bands.len() != 3 { fail model.Bad { why: "a neck, a tail or a snake's middle is drawn as three rows with plain backdrop between them, and this drawing shows ${bands.len()}" } }
     let across: Vec<Vec<math.Vec2>> = []
     let from = 0u64
     let to = w
@@ -39,7 +34,7 @@ pub fn Strip.of(move pic: image.Image, move slants: Option<image.Image>) -> Stri
         let last = 0u64
         for x in 0..w {
             let (a, c) = (h, 0u64)
-            for q in y0..y1 { if !blue(pic, q * w + x) { a = std.num.min(a, q); c = q } }
+            for q in y0..y1 { if !back.at(pic, q * w + x) { a = std.num.min(a, q); c = q } }
             if c > a { first = std.num.min(first, x); last = x }
             line.push(if c > a { math.Vec2.new(a.to_f32(), c.to_f32()) } else { math.Vec2.ZERO })
         }

@@ -1,12 +1,12 @@
 namespace kit
 
-/// Three tapering bars on blue, 400 dots long.
-priv fn drawn() -> image.Image {
+/// Three tapering bars on a backdrop, 400 dots long.
+priv fn drawn(back: [u8; 4] = [31, 63, 208, 255], skin: [u8; 4] = [120, 130, 60, 255]) -> image.Image {
     let dots: Vec<u8> = []
     for y in 0u64..300 { for x in 0u64..440 {
         let half = 30.0 - 15.0 * (x.to_f32() - 20.0) / 400.0
         let inside = x >= 20 && x < 420 && ((y % 100).to_f32() - 50.0).abs() < half
-        for v in (if inside { [120u8, 130, 60, 255] } else { [31u8, 63, 208, 255] }) { dots.push(v) }
+        for v in (if inside { skin } else { back }) { dots.push(v) }
     } }
     image.Image { w: 440, h: 300, pixels: move dots }
 }
@@ -17,6 +17,43 @@ test "a drawn neck is read as one tapering tube" {
     assert((s.slim() - 6.6).abs() < 0.3)
     let c = s.hue(0.5, 1.0)
     assert(c.z < c.x)
+}
+
+test "a violet neck on orange and a blue one on green are read as well as any on blue" {
+    let usual = Strip.of(drawn(), .None)?
+    // as ordered, and as drawn: an image maker never quite hits the colour
+    for (back, skin) in [([208u8, 106, 16, 255], [110u8, 60, 170, 255]), ([222, 120, 40, 255], [60, 30, 90, 255]), ([0, 160, 60, 255], [40, 70, 190, 255]), ([30, 48, 196, 255], [120, 130, 60, 255])] {
+        let s = Strip.of(drawn(back, skin), .None)?
+        assert((s.slim() - usual.slim()).abs() < 0.01)
+        let c = s.hue(0.5, 1.0)
+        assert((c.x - skin[0].to_f32() / 255.0).abs() < 0.02 && (c.z - skin[2].to_f32() / 255.0).abs() < 0.02)
+    }
+}
+
+test "a mouth drawn open is read the same on orange as on blue" {
+    let found: Vec<Mouth> = []
+    for (back, skin) in [([31u8, 63, 208, 255], [120u8, 130, 60, 255]), ([208, 106, 16, 255], [110, 60, 170, 255])] {
+        let dots: Vec<u8> = []
+        for y in 0u64..400 { for x in 0u64..800 {
+            // a head in the third cell, facing left, with a wedge cut out between its jaws
+            let (u, v) = (x.to_f32() - 400.0, y.to_f32())
+            let on = u > 30.0 && u < 170.0 && v > 50.0 && v < 150.0 && !(u < 100.0 && (v - 105.0).abs() < (100.0 - u) * 0.4)
+            for c in (if on { skin } else { back }) { dots.push(c) }
+        } }
+        found.push(mouth_of(image.Image { w: 800, h: 400, pixels: move dots }, math.Vec3.new(-0.5, -0.5, -0.7), math.Vec3.new(0.5, 0.5, 0.7))?)
+    }
+    assert(found[0].wide > 0.3 && (found[0].wide - found[1].wide).abs() < 0.001 && found[0].hinge.distance(found[1].hinge) < 0.001)
+}
+
+test "a fin keeps its colour, whatever it was drawn on" {
+    for (back, skin) in [([31u8, 63, 208, 255], [150u8, 90, 40, 255]), ([208, 106, 16, 255], [90, 60, 190, 255])] {
+        let dots: Vec<u8> = []
+        for y in 0u64..300 { for x in 0u64..600 { for c in (if x > 30 && x < 570 && y > 40 && y < 260 { skin } else { back }) { dots.push(c) } } }
+        let (cut, _high) = cut_out(image.Image { w: 600, h: 300, pixels: move dots })
+        let k: u64 = (128 * 1024 + 512) * 4
+        assert(cut.pixels[k + 3] > 250)
+        for c in 0u64..3 { assert((cut.pixels[k + c].to_f32() - skin[c].to_f32()).abs() < 2.5) }
+    }
 }
 
 test "each spot along a neck hangs on two links that share it" {
