@@ -246,3 +246,26 @@ test "a snake with a head that hangs lower than its body carries it over the gro
     }
     for t in m.moves[0].tracks { if t.places.len() > 1 { assert(t.places[0].distance(t.places[t.places.len() - 1]) < 0.001) } }
 }
+
+test "a neck and a head are as long as the first picture shows, and as before when nobody has measured them" {
+    // a body on four legs, as a cloud of spots, 2 m high
+    let at: Vec<math.Vec3> = []
+    for i in 0u64..40 { for k in 0u64..40 {
+        let (sn, cs) = std.f32.sin_cos(k.to_f32() / 20.0 * std.f32.PI)
+        at.push(math.Vec3.new(0.5 * cs, 1.4 + 0.6 * sn, -1.2 + i.to_f32() * 0.06))
+    } }
+    for (x, z) in [(0.4f32, 0.9f32), (-0.4, 0.9), (0.4, -0.9), (-0.4, -0.9)] { for i in 0u64..20 { at.push(math.Vec3.new(x, i.to_f32() * 0.05, z)) } }
+    let (neck, tail) = (Strip.of(drawn(), .None)?, Strip.of(drawn(), .None)?)
+    let usual = Plan.of(at, 2, neck, tail)
+    let asked = Plan.of(at, 2, neck, tail, Sizes { neck: 2.0, thick: 0.9, head: 0.7 })
+    let (a, b) = (usual.stems[0], asked.stems[0])
+    assert usual.head == 0.0 && asked.head == 0.7
+    assert (b.thick - 0.45).abs() < 0.001
+    // what shows of it, past the part hidden in the shoulders
+    assert (Plan.stem_long(b) - b.thick * 1.1 - 2.0).abs() < 0.01
+    // never out of all proportion, whatever somebody measured
+    let wild = Plan.of(at, 2, neck, tail, Sizes { neck: 90.0, thick: 20.0 })
+    assert wild.stems[0].thick < a.thick * 1.61 && Plan.stem_long(wild.stems[0]) < Plan.stem_long(a) * 3.3
+    // the tail is never touched
+    assert Plan.stem_long(usual.stems[2]) == Plan.stem_long(asked.stems[2])
+}

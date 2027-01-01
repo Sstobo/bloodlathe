@@ -23,7 +23,7 @@ Everything about one character is in `studio/creatures/NAME/`. `./bloodlathe sta
 | `kilos` | Weight. Guessed from the height if it is missing |
 | `arms` | Whose ready-made hands. Required: `man`, `woman`, or `own` for hooves and paws |
 | `feet` | `man`, `woman` or `own`. Bare feet follow `arms` by themselves |
-| `wings` | `bat` or `feathers`, with `size=` and `colours=` behind it if you like. [More](creatures.md#wings) |
+| `wings` | `bat` or `feathers`, with `span=` in metres, `size=` and `colours=` behind it if you like. [More](creatures.md#wings) |
 | `fights` | `"recorded"` leaves attacks as they were recorded, for a game that doesn't follow their [path](in-your-game.md#bones). Left out: feet stand and step, and a heavy weapon is swung heavily |
 | `swings` | How heavily it swings what is in its hand, 0 to 1. 0: as quickly as with a light sword. Left out, the size and reach of the thing decide |
 | `hand_percent` | Wrist to fingertip in hundredths of the height. 11 for every person |

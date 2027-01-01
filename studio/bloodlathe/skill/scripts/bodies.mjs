@@ -9,7 +9,7 @@
 //   prop    a thing without bones: a car, a ship, a house, a chest. Measured from its four views and built by prop.sh
 //   node studio/bloodlathe/skill/scripts/bodies.mjs KIND FOLDER PICTURE.png "what it is" [--answers FILE] | KIND --ask
 // As brief.mjs does it for people: the ChatGPT app answers, or whoever sees the picture. The sentences round the answers are those that drew the hydra and the Hive Queen.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'; import { measured, question as sizes } from './sizes.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), number = description => ({ type: 'number', description }), whole = description => ({ type: 'integer', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false }), which = description => ({ type: 'array', items: { type: 'integer' }, description })
 const COMMON = shape => ({
@@ -29,6 +29,7 @@ export const FORMS = {
     neck: text(`${EVERY} One neck. Begin with how many times as long as thick it is, "About eight times as long as it is thick.". Back, sides and underside. End with "NO FIN on it." if there is one`),
     tail: text(`${EVERY} The tail, likewise. If the picture hides it, choose one that fits`),
     fin: text(`${EVERY} The fin, sail or crest along the back of a neck, flat from its side: how many times as long as high, its spines. Empty if there is none`),
+    sizes: sizes('From the floor up to the top of its back, necks not counted. If grass or the picture\'s edge hides the feet, as far as they would reach', 'neck', 'neck_thick', 'head', 'wing_arm', 'wing_hand'),
     eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb'), pupil: one('Its shape', 'round', 'slit') }) }),
   animal: group('An animal on four legs with one head, or a dinosaur on two', { ...COMMON('animal'),
     tall: number('How high its back stands over the ground, in metres, neck and head not counted. A wolf 0.75, a horse 1.5'), kilos: number('Weight in kilos that fits'),
@@ -36,6 +37,7 @@ export const FORMS = {
     wing_colours: text('The colours of its wings, two as #rrggbb,#rrggbb: the small feathers over the bones, then the long feathers; of skin, over the bones, then between them. Empty if it has none, or if they should take the colours of its back'),
     body: text(`${EVERY} The whole animal: chest, back, belly, legs, feet with the number of toes or hooves, neck, mane, tail. Saddle, armour and harness too if it wears them. NO WINGS: if it has some, it is drawn without them, its back smooth and closed where they grow. Nothing about the way it stands`),
     head: text(`${EVERY} The head with the front half of the neck: skull, snout, nose, ears, horns or antlers, cheeks, mane, and if it bites the inside of the mouth and the tongue. Nothing about teeth or eyes`), jaws: jaws(),
+    sizes: sizes('From the floor up to the top of its back, neck and head not counted', 'wing_arm', 'wing_hand'),
     eyes: group('The eyeballs', { iris: text('Colour of the iris as #rrggbb, as in even light'), white: text('Colour of the rest of the ball as #rrggbb. Most animals show little white: a dark brown fits'), pupil: one('Its shape', 'round', 'slit') }) }),
   fish: group('One that swims: a shark, a whale, a dolphin, a fish', { ...COMMON('fish'),
     long: number('How long it is from snout to tip of the tail fin, in metres. A trout 0.4, a dolphin 2.5, a shark 4, a whale 15'), kilos: number('Weight in kilos that fits'),
@@ -85,7 +87,8 @@ function brief_of(a, { sha, line, changed, round_ }) {
   if (a.shape == 'beast') {
     const necks = round_('necks', a.necks); if (!(necks > 0 && necks < 10) || !(a.tall > 0)) throw Error('A beast has 1 to 9 necks and a height');
     const parts = Object.fromEntries(['trunk', 'head', 'neck', 'tail', 'fin'].filter(n => a[n].trim()).map(n => [n, dot(a[n]) + (n == 'trunk' ? off + (a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '') : '') + plain]));
-    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, ...(a.wings != 'none' && { wings: a.wings }), ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: parts, ...back } }, eyes: eyes(a.eyes) };
+    const { span, ...lengths } = measured(a.sizes, a, changed);
+    return { brief: { ...base, tall: a.tall, kilos: a.kilos, necks, ...lengths, ...(a.wings != 'none' && { wings: a.wings + (span ? ` span=${span}` : '') }), ...(a.does != 'bite' && { attack: { parts: [{ does: a.does.split(' and ') }] } }), sheets: { who: a.who, beast: parts, ...back } }, eyes: eyes(a.eyes) };
   }
   if (a.shape == 'fish') {
     const like = a.skeleton.closest; if (!FISH.includes(like) || !(a.long > 0)) throw Error('A fish has a length, and a skeleton like one of: ' + FISH.join(', '));
@@ -95,8 +98,8 @@ function brief_of(a, { sha, line, changed, round_ }) {
     // answers from before there was a picture of the skeletons say `like`
     a = { ...a, like: a.skeleton?.closest ?? a.like }; if (!ANIMALS.includes(a.like) || !(a.tall > 0)) throw Error('An animal has a height, and bones like one of: ' + ANIMALS.join(', '));
     const dyed = /^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test((a.wing_colours ?? '').replaceAll(' ', '')); if (a.wings != 'none' && a.wing_colours?.trim() && !dyed) changed.push(`wing_colours: "${a.wing_colours}" aren't two colours like #a0b0c0,#304050, so its wings take the colours of its back`);
-    const bare = a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '';
-    return { brief: { ...base, animal: a.like, ...(ON_TWO.includes(a.like) && { on_two: true }), ...(a.jaws && { jaws: true }), tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (dyed ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
+    const { span } = measured(a.sizes, a, changed), bare = a.wings != 'none' ? ' ITS WINGS ARE TAKEN OFF and nowhere in the picture: the back is smooth and closed.' : '';
+    return { brief: { ...base, animal: a.like, ...(ON_TWO.includes(a.like) && { on_two: true }), ...(a.jaws && { jaws: true }), tall: a.tall, kilos: a.kilos, spin: '--straight --unturned --level --beast', ...(a.wings != 'none' && { wings: a.wings + (dyed ? ' colours=' + a.wing_colours.replaceAll(' ', '') : '') + (span ? ` span=${span}` : '') }), sheets: { who: a.who, body: dot(a.body) + off + bare + plain, head: dot(a.head) + plain, ...back } }, eyes: eyes(a.eyes) };
   }
   if (a.shape == 'snake') {
     if (!(a.long > 0) || !(a.slim >= 10 && a.slim <= 60)) throw Error('A snake has a length in metres, and is 10 to 60 times as long as thick');
@@ -139,7 +142,7 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
     a = await answer({ codex: findCodex() ?? stop("Neither the ChatGPT app nor codex is on this computer. Somebody who sees the picture can fill in the answers: --ask, then --answers FILE"), images: kind == 'prop' ? [picture] : [picture, SHEET], schema: kind == 'prop' ? form : { ...form, properties: { ...form.properties, skeleton: question(named(kind)) } },
       prompt: `The ${kind == 'prop' ? 'attached' : 'first attached'} picture shows ${kind == 'prop' ? 'a thing' : 'a creature'} for a game.${kind == 'prop' ? '' : ' The second one shows every skeleton we have, for the question about it.'} Its owner says about it: "${line}". Look closely and answer every question of the form. ${kind == 'prop' ? 'We measure it from four drawn views' : 'We build it in 3D from parts that are each drawn once'}: your words go straight into orders to a painter who sees the same picture, so write plain, exact English about what is there. Where the picture hides something, choose what fits best. The owner's line wins over the picture.` });
   }
-  const missing = form.required.filter(q => a[q] == null && !['jaws', 'materials'].includes(q) && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
+  const missing = form.required.filter(q => a[q] == null && !['jaws', 'materials', 'sizes'].includes(q) && !(q == 'skeleton' && (a.like || !['animal', 'fish'].includes(kind)))); if (missing.length) stop('Without an answer: ' + missing.join(', '));
   let w, bones, stuffs; try { stuffs = kind == 'prop' ? undefined : taken(a.materials, from); bones = kind == 'prop' ? '' : picked(a.skeleton, kind); w = written(a, { sha: createHash('sha256').update(readFileSync(picture)).digest('hex'), line }) } catch (e) { stop(e.message) }
   const put = (f, x) => writeFileSync(join(folder, f), JSON.stringify(x, null, 2) + '\n'); mkdirSync(join(folder, 'source'), { recursive: true }); copyFileSync(picture, join(folder, 'source/master.png'));
   put('answers.json', a); if (w.eyes) put('source/eyes.json', w.eyes); put('brief.json', w.brief); if (stuffs) lay(folder, stuffs); console.log(`${folder}: the brief is written`); if (bones) console.log(bones); tell_changed(w.changed, folder);
