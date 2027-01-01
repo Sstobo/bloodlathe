@@ -27,7 +27,7 @@ priv fn hung_on(m: model.Model) -> Vec<Vec<math.Vec3>> {
     out
 }
 /// How high the lowest of them comes over `at` when the bone is turned so.
-priv fn lowest(skin: Vec<math.Vec3>, turn: math.Quat) -> f32 { let low = std.f32.INFINITY; for p in skin { low = low.min(turn.mul_vec3(p).y) }; low }
+fn lowest(skin: Vec<math.Vec3>, turn: math.Quat) -> f32 { let low = std.f32.INFINITY; for p in skin { low = low.min(turn.mul_vec3(p).y) }; low }
 /// Turned up just as far as it takes to keep `room` over the ground, and no farther. up: which way about x lifts it.
 priv fn raised(skin: Vec<math.Vec3>, at: math.Vec3, turn: math.Quat, up: f32, room: f32) -> math.Quat {
     if at.y + lowest(skin, turn) >= room { return turn }

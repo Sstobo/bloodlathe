@@ -207,3 +207,42 @@ test "the hide of a snake runs from the head to the tip without a gap: its drawn
     assert(now_tip(h))
 }
 priv fn now_tip(h: Slough) -> bool { let q = h.spots(4.0)[0]; q.0 && q.1 > 0.99 }
+
+test "a snake with a head that hangs lower than its body carries it over the ground, and the loop still closes" {
+    let (middle, tail) = (Strip.of(drawn(), .None)?, Strip.of(drawn(), .None)?)
+    let c = Coil { long: 22.0, slim: 10.0 }
+    let l = c.laid(2.5, math.Vec3.new(0.0, -0.3, 0.5))
+    let h = Slough.of(l.back, l.thick, girth_at(l.all, c.long * 0.7), middle, tail)
+    let m = model.Model { bones: [b.clone() for b in l.rig.bones], parts: [Skin.part(l.tube(h, middle, tail), "Hide", 0)], materials: [], pictures: [], moves: [] }
+    // a lip all round, twice as wide as the body, half of it on the jaw
+    let (lip, at) = (Skin.new(), Plan.stem_long(l.plan.stems[0]))
+    for i in 0u64..12 {
+        let (sn, cs) = std.f32.sin_cos(i.to_f32() / 12.0 * std.f32.TAU)
+        for z in [1.0f32, 2.5] { lip.point(math.Vec3.new(sn * 2.0 * l.thick, l.thick + cs * 2.0 * l.thick, at + z), math.Vec3.Y, math.Vec2.new(0.5, 0.5), [(if cs < 0.0 { l.rig.jaw[0] } else { l.rig.head[0] }, 1.0)]) }
+    }
+    m.parts.push(Skin.part(move lip, "Head", 0))
+    let is = slither.body(m) catch { e => fail model.Bad { why: e.why } }
+    let chin = Chin.of(m)
+    assert(chin.head.len() > 6 && chin.jaw.len() > 6 && chin.head.len() + chin.jaw.len() == 24)
+    let mouth = Mouth { hinge: math.Vec3.ZERO, mid: 0.0, wide: 0.5, from: 0.0, to: 2.5, upper: [], lower: [] }
+    let (walk, _) = crawled(slither.goer(slither.body(m) catch { e => fail model.Bad { why: e.why } }), "Walk", 0.55, mouth.wide, chin, ROOM * l.thick)
+    let strike = coiled(l, is, Act { name: "Strike", seconds: 2.8, loops: false, hit: 1.2 }, mouth, chin)
+    let (head, jaw) = (l.rig.head[0], l.rig.jaw[0])
+    m.moves.push(move walk)
+    m.moves.push(move strike)
+    for one in 0u64..2 {
+        let low = std.f32.INFINITY
+        for k in 0u64..=60 {
+            let now = [b.rest for b in m.bones]
+            m.pose(one, m.moves[one].seconds * k.to_f32() / 60.0, mut now)
+            let (stand, skin): (Vec<math.Mat4>, Vec<math.Mat4>) = ([], [])
+            m.stand(now, mut stand, mut skin)
+            for p in chin.head { low = low.min(stand[head].transform_point3(p).y) }
+            for p in chin.jaw { low = low.min(stand[jaw].transform_point3(p).y) }
+        }
+        // off the ground, and no higher than it has to be for that
+        assert(low > -0.01)
+        if m.moves[one].loops { assert(low < 0.1) }
+    }
+    for t in m.moves[0].tracks { if t.places.len() > 1 { assert(t.places[0].distance(t.places[t.places.len() - 1]) < 0.001) } }
+}
