@@ -5,7 +5,7 @@
 //   materials.mjs FOLDER                                                asks the ChatGPT app. Ends with 3 if there is none
 // Into FOLDER: materials.json, { materials: [{ name, made_of, colour, on, shine }] }. It may be changed by hand and laid on again in seconds: ./bloodlathe materials NAME
 // brief.mjs and bodies.mjs ask the same within their own questions. studio/bloodlathe/stuff/told.blood knows the same words.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const STUFFS = ['skin', 'hide', 'scales', 'fur', 'hair', 'feathers', 'bone', 'bare metal', 'rusty metal', 'painted metal', 'cloth', 'silk', 'leather', 'wood', 'stone', 'plants', 'glass', 'wet']
 export const PLACES = ['all', 'head', 'neck', 'chest', 'belly', 'hips', 'trunk', 'arms', 'upper arms', 'forearms', 'hands', 'legs', 'thighs', 'shins', 'feet', 'tail', 'wings', 'fins'], THINGS = ['pack', 'tool']
@@ -38,7 +38,7 @@ export function taken(list, from) {
 }
 export const put = (folder, told) => writeFileSync(join(folder, 'materials.json'), JSON.stringify(told, null, 1) + '\n')
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const stop = (t, c = 1) => { console.error(t); process.exit(c) }, [folder, file] = process.argv.slice(2), form = { type: 'object', additionalProperties: false, required: ['materials'], properties: { materials: question() } }
   if (folder == '--ask') { console.log(JSON.stringify(form, null, 1)); process.exit() }
   if (!folder) stop('materials.mjs --ask | materials.mjs FOLDER [FILE.json]')

@@ -5,7 +5,7 @@
 // Codex (the ChatGPT app on a Mac) looks at the picture and answers a fixed list of questions, QUESTIONS below. Words go into the orders as they are; choices become numbers here, in `written`.
 // Into FOLDER: source/master.png, brief.json, moves.txt, source/eyes.json; source/wear.json if there is a loose robe or long hair, gear.json if there is a hat, source/fit.json for a glass globe, something on the back or a tool in the hand; materials.json, what each surface is made of (materials.mjs); answers.json, what was answered.
 // A brief that is there is never written over. What we can't make yet is left out and said aloud.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'; import { measured, question as sizes } from './sizes.mjs'; import { question as outline, told as shaped } from './shape.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'; import { measured, question as sizes } from './sizes.mjs'; import { question as outline, told as shaped } from './shape.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), yes = description => ({ type: 'boolean', description }), number = description => ({ type: 'number', description }), whole = description => ({ type: 'integer', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false })
 // what a choice comes to. Taken from the figures that turned out well
@@ -102,7 +102,7 @@ export function written(a, { sha, line }) {
     eyes: { iris, white: person ? dim(light(a.eyes.white, [.40, .35, .31])) : light(a.eyes.white, [.78, .75, .68]), iris_size: a.eyes.pupil == 'none' ? 14 : IRIS[a.eyes.size] ?? 23, pupil_size: a.eyes.pupil == 'none' ? 0 : person ? 7.5 : 8.5, red: within(a.eyes.red, 0, 1, .2), slit: a.eyes.pupil == 'slit', ...(person && { wide: .42, high: .34 }) }, moves: [...EVERYDAY, ...(MOVES[a.role] ?? [])], left_out: a.held }
 }
 
-const mine = process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href
+const mine = process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)
 if (mine) {
   const stop = t => { console.error(t); process.exit(1) }, words = process.argv.slice(2); if (words.includes('--ask')) { console.log(JSON.stringify(QUESTIONS, null, 1)); process.exit() }
   const k = words.indexOf('--answers'), from = k < 0 ? null : words[k + 1], [folder, picture, line] = words.filter((w, i) => k < 0 || i != k && i != k + 1)

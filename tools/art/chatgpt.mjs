@@ -16,18 +16,49 @@ const APP = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'; 
 // may write nowhere else, hears the rule at the start and the end of every order, and is checked afterwards
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ENGINE = realpathSync(dirname(spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: HERE, encoding: 'utf8' }).stdout?.trim() || join(HERE, '../../.git')));
+const withinEngine = (p) => process.platform === 'win32'
+  ? p.toLowerCase().startsWith((ENGINE + sep).toLowerCase())
+  : p.startsWith(ENGINE + sep);
 const beside = () => new Set(readdirSync(dirname(ENGINE)));
 const MINUTES = 15; // the longest a picture may take
 // an API key lying about in the environment would be charged by the picture. Without it, it goes by the owner's sign-in
 const env = () => { const { OPENAI_API_KEY, CODEX_API_KEY, ...rest } = process.env; return rest };
 
+export function resolveCodexCommand(codex, args) {
+  if (process.platform !== 'win32') return { cmd: codex, args, shell: false };
+  const ext = extname(codex).toLowerCase();
+  if (ext === '.cmd' || ext === '.bat') {
+    try {
+      const text = readFileSync(codex, 'utf8');
+      const m = text.match(/node_modules[\\/][^\r\n"]*?codex\.js/i);
+      if (m) {
+        const js = join(dirname(codex), m[0].replaceAll('/', sep));
+        if (existsSync(js)) return { cmd: process.execPath, args: [js, ...args], shell: false };
+      }
+    } catch { /* fall back to shell */ }
+    return { cmd: codex, args, shell: true };
+  }
+  return { cmd: codex, args, shell: false };
+}
+
 export function findCodex() {
   if (process.env.CODEX_BIN) return existsSync(process.env.CODEX_BIN) ? process.env.CODEX_BIN : null;
+  if (process.platform === 'win32') {
+    const pathDirs = (process.env.PATH ?? process.env.Path ?? '').split(delimiter).filter(Boolean);
+    const cands = [];
+    for (const d of pathDirs) {
+      for (const name of ['codex.exe', 'codex.cmd', 'codex.bat']) cands.push(join(d, name));
+    }
+    if (process.env.APPDATA) cands.push(join(process.env.APPDATA, 'npm', 'codex.cmd'));
+    if (process.env.LOCALAPPDATA) cands.push(join(process.env.LOCALAPPDATA, 'Programs', 'ChatGPT', 'codex.exe'));
+    return cands.find((f) => existsSync(f)) ?? null;
+  }
   return [APP, ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((d) => join(d, 'codex'))].find((f) => existsSync(f)) ?? null;
 }
 
 export function signedIn(codex) {
-  const r = spawnSync(codex, ['login', 'status'], { env: env(), encoding: 'utf8', timeout: 20_000 }), said = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  const c = resolveCodexCommand(codex, ['login', 'status']);
+  const r = spawnSync(c.cmd, c.args, { env: env(), encoding: 'utf8', timeout: 20_000, shell: c.shell, windowsHide: true }), said = `${r.stdout ?? ''}${r.stderr ?? ''}`;
   return /not logged in/i.test(said) ? false : /logged in/i.test(said) ? true : null;
 }
 
@@ -77,15 +108,16 @@ ${order({ prompt, images, aspect, transparent })}
 BEFORE YOU END, THE RULE AGAIN: everything you made must be INSIDE BLOODLATHE, in ${job}, and NOTHING beside it or anywhere else. List that folder. result.png must be there and not empty. If it is missing, copy it there now. Never say it is done while it is missing.`;
     const args = ['exec', '-m', process.env.ASTRA_MODEL || 'gpt-6.3-astra', '-C', job, '-s', 'workspace-write', '-c', 'sandbox_workspace_write.writable_roots=[]', '-c', 'sandbox_workspace_write.exclude_slash_tmp=true', '-c', 'sandbox_workspace_write.exclude_tmpdir_env_var=true', '--skip-git-repo-check', '--ephemeral', '--json', '-o', join(job, 'said.txt'), ...given.flatMap((f) => ['-i', f]), '--', text];
     let fault = '';
+    const c = resolveCodexCommand(codex, args);
     const code = await new Promise((done) => {
-      const run = spawn(codex, args, { env: env(), stdio: ['ignore', 'ignore', 'pipe'], timeout: MINUTES * 60_000 });
+      const run = spawn(c.cmd, c.args, { env: env(), stdio: ['ignore', 'ignore', 'pipe'], timeout: MINUTES * 60_000, shell: c.shell, windowsHide: true });
       run.stderr.on('data', (d) => { fault = (fault + d).slice(-400) }); run.on('error', (e) => { fault = e.message; done(1) }); run.on('close', done);
     });
     const strays = [...beside()].filter((f) => !before.has(f));
     if (strays.length) console.error(`LOOK: new beside Bloodlathe since this order began: ${strays.join(', ')}. If Codex made it, it broke the rule. Nothing was removed.`);
     const said = existsSync(join(job, 'said.txt')) ? readFileSync(join(job, 'said.txt'), 'utf8').trim().slice(0, 300) : '';
     if (!existsSync(to)) throw new Error(`No picture came back${code ? ` (the program ended with ${code ?? 'no answer in time'})` : ''}. ${said || fault || 'It said nothing. Is the allowance spent?'}`);
-    if (!lstatSync(to).isFile() || !realpathSync(to).startsWith(ENGINE + sep)) throw new Error('The picture does not lie inside Bloodlathe');
+    if (!lstatSync(to).isFile() || !withinEngine(realpathSync(to))) throw new Error('The picture does not lie inside Bloodlathe');
     const bytes = readFileSync(to); if (!isPicture(bytes)) throw new Error('What came back is no picture');
     return bytes;
   } finally { rmSync(job, { recursive: true, force: true }) }
@@ -97,7 +129,8 @@ export async function answer({ codex, prompt, images = [], schema }) {
     const given = images.map((f, i) => { const to = join(job, `given-${i + 1}${extname(f).toLowerCase()}`); copyFileSync(resolve(f), to); return to }), form = join(job, 'form.json'), said = join(job, 'said.json'); writeFileSync(form, JSON.stringify(schema));
     const args = ['exec', '-m', process.env.ASTRA_MODEL || 'gpt-6.3-astra', '-C', job, '-s', 'read-only', '--skip-git-repo-check', '--ephemeral', '--output-schema', form, '-o', said, ...given.flatMap((f) => ['-i', f]), '--', `${prompt}\n\nOnly look and answer. Run no program, change no file, make no picture.`];
     let fault = '';
-    const code = await new Promise((done) => { const run = spawn(codex, args, { env: env(), stdio: ['ignore', 'ignore', 'pipe'], timeout: 5 * 60_000 }); run.stderr.on('data', (d) => { fault = (fault + d).slice(-400) }); run.on('error', (e) => { fault = e.message; done(1) }); run.on('close', done) });
+    const c = resolveCodexCommand(codex, args);
+    const code = await new Promise((done) => { const run = spawn(c.cmd, c.args, { env: env(), stdio: ['ignore', 'ignore', 'pipe'], timeout: 5 * 60_000, shell: c.shell, windowsHide: true }); run.stderr.on('data', (d) => { fault = (fault + d).slice(-400) }); run.on('error', (e) => { fault = e.message; done(1) }); run.on('close', done) });
     if (code || !existsSync(said)) throw new Error(`No answer came back. ${fault || 'It said nothing. Is the allowance spent?'}`);
     return JSON.parse(readFileSync(said, 'utf8'));
   } finally { rmSync(job, { recursive: true, force: true }) }

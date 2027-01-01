@@ -4,7 +4,7 @@
 //   … choose PICTURE.png "what it is"      the ChatGPT app looks at both pictures and says the body to build: person, animal, fish, beast, snake, crawler, chain or prop
 //   … kind FOLDER                          the body a brief was written for
 // The list is library/parts/skeletons.json: name, body ("" for a person's), for what, and its moves.
-import { readFileSync } from 'node:fs'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'
 /// Says which answers couldn't be used as they were, and what became of them.
 export const tell_changed = (changed, folder) => { if (changed.length) console.log(`CHANGED, because it can't be made as it was answered:\n${changed.map(c => '  ' + c).join('\n')}\nIf that isn't what is wanted: remove ${folder}, mend the answers and begin again, before anything is drawn`) }
 export const SHEET = 'library/parts/skeletons.jpg', SKELETONS = JSON.parse(readFileSync(new URL('../../../../library/parts/skeletons.json', import.meta.url), 'utf8'))
@@ -23,7 +23,7 @@ export function picked(s, kind) {
 }
 export const kind_of = b => b.animal ? b.swims ? 'fish' : 'animal' : b.snake ? 'snake' : b.rigid ? 'prop' : b.chain ? /round=/.test(b.chain) ? 'crawler' : 'chain' : b.sheets?.beast ? 'beast' : 'person'
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const [what, picture, line] = process.argv.slice(2), stop = t => { console.error(t); process.exit(1) }
   if (what == 'kind') console.log(kind_of(JSON.parse(readFileSync(join(picture, 'brief.json'), 'utf8'))))
   else if (what == 'choose') {

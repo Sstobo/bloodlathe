@@ -63,7 +63,7 @@ function seen(folder, since) {
   return look(folder, true).sort()
 }
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const [what, name, ...a] = process.argv.slice(2), s = steps(name)
   if (what == 'begin') s.begin(+a[0]); else if (what == 'at') { console.log(`${a[0]} ... ${DONE[a[0]] ?? ''}`); s.at(a[0]) } else if (what == 'say') s.say(a[0], a.slice(1)); else if (what == 'built') s.built(a[0], +a[1], a[2]); else if (what == 'end') s.end(+a[0], a[1], a[2])
   else if (what == 'watch') console.log(await s.watch(a[0] ? +a[0] : undefined)); else { console.error('steps.mjs begin, say, at, built, end or watch'); process.exit(1) }

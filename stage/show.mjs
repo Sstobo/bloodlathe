@@ -2,7 +2,7 @@
 //   node stage/show.mjs [NAME] [PAGE]     PAGE: legs.html, where it finds its own footing, in place of the stage. Leaves the stage running, prints its address and opens it. NOOPEN=1 only prints it.
 // Whatever lies in out/figure/NAME/NAME.glb, out/beast/NAME/NAME.glb or out/prop/NAME/NAME.glb is there, the newest first, and earlier builds from out/kept as NAME-1, NAME-2. The stage goes away by itself after three hours without a visit.
 // The rest of this folder is the stage itself, ready-made. Nothing here is sent anywhere: the server answers only this computer.
-import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'; import { dirname, extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http'; import { spawn } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'; import { dirname, extname, join, normalize, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), root = dirname(here), FIRST = 4170, PORTS = 10, REST = 3 * 3600e3, MOVES = 'library/parts/humanoid/humanoid.moves';
 const KINDS = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' };
 const list = d => { try { return readdirSync(join(root, d)) } catch { return [] } };
@@ -15,9 +15,10 @@ export function made() {
 }
 /// The file behind an address, or nothing: only the stage, the moves and what was built.
 export function behind(path) {
-  const p = normalize(decodeURIComponent(path)).replace(/^[/\\]+/, '') || 'index.html';
+  const p = normalize(decodeURIComponent(path)).replaceAll('\\', '/').replace(/^\/+/, '') || 'index.html';
+  if (p.startsWith('../') || p == '..') return null;
   if (p == MOVES || made().some(m => m.file == p || m.pieces == p)) return join(root, p);
-  const f = join(here, p); return !p.startsWith('..') && KINDS[extname(p)] && existsSync(f) ? f : null;
+  const f = join(here, p); return KINDS[extname(p)] && existsSync(f) ? f : null;
 }
 const ours = async port => { try { return await (await fetch(`http://127.0.0.1:${port}/whose`, { signal: AbortSignal.timeout(700) })).text() == root } catch { return false } };
 
@@ -40,10 +41,17 @@ async function show(name, page = '') {
   if (!one) { console.error(name ? `${name} isn't built yet` : 'Nothing is built yet'); process.exit(1) }
   const running = async () => { const on = await Promise.all(Array.from({ length: PORTS }, (_, i) => ours(FIRST + i))); return on.indexOf(true) };
   let at = await running();
-  if (at < 0) { spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: 'ignore' }).unref(); for (let i = 0; i < 25 && at < 0; i++) { await new Promise(r => setTimeout(r, 200)); at = await running() } }
-  if (at < 0) { console.log(`The stage can't run from here. To see ${one.name}, run this in a terminal of your own: ./bloodlathe ${page ? 'legs' : 'show'} ${one.name}`); return }
-  const address = `http://localhost:${FIRST + at}/${page}#${one.name}`; console.log(`See it move, in Chrome, Edge or Safari: ${address}\nIf that address is gone: ./bloodlathe ${page ? 'legs' : 'show'} ${one.name}`);
-  const opener = process.platform == 'darwin' ? 'open' : process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? 'xdg-open' : '';
-  if (opener && !process.env.NOOPEN) spawn(opener, [address], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+  const cli = process.platform == 'win32' ? '.\\bloodlathe.cmd' : './bloodlathe';
+  if (at < 0) { spawn(process.execPath, [fileURLToPath(import.meta.url), '--serve'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); for (let i = 0; i < 25 && at < 0; i++) { await new Promise(r => setTimeout(r, 200)); at = await running() } }
+  if (at < 0) { console.log(`The stage can't run from here. To see ${one.name}, run this in a terminal of your own: ${cli} ${page ? 'legs' : 'show'} ${one.name}`); return }
+  const address = `http://localhost:${FIRST + at}/${page}#${one.name}`; console.log(`See it move, in Chrome, Edge or Safari: ${address}\nIf that address is gone: ${cli} ${page ? 'legs' : 'show'} ${one.name}`);
+  if (!process.env.NOOPEN) {
+    if (process.platform == 'win32') spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Start-Process', address], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
+    else {
+      const opener = process.platform == 'darwin' ? 'open' : process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? 'xdg-open' : '';
+      if (opener) spawn(opener, [address], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+    }
+  }
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) == process.argv[1]) process.argv[2] == '--serve' ? serve() : await show(process.argv[2], process.argv[3]);
+const isMain = process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : fileURLToPath(import.meta.url) == process.argv[1]);
+if (isMain) process.argv[2] == '--serve' ? serve() : await show(process.argv[2], process.argv[3]);
