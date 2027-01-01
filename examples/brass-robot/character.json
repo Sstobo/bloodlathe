@@ -1,0 +1,198 @@
+{
+  "name": "brass-robot",
+  "kilos": 172,
+  "pace": 0.97,
+  "moves": [
+    {
+      "name": "Stand",
+      "loops": true,
+      "steps": [
+        {
+          "stand": 4
+        }
+      ]
+    },
+    {
+      "name": "Walk",
+      "loops": true,
+      "steps": [
+        {
+          "walk": 1.16
+        }
+      ]
+    },
+    {
+      "name": "Survey",
+      "steps": [
+        {
+          "stand": 0.35
+        },
+        {
+          "act": "Survey"
+        },
+        {
+          "stand": 1.35
+        }
+      ]
+    }
+  ],
+  "curl": 16,
+  "joints": [
+    {
+      "joint": "spine_01",
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "quick": 14,
+      "holds": 1
+    },
+    {
+      "joint": "Head",
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "quick": 17,
+      "holds": 1,
+      "sways": [
+        {
+          "turn": [
+            0,
+            13,
+            0
+          ],
+          "every": 4
+        }
+      ]
+    },
+    {
+      "joint": "upperarm",
+      "turn": [
+        0,
+        -11,
+        -84
+      ],
+      "quick": 8,
+      "holds": 0.56
+    },
+    {
+      "joint": "lowerarm",
+      "turn": [
+        0,
+        -40,
+        0
+      ],
+      "quick": 10,
+      "holds": 0.8
+    }
+  ],
+  "walk": {
+    "wide": 0.12,
+    "braced": 0.14,
+    "springs": 13,
+    "damps": 0.72,
+    "twist": 3
+  },
+  "acts": [
+    {
+      "name": "Survey",
+      "beats": [
+        {
+          "lasts": 0.56,
+          "pose": [
+            {
+              "joint": "Head",
+              "turn": [
+                3,
+                -25,
+                0
+              ],
+              "quick": 18
+            },
+            {
+              "joint": "spine_03",
+              "turn": [
+                0,
+                -10,
+                0
+              ],
+              "quick": 13
+            }
+          ]
+        },
+        {
+          "lasts": 0.65,
+          "pose": [
+            {
+              "joint": "Head",
+              "turn": [
+                -9,
+                28,
+                1
+              ],
+              "quick": 17
+            },
+            {
+              "joint": "spine_03",
+              "turn": [
+                0,
+                14,
+                0
+              ],
+              "quick": 14
+            }
+          ]
+        },
+        {
+          "lasts": 0.85,
+          "pose": [
+            {
+              "joint": "Head",
+              "turn": [
+                5,
+                14,
+                0
+              ],
+              "quick": 15
+            },
+            {
+              "joint": "upperarm_l",
+              "turn": [
+                0,
+                -63,
+                -15
+              ],
+              "quick": 14
+            },
+            {
+              "joint": "lowerarm_l",
+              "turn": [
+                0,
+                -6,
+                0
+              ],
+              "quick": 14
+            }
+          ]
+        },
+        {
+          "lasts": 0.48,
+          "pose": [
+            {
+              "joint": "Head",
+              "turn": [
+                0,
+                0,
+                0
+              ],
+              "quick": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

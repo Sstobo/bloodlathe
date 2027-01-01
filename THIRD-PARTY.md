@@ -8,4 +8,4 @@
 | Six fish, sharks and whales with skeletons and moves, his [Animated Fish](https://quaternius.com/packs/animatedfish.html) | `library/parts/fish/` | CC0 1.0 |
 | Ready-made hands and feet, cut from the free Standard edition of his Universal Base Characters | `studio/bloodlathe/parts/` | CC0 1.0 |
 | Installer of Blood, by Anomaly | `tools/blood/` | `tools/blood/LICENSE` |
-| The pictures on the front page, made with OpenAI's image generation | `models.jpg`, `fish-engineer.jpg` | ours, MIT |
+| The pictures on the front page, made with OpenAI's image generation | `models.jpg`, `fish-engineer.jpg`, `examples/` | ours, MIT |
