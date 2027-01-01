@@ -31,11 +31,13 @@ priv fn Skin.ring(s: Skin, from: f32, to: f32) -> Ring {
 priv const REACH: f32 = 0.14
 
 /// Where a sleeve ends: the colour changes and the arm gets thinner at once. How sure that is, too.
+/// Of several that are nearly as plain, as with two straps one behind the other, the one nearest the wrist: what was drawn stays on.
 /// Only as far up as the ready-made arm reaches: a sleeve that ends higher leaves the elbow bare, and the arm would hang below it with a gap between.
 fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
     let long = wrist - elbow
     let wide = tall * 0.014
-    let (best, much) = (0.0f32, 0.0f32)
+    let found: Vec<(f32, f32)> = []
+    let most = 0.0f32
     for i in 0u64..160 {
         let x = elbow - 0.5 * long + 1.4 * long * i.to_f32() / 160.0
         if x < elbow - REACH * long { continue }
@@ -45,8 +47,14 @@ fn Skin.cuff(s: Skin, elbow: f32, wrist: f32, tall: f32) -> (f32, f32) {
         let step = std.f32.abs(a.warm - b.warm) + std.f32.abs(a.cool - b.cool)
         let thin = std.f32.ln(a.thick / b.thick)
         if step < 0.12 || thin < 0.02 { continue }
-        if step + thin > much { much = step + thin; best = x }
+        found.push((x, step + thin))
+        most = most.max(step + thin)
     }
+    // the last of them, and the plainest spot of that edge
+    let last = -1.0e9f32
+    for (x, sure) in found { if sure >= most * 0.6 { last = x } }
+    let (best, much) = (0.0f32, 0.0f32)
+    for (x, sure) in found { if x > last - wide * 1.5 && sure > much { much = sure; best = x } }
     (best, much)
 }
 

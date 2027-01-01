@@ -262,3 +262,16 @@ test "a figure's own arm ends in a straight edge, and its paint isn't pulled alo
         assert widest > 0.0 && widest <= usual * 1.01
     }
 }
+
+test "of two straps one behind the other the one nearer the wrist stays on too" {
+    let s = sleeved_to(0.06)
+    // the second, a little paler than the first
+    for i in 0..s.x.len() {
+        if s.x[i] < 0.12 || s.x[i] > 0.17 { continue }
+        s.y[i] *= 1.25
+        s.z[i] *= 1.25
+        s.c[i] = math.Vec3.new(0.4, 0.13, 0.1)
+    }
+    let (at, sure) = s.cuff(0.0, 0.25, 1.8)
+    assert sure > 0.25 && std.f32.abs(at - 0.17) < 0.01
+}
