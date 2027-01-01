@@ -54,7 +54,7 @@ test "an animal's wings grow out of its back, whichever bone holds the hump" {
     assert(back_on("Head") < 0.1)
 }
 test "wings are as wide as the first picture shows, and still fold beside the body" {
-    for wide in [3.2f32, 6.4] {
+    for wide in [9.0f32, 14.0] {
         let m = block()
         let said = winged(mut m, true, 1.0, .None, .Some(wide))?
         assert(said.contains("$wide m across"))
