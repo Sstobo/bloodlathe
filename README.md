@@ -169,7 +169,7 @@ They draw nothing, and compile to native code or to WebAssembly for the browser.
 
 Next, and it may change:
 
-- **Fights seen live.** The stage in your browser plays every move on the spot. It should follow the path of an attack and go smoothly from one move to the next, as a game can now.
+- **From one move to the next in the stage.** In your browser one move still jumps into another. It should go over smoothly, as a game can now.
 - **The picture at the top, made again with nothing but this repository.** The deep-sea creature's eyes and the lava giant's feet still needed a few lines of code of their own.
 
 Not tried enough yet: image makers other than ChatGPT, and `sharpen` with freshly made drawings. If you try them, tell us in an issue how it went.
