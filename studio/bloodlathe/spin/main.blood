@@ -227,7 +227,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     for kind in [Kind.Head, Kind.Hand, Kind.Foot] {
         let name = match kind { Kind.Head => "head", Kind.Hand => "hand", Kind.Foot => "foot" }
         if roomy(out, name, "")? is .Some(sheet) {
-            let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, false, turns, square, level, false, quick) catch {
+            let part = made(sheet, roomy(out, name, "-normal")?, 99, trust, false, turns, square, level, false, quick, false, false, kind == Kind.Head) catch {
                 Unreadable { why } => {
                     std.sys.Stdio.eprintln("$name.png: $why")
                     return 1

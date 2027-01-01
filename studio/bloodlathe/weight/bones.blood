@@ -139,7 +139,10 @@ pub fn Skin.stands(s: Skin) -> Found fails { Unknown } {
         let last = legs[0].rings[legs[0].rings.len() - 1].long.max(legs[1].rings[legs[1].rings.len() - 1].long)
         // half as thick all at once: that is the tip of a rag that hangs between the legs, no longer the leg
         let less = (rings[a].long / legs[0].rings[legs[0].rings.len() - 1].long).min(rings[b].long / legs[1].rings[legs[1].rings.len() - 1].long)
-        if a == b || less < 0.55 || rings[a].long.min(rings[b].long) > 1.5 * last { crotch = k.to_f64() - 0.5; break }
+        // below the knee, and still where the leg was, it is the top of a great boot
+        let moved = (rings[a].mid.x - legs[0].rings[legs[0].rings.len() - 1].mid.x).abs().max((rings[b].mid.x - legs[1].rings[legs[1].rings.len() - 1].mid.x).abs())
+        let boot = k < 50 && moved < 6.0 * step
+        if a == b || less < 0.55 && !boot || rings[a].long.min(rings[b].long) > 1.5 * last { crotch = k.to_f64() - 0.5; break }
         legs[0].rings.push(rings[a])
         legs[1].rings.push(rings[b])
     }

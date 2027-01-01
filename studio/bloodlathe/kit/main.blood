@@ -1,6 +1,7 @@
-/// kit dress FOLDER NECKS   FOLDER/trunk/body.glb and FOLDER/head/body.glb, as `spin` made them, become trunk-heavy.glb and head-heavy.glb: folds of skin round
+/// kit dress FOLDER NECKS [neck=2.8 thick=0.6 head=0.8]   FOLDER/trunk/body.glb and FOLDER/head/body.glb, as `spin` made them, become trunk-heavy.glb and head-heavy.glb: folds of skin round
 ///                          every neck, the head fitted to a neck's end. Prints care=... for `light`. Beside them: neck.png, tail.png, their -normal twins, head.png.
-/// kit join FOLDER NECKS OUT.glb [BRIEF.json]    trunk.glb and head.glb, as `light` made them, become the whole beast: necks, tail, teeth, fins (fin.png), bones, moves and what it can strike with (strikes.blood).
+///                          neck, thick, head: how long and how thick a neck is and how long a head, in metres, as the first picture shows them. Both steps need the same words.
+/// kit join FOLDER NECKS OUT.glb [BRIEF.json] [neck=...]    trunk.glb and head.glb, as `light` made them, become the whole beast: necks, tail, teeth, fins (fin.png), bones, moves and what it can strike with (strikes.blood).
 /// kit chain FOLDER OUT.glb [many=12 leg=2.25 ...]    segment, skull, claw, leg, tail, tank and pod .glb, as `light` made them, become one long body of hard pieces: chain.blood.
 /// kit coil-dress FOLDER, kit coil FOLDER OUT.glb long=4 slim=26 [brief=BRIEF.json]    the same two steps for a snake: snake.blood. FOLDER has head/body.glb, middle.png and tail.png.
 /// kit jaws IN.glb OUT.glb         an animal on borrowed bones whose mouth was drawn open gets a jaw, teeth, and a bite in its attack: jaws.blood.
@@ -35,12 +36,21 @@ priv fn heavy(name: str, move m: shapes.Mesh, move tint: Vec<math.Vec3>, of: str
 /// Everything both steps work out from the same shapes.
 priv struct Known { neck: Strip, tail: Strip, plan: Plan }
 
-priv fn known(dir: str, trunk: shapes.Mesh, necks: u64) -> Known needs { std.sys.Fs } fails { std.sys.IoError, image.Error, model.Bad } {
+priv fn known(dir: str, trunk: shapes.Mesh, necks: u64, asked: Sizes) -> Known needs { std.sys.Fs } fails { std.sys.IoError, image.Error, model.Bad } {
     let (neck, tail) = (strip(dir, "neck")?, strip(dir, "tail")?)
-    let plan = Plan.of(trunk.at, necks, neck, tail)
+    let plan = Plan.of(trunk.at, necks, neck, tail, asked)
     Known { neck: move neck, tail: move tail, plan: move plan }
 }
 priv fn tip_of(k: Known) -> math.Vec2 { k.neck.half(1.0).scale(2.0 * k.plan.stems[0].thick / k.neck.girth) }
+
+/// neck=2.8 thick=0.6 head=0.8, in any order.
+priv fn sizes_of(words: [str]) -> Sizes fails { std.Malformed, model.Bad } {
+    let s = Sizes {}
+    for w in words {
+        if w.starts_with("neck=") { s.neck = std.num.parse_f32(w[5..])? } else if w.starts_with("thick=") { s.thick = std.num.parse_f32(w[6..])? } else if w.starts_with("head=") { s.head = std.num.parse_f32(w[5..])? } else { fail model.Bad { why: "neck=, thick= or head= in metres, not $w" } }
+    }
+    s
+}
 
 priv fn block(at: Vec<math.Vec3>) -> (math.Vec3, math.Vec3) {
     let lo = at[0]
@@ -54,20 +64,20 @@ fn mouth_on(dir: str, head: shapes.Mesh, size: f32, mid: math.Vec3) -> Mouth nee
     mouth_of(picture("$dir/head.png")?, lo.sub(mid).scale(size), hi.sub(mid).scale(size))?
 }
 
-priv fn dress(dir: str, necks: u64) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, model.Bad } {
+priv fn dress(dir: str, necks: u64, asked: Sizes) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, model.Bad } {
     let (trunk, tint) = taken(model.read(std.sys.Fs.read("$dir/trunk/body.glb")?)?, "body")?
-    let k = known(dir, trunk, necks)?
+    let k = known(dir, trunk, necks, asked)?
     backed(mut trunk, mut tint, k.plan.tall)
     k.plan.grown(mut trunk, mut tint, k.neck, k.tail)
     let trunk = shapes.packed_with(trunk, mut tint)
     std.sys.Fs.write("$dir/trunk-heavy.glb", shapes.glb_with([], [heavy("body", move trunk, move tint, "skin")])?)?
-    head_dressed(dir, k.neck, tip_of(k))?
+    head_dressed(dir, k.neck, tip_of(k), k.plan.head)?
 }
 /// The head made ready for `light`, on the end of a neck that is there `tip` wide and high.
-fn head_dressed(dir: str, neck: Strip, tip: math.Vec2) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, model.Bad } {
+fn head_dressed(dir: str, neck: Strip, tip: math.Vec2, long: f32 = 0.0) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, image.Error, model.Bad } {
     let file = model.read(std.sys.Fs.read("$dir/head/body.glb")?)?
     let (head, hue) = taken(file, "body")?
-    let (size, mid) = seated_head(mut head, mut hue, neck, tip)
+    let (size, mid) = seated_head(mut head, mut hue, neck, tip, long)
     let head = shapes.packed_with(head, mut hue)
     let all: Vec<shapes.Extra> = [heavy("body", move head, move hue, "skin")]
     let care = ""
@@ -85,12 +95,12 @@ fn head_dressed(dir: str, neck: Strip, tip: math.Vec2) needs { std.sys.Fs, std.s
     std.sys.Stdio.write_out("${care.trim()}\n")?
 }
 
-priv fn join(dir: str, necks: u64, out: str, brief: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, std.json.Bad, image.Error, model.Bad } {
+priv fn join(dir: str, necks: u64, out: str, brief: str, asked: Sizes) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, std.json.Bad, image.Error, model.Bad } {
     let (trunk, _t) = taken(model.read(std.sys.Fs.read("$dir/trunk/body.glb")?)?, "body")?
-    let k = known(dir, trunk, necks)?
+    let k = known(dir, trunk, necks, asked)?
     let (head, hue) = taken(model.read(std.sys.Fs.read("$dir/head/body.glb")?)?, "body")?
     let shaped = head.clone()
-    let (size, mid) = seated_head(mut head, mut hue, k.neck, tip_of(k))
+    let (size, mid) = seated_head(mut head, mut hue, k.neck, tip_of(k), k.plan.head)
     let mouth = mouth_on(dir, shaped, size, mid)?
     let rig = Rig.of(k.plan, mouth.hinge)
     let m = joined(k.plan, rig, model.read(std.sys.Fs.read("$dir/trunk.glb")?)?, model.read(std.sys.Fs.read("$dir/head.glb")?)?, mouth, k.neck, k.tail, if_there("$dir/fin.png")?)?
@@ -238,8 +248,13 @@ pub fn main() -> u8 {
 }
 priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, image.Error, model.Bad } {
     let a = std.os.args()
-    if a.len() == 3 && a[0] == "dress" { dress(a[1], std.num.parse_u64(a[2])?)?; return 0 }
-    if (a.len() == 4 || a.len() == 5) && a[0] == "join" { join(a[1], std.num.parse_u64(a[2])?, a[3], if a.len() == 5 { a[4] } else { "" })?; return 0 }
+    if a.len() >= 3 && a[0] == "dress" { dress(a[1], std.num.parse_u64(a[2])?, sizes_of(a[3..])?)?; return 0 }
+    if a.len() >= 4 && a[0] == "join" {
+        let told = a.len() > 4 && !a[4].contains("=")
+        let asked = sizes_of(a[if told { 5u64 } else { 4 }..])?
+        join(a[1], std.num.parse_u64(a[2])?, a[3], if told { a[4] } else { "" }, asked)?
+        return 0
+    }
     if a.len() == 2 && a[0] == "coil-dress" { coil_dress(a[1])?; return 0 }
     if a.len() >= 3 && a[0] == "coil" { coil(a[1], a[2], a[3..])?; return 0 }
     if a.len() >= 3 && a[0] == "chain" { chain(a[1], a[2], a[3..])?; return 0 }
@@ -251,6 +266,6 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
         return 0
     }
     if a.len() == 2 && a[0] == "check" { return if check(a[1])? { 0 } else { 2 } }
-    std.sys.Stdio.eprintln("kit dress FOLDER NECKS | join FOLDER NECKS OUT.glb [BRIEF.json] | chain FOLDER OUT.glb [many=12 ...] | coil-dress FOLDER | coil FOLDER OUT.glb long=4 slim=26 | jaws IN.glb OUT.glb | check OUT.glb")
+    std.sys.Stdio.eprintln("kit dress FOLDER NECKS [neck=2.8 thick=0.6 head=0.8] | join FOLDER NECKS OUT.glb [BRIEF.json] [the same words] | chain FOLDER OUT.glb [many=12 ...] | coil-dress FOLDER | coil FOLDER OUT.glb long=4 slim=26 | jaws IN.glb OUT.glb | check OUT.glb")
     1
 }

@@ -1,6 +1,7 @@
-/// wings on BODY.glb OUT.glb [bat|feathers] [size=1.0] [colours=#skin,#between]
+/// wings on BODY.glb OUT.glb [bat|feathers] [span=METRES | size=1.0] [colours=#skin,#between]
 ///     gives a finished person or beast a pair of wings of its own size, folded in every move it has, and two new moves to fly with: Hover and Fly.
 ///     Nobody drew the beat. It is one beat of the flyers in testing/limbs, whose wings push air and follow a measured bat.
+///     span: from tip to tip, spread, as the first picture shows it. size: times as large as is usual for such a body, if no span is given.
 ///     colours: over the bones or small feathers, then between the bones or long feathers. Left out, they come from the body's own back.
 /// wings check FILE.glb        opens it again: are both wings there, do the loops close, does skin tear, does anything go through the ground, also where it walks, and do folded wings stay out of the body? Ends with 2 if not.
 namespace wings
@@ -200,7 +201,7 @@ fn lowest(m: model.Model, k: u64, pictures: u64) -> f32 {
 
 fn flyer(person: bool) -> limbs.Beast { if person { limbs.angel() } else { limbs.dragon() } }
 /// Gives a model wings. Hands back what there is to say about them.
-fn winged(mut m: model.Model, feathers: bool, size: f32, dye: Option<Dye>) -> str fails { model.Bad, image.Error } {
+fn winged(mut m: model.Model, feathers: bool, size: f32, dye: Option<Dye>, span: Option<f32> = .None) -> str fails { model.Bad, image.Error } {
     if m.bones.find_index({ b => b.name == "LeftWingArm" }) is .Some(_) { fail model.Bad { why: "it has wings already" } }
     let each = names(feathers)
     if m.bones.len() + 2 * each.len() > 255 { fail model.Bad { why: "too many bones for wings: ${m.bones.len()}, and at most 255 with them" } }
@@ -211,7 +212,7 @@ fn winged(mut m: model.Model, feathers: bool, size: f32, dye: Option<Dye>) -> st
     let hover = beat(feathers, flyer(s.person), 12.0, 0.0)
     let fly = beat(feathers, flyer(s.person), 12.0, fast)
     // from here on a span is a length of this body
-    s.size *= hover.span
+    s.size = match span { .Some(x) => (x * 0.5).max(s.size * hover.span * 0.15).min(s.size * hover.span * 3.0), .None => s.size * hover.span }
     let skin = if feathers { feather_skin() } else { bat_skin() }
     let bind = spread(feathers)
     // folded as far open as it must be to lie beside the body and not in it
@@ -358,11 +359,12 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails {
         return if bad.is_empty() { 0 } else { 2 }
     }
     if a.len() >= 3 && a[0] == "on" {
-        let (feathers, size, dye): (bool, f32, Option<Dye>) = (false, 1.0, .None)
+        let (feathers, size, dye, span): (bool, f32, Option<Dye>, Option<f32>) = (false, 1.0, .None, .None)
         for w in a[3..] {
             if w == "bat" { continue }
             if w == "feathers" { feathers = true; continue }
             if w.starts_with("size=") { size = std.num.parse_f32(w[5..])?.max(0.3).min(3.0); continue }
+            if w.starts_with("span=") { let x = std.num.parse_f32(w[5..])?; if x > 0.0 { span = .Some(x) }; continue }
             if w.starts_with("colours=") {
                 // two at most: over the bones, and between them
                 let one_ = hex(w[8..std.num.min(15, w.len())]) ?? fail model.Bad { why: "colours are written colours=#rrggbb,#rrggbb" }
@@ -370,14 +372,14 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails {
                 dye = .Some(Dye { near: one_, far: more })
                 continue
             }
-            fail model.Bad { why: "bat, feathers, size=1.0 or colours=#rrggbb,#rrggbb, not $w" }
+            fail model.Bad { why: "bat, feathers, span=6, size=1.0 or colours=#rrggbb,#rrggbb, not $w" }
         }
         let m = model.read(std.sys.Fs.read(a[1])?)?
-        let what = winged(mut m, feathers, size, dye)?
+        let what = winged(mut m, feathers, size, dye, span)?
         std.sys.Fs.write(a[2], m.write()?)?
         std.sys.Stdio.write_out("wings: $what\n")?
         return 0
     }
-    std.sys.Stdio.eprintln("wings on BODY.glb OUT.glb [bat|feathers] [size=1.0] [colours=#rrggbb,#rrggbb] | wings check FILE.glb")
+    std.sys.Stdio.eprintln("wings on BODY.glb OUT.glb [bat|feathers] [span=METRES | size=1.0] [colours=#rrggbb,#rrggbb] | wings check FILE.glb")
     1
 }

@@ -2,16 +2,18 @@
 namespace weight
 
 /// Boxes, each from one corner to the other. Only their common outside is kept, as one closed skin.
-priv fn plated() -> Skin {
-    let boxes: [[f64; 6]; 8] = [
+/// boot: the right one is far wider than its leg and reaches up the shin.
+priv fn plated(boot: bool) -> Skin {
+    let boxes: Vec<[f64; 6]> = [
         [0.1, 0.0, -0.08, 0.26, 0.8, 0.08], [-0.26, 0.0, -0.08, -0.1, 0.8, 0.08], [0.1, 0.0, -0.08, 0.26, 0.08, 0.2], [-0.26, 0.0, -0.08, -0.1, 0.08, 0.2],
         [-0.26, 0.8, -0.12, 0.26, 1.44, 0.12], [-0.86, 1.32, -0.04, 0.86, 1.4, 0.04], [-0.06, 1.44, -0.06, 0.06, 1.52, 0.06], [-0.1, 1.52, -0.1, 0.1, 1.8, 0.1],
     ]
+    if boot { boxes.push([-0.34, 0.0, -0.2, -0.1, 0.24, 0.28]) }
     let x: Vec<f64> = [-0.86 + i.to_f64() * 0.04 for i in 0u64..16]
     for v in [-0.1f64, -0.06, 0.06, 0.1] { x.push(v) }
     for i in 0u64..16 { x.push(0.26 + i.to_f64() * 0.04) }
     let y: Vec<f64> = [i.to_f64() * 0.04 for i in 0u64..46]
-    let z: Vec<f64> = [-0.12, -0.1, -0.08, -0.06, -0.04, 0.04, 0.06, 0.08, 0.1, 0.12, 0.2]
+    let z: Vec<f64> = [-0.2, -0.12, -0.1, -0.08, -0.06, -0.04, 0.04, 0.06, 0.08, 0.1, 0.12, 0.2, 0.28]
     let (w, h, d) = (x.len(), y.len(), z.len())
     let full: Vec<bool> = []
     for k in 0..d - 1 { for j in 0..h - 1 { for i in 0..w - 1 {
@@ -41,7 +43,7 @@ priv fn plated() -> Skin {
 }
 
 test "a robot with a flat plate between its legs gets its joints" {
-    let f = plated().stands()?
+    let f = plated(false).stands()?
     for (side, sign) in [("_l", 1.0f64), ("_r", -1.0)] {
         let (thigh, hand, arm) = (f.place("thigh$side")?, f.place("hand$side")?, f.place("upperarm$side")?)
         assert (thigh.x * sign - 0.18).abs() < 0.03 && (thigh.y - 0.86).abs() < 0.05
@@ -50,8 +52,16 @@ test "a robot with a flat plate between its legs gets its joints" {
     }
 }
 
+test "a boot far wider than its leg doesn't pass for the end of the leg" {
+    let f = plated(true).stands()?
+    for (side, sign) in [("_l", 1.0f64), ("_r", -1.0)] {
+        let thigh = f.place("thigh$side")?
+        assert (thigh.x * sign - 0.18).abs() < 0.05 && (thigh.y - 0.86).abs() < 0.05
+    }
+}
+
 test "a slim model whose own joints can't be made out stands on those of the full one" {
-    let names: Vec<str> = [j.0.clone() for j in plated().stands()?.joints]
+    let names: Vec<str> = [j.0.clone() for j in plated(false).stands()?.joints]
     // one flat plate: no legs, no arms
     let plate = Skin.new([sinew.v(0.0, 0.0, 0.0), sinew.v(1.0, 0.0, 0.0), sinew.v(0.0, 1.0, 0.0)], [0u32, 1, 2], [0u32, 1, 2], 0)
     assert plate.stands_with(names)?.notes.len() == 1

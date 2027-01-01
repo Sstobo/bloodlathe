@@ -8,7 +8,11 @@ pub struct Stem { pub root: math.Vec3, pub way: math.Vec3, pub turn: math.Quat, 
 @derive(Copy)
 pub struct Leg { pub hip: math.Vec3, pub knee: math.Vec3, pub ankle: math.Vec3, pub r: f32 }
 
-pub struct Plan { pub tall: f32, pub stems: Vec<Stem>, pub legs: Vec<Leg>, pub belly: f32, pub mid: f32, pub hump: math.Vec3, pub rump: math.Vec3, pub front: f32 }
+pub struct Plan { pub tall: f32, pub stems: Vec<Stem>, pub legs: Vec<Leg>, pub belly: f32, pub mid: f32, pub hump: math.Vec3, pub rump: math.Vec3, pub front: f32, pub head: f32 = 0.0 }
+
+/// Lengths of one neck and its head in metres, as the first picture shows them. Each is drawn alone on its sheet, where nothing says how large it is. 0: not known, and it gets a usual one.
+@derive(Copy)
+pub struct Sizes { pub neck: f32 = 0.0, pub thick: f32 = 0.0, pub head: f32 = 0.0 }
 
 /// How high the fold of skin climbs up a neck, and how far round it, in half widths of the neck.
 priv const CLIMB: f32 = 0.42
@@ -36,7 +40,7 @@ priv fn skin_at(at: Vec<math.Vec3>, from: math.Vec3, way: math.Vec3, near: f32) 
     best
 }
 
-pub fn Plan.of(at: Vec<math.Vec3>, necks: u64, neck: Strip, tail: Strip) -> Plan {
+pub fn Plan.of(at: Vec<math.Vec3>, necks: u64, neck: Strip, tail: Strip, asked: Sizes = Sizes {}) -> Plan {
     let lo = at[0]
     let hi = at[0]
     for p in at { lo = lo.min(p); hi = hi.max(p) }
@@ -62,19 +66,24 @@ pub fn Plan.of(at: Vec<math.Vec3>, necks: u64, neck: Strip, tail: Strip) -> Plan
     }
     let stems: Vec<Stem> = []
     let half = tall * (if necks > 3 { 0.158f32 } else { 0.19 })
+    // as thick as in the picture, within what the shoulders can hold
+    if asked.thick > 0.0 { half = (asked.thick * 0.5).max(half * 0.55).min(half * if necks > 5 { 1.2 } else if necks > 3 { 1.45 } else { 1.6 }) }
     let links = 12u64
+    // as long as drawn on its sheet, or as in the picture: then its skin is stretched or pushed together along it, and more than twice would show. What is hidden in the shoulders comes on top
+    let long = neck.slim() * 2.0 * half * 0.76
+    if asked.neck > 0.0 { long = (asked.neck + half * 1.1).max(long * 0.5).min(long * 2.0) }
     for k in 0..necks {
         let way = fanned(k, necks)
         let out = skin_at(at, hump, way, half * 0.5)
         let root = hump.add(way.scale(out - half * 1.1))
-        stems.push(Stem { root: root, way: way, turn: moves.faced(way, math.Vec3.Y), links: links, long: neck.slim() * 2.0 * half * 0.76 / links.to_f32(), thick: half, neck: true })
+        stems.push(Stem { root: root, way: way, turn: moves.faced(way, math.Vec3.Y), links: links, long: long / links.to_f32(), thick: half, neck: true })
     }
     let rump = math.Vec3.new(0.0, lo.y + tall * 0.6, lo.z + tall * 0.45)
     let way = math.Vec3.new(0.0, -0.12, -1.0).normalize_or_zero()
     let thick = tall * 0.135
     let out = skin_at(at, rump, way, thick * 0.8)
     stems.push(Stem { root: rump.add(way.scale(out - thick * 2.2)), way: way, turn: moves.faced(way, math.Vec3.Y), links: 10, long: tail.slim() * 2.0 * thick * 0.7 / 10.0, thick: thick, neck: false })
-    Plan { tall: tall, stems: move stems, legs: move legs, belly: belly, mid: mid, hump: hump, rump: rump, front: hi.z }
+    Plan { tall: tall, stems: move stems, legs: move legs, belly: belly, mid: mid, hump: hump, rump: rump, front: hi.z, head: asked.head }
 }
 
 /// A spot as a stem sees it: how far along, how far from its middle, at which angle round it.

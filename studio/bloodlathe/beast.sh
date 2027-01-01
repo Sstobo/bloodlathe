@@ -1,7 +1,7 @@
 #!/bin/sh
 # From the drawings of a beast on four legs with one or many long necks to the finished thing: painted, on its own bones, its necks and tail moved by the physics of the white serpent. In the cloud or on the Mac, under 3 minutes, nearly all of it `spin`.
 #   studio/bloodlathe/beast.sh NAME [look] [spin] [close] [dress] [light] [join] [check], or NAME quick      from anywhere; without steps, all from spin on; look only measures the drawings, in seconds
-# Reads studio/creatures/NAME/: brief.json ("tall": how high the back stands, in metres, necks not counted; "necks": how many; "attack", if its heads do more than bite: kit/strikes.blood; "wings", "bat" or "feathers", if it flies: wings.sh) and source/ with trunk, head, neck, tail, their -normal twins and fin (which may be missing), as skill/scripts/sheets.mjs orders them; source/eyes.json; close/, the trunk drawn again in fine detail (sharp.sh), if it is there.
+# Reads studio/creatures/NAME/: brief.json ("tall": how high the back stands, in metres, necks not counted; "necks": how many; "neck_long", "neck_thick", "head_long": a neck and a head in metres as the first picture shows them, which may be missing; "attack", if its heads do more than bite: kit/strikes.blood; "wings", "bat" or "feathers", if it flies: wings.sh) and source/ with trunk, head, neck, tail, their -normal twins and fin (which may be missing), as skill/scripts/sheets.mjs orders them; source/eyes.json; close/, the trunk drawn again in fine detail (sharp.sh), if it is there.
 # quick in place of the steps: a first model in about a minute, shaped more coarsely, and neck and tail need no twin.
 # Every part is drawn and shaped once and used as often as the beast has it: five heads cost their triangles, not five pictures. Where the necks grow, where the knees and the hinge of the jaw are, it reads from the shapes (kit/plan.blood, kit/head.blood).
 # Writes into out/beast/NAME/: NAME.glb, seen.txt with what the check of its moves saw, times.txt with how long each step took. Ends with 2 if something there isn't good.
@@ -10,6 +10,7 @@ name=${1:?which beast?}; shift; quick=; [ "${1:-}" != quick ] || { quick=--quick
 me=studio/creatures/$name; o=out/beast/$name; mkdir -p "$o/trunk" "$o/head"
 of() { sed -n "s/^ *\"$1\": *\([0-9.]*\).*/\1/p" "$me/brief.json" | head -1; }
 tall=$(of tall); necks=$(of necks); [ -n "$tall" ] && [ -n "$necks" ] || { echo "brief.json has to say \"tall\" and \"necks\"" >&2; exit 1; }
+sizes=; for n in neck:neck_long thick:neck_thick head:head_long; do x=$(of "${n#*:}"); [ -z "$x" ] || sizes="$sizes ${n%%:*}=$x"; done
 for t in spin light kit arms; do
   [ -x "out/$t" ] && [ -z "$(find "studio/bloodlathe/$t" studio/bloodlathe/spin studio/bloodlathe/shapes engine/play/moves engine/model -name '*.blood' -newer "out/$t" | head -1)" ] || tools/turn blood build "studio/bloodlathe/$t" -o "out/$t"
 done
@@ -34,7 +35,8 @@ close)
   studio/bloodlathe/sharp.sh "$name" lay || { c=$?; [ $c = 2 ] || exit 1; good=2; } ;;
 dress)
   for n in neck neck-normal tail tail-normal fin head; do rm -f "$o/$n.png"; [ ! -f "$me/source/$n.png" ] || cp "$me/source/$n.png" "$o/"; done
-  out/kit dress "$o" "$necks" > "$o/care.txt" ;;
+  # shellcheck disable=SC2086
+  out/kit dress "$o" "$necks" $sizes > "$o/care.txt" ;;
 light)
   eyes=; for e in eye-left eye-right; do ! grep -aq "\"$e\"" "$o/head-heavy.glb" || eyes="$eyes $e:eye=$e:60:128"; done
   out/light "$o/trunk-heavy.glb" "$o/trunk.glb" body:skin=body:8000:$side > "$o/light-trunk.log" 2>&1 & a=$!
@@ -44,7 +46,7 @@ light)
   wait $a || { tail -5 "$o/light-trunk.log" >&2; exit 1; }; wait $b || { tail -5 "$o/light-head.log" >&2; exit 1; } ;;
 # skin for a body, a neck, a tail and a head: half as much again in pictures as a man may have
 # shellcheck disable=SC2086
-join) out/kit join "$o" "$necks" "$o/full.glb" "$me/brief.json"; out/arms lean "$o/full.glb" "$o/$name.glb" $press; out/arms weigh "$o/$name.glb" triangles=33000 $heavy || good=2 ;;
+join) out/kit join "$o" "$necks" "$o/full.glb" "$me/brief.json" $sizes; out/arms lean "$o/full.glb" "$o/$name.glb" $press; out/arms weigh "$o/$name.glb" triangles=33000 $heavy || good=2 ;;
 check) out/kit check "$o/$name.glb" > "$o/seen.txt" || good=2
   # and what it says about its attacks is tried: half a minute with the brain that every such beast fights by
   out/fight "$o/$name.glb" >> "$o/seen.txt" || good=2; cat "$o/seen.txt" ;;
