@@ -95,7 +95,14 @@ pub fn Gear.checked(g: Gear) fails { Wrong } {
         if p.bones > 0 && p.kind != "tube" { fail Wrong { why: "${p.name}: only a tube can be a chain" } }
         if p.paint.colour.len() != 3 || !p.paint.box.is_empty() && p.paint.box.len() != 4 || p.kind != "hat" && p.paint.picture != "" && p.paint.box.is_empty() { fail Wrong { why: "${p.name}: its paint wants three numbers as colour and four as box" } }
     }
-    for s in g.stiff { if s.outer.len() != 6 || s.inner.len() != 6 || s.bones.is_empty() || s.bones.len() > 2 { fail Wrong { why: "stiff wants one or two bones and two boxes of six numbers" } } }
+    for s in g.stiff {
+        if s.outer.len() != 6 || s.inner.len() != 6 || s.bones.is_empty() || s.bones.len() > 2 { fail Wrong { why: "stiff wants one or two bones and two boxes of six numbers" } }
+        for e in 0u64..3 {
+            if !(s.outer[e] <= s.inner[e] && s.inner[e] <= s.inner[e + 3] && s.inner[e + 3] <= s.outer[e + 3]) {
+                fail Wrong { why: "stiff wants its inner box inside its outer box, with low corners before high corners" }
+            }
+        }
+    }
 }
 
 /// The words for `light` and for `weigh stand`, so that no build script has to repeat the file.
