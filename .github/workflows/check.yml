@@ -30,3 +30,47 @@ jobs:
       - name: Blood tests
         run: blood test --timeout 240
         env: { BLOOD_TEST_TIMEOUT_MS: 240000 }
+  windows-native:
+    name: builds (windows-2025)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Use LF line endings and disable symlinks
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+          git config --global core.symlinks false
+      - uses: actions/checkout@v7
+      - name: Set up as the README says
+        run: |
+          .\bloodlathe.cmd setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "$env:LOCALAPPDATA\Programs\Blood\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $llvmBin = "$env:LOCALAPPDATA\Programs\Blood-LLVM\bin"
+          if (Test-Path "$llvmBin\clang.exe") {
+            $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            "BLOOD_CC=$llvmBin\clang.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            "BLOOD_LLVM_DLL=$llvmBin\LLVM-C.dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+      - name: Every tool builds
+        run: |
+          clang --version | Select-Object -First 1
+          $bad = @()
+          $manifests = @(Get-ChildItem 'studio/bloodlathe/*/package.blood') + @(Get-ChildItem 'testing/limbs/*/try/package.blood')
+          foreach ($m in $manifests) {
+            if ((Get-Content $m.FullName -Raw) -notmatch 'entry:') { continue }
+            $rel = $m.Directory.FullName.Replace((Get-Location).Path + '\', '').Replace('\', '/')
+            $out = 'out/try-' + ($rel -replace '/', '-') + '.exe'
+            blood build $rel -o $out
+            if ($LASTEXITCODE -ne 0) { $bad += $rel }
+          }
+          if ($bad.Count -gt 0) { Write-Error "These don't build: $($bad -join ' ')"; exit 1 }
+      - run: blood check
+      - name: Script tests
+        run: |
+          $tests = @(git ls-files '*.test.mjs')
+          node --test @tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Blood tests
+        run: blood test --timeout 240
+        env: { BLOOD_TEST_TIMEOUT_MS: 240000 }

@@ -4,7 +4,7 @@
 // The words go into the order as they are, so the more they say about build, clothes and colours, the better. PICTURE: it is drawn after that one instead of being thought up.
 // Into FOLDER: brief.json with "fast", moves.txt, and source/master.png if there is a picture. sheets.mjs then orders the body alone, and figure.sh shapes everything from it, head and all.
 // face: the head is drawn too, large and with sockets, for one whose face is seen. A second drawing, and about a minute and a half more. The same words again change nothing, other ones are refused: they would want another drawing.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { basename, join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { EVERYDAY, MOVES, WALKS, held } from './brief.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { basename, join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { EVERYDAY, MOVES, WALKS, held } from './brief.mjs'
 
 const HERS = /\b(woman|girl|lady|queen|princess|priestess|witch|sorceress|huntress|mother|grandmother|she|her)\b/i
 // its own colour would be taken for the blue backdrop. Green then, for skin and leather are too near to orange: an old miller in a blue apron lost her face and both arms to it
@@ -31,7 +31,7 @@ export function told(words) {
   return out
 }
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const stop = t => { console.error(t); process.exit(1) }, [folder, line, ...words] = process.argv.slice(2)
   if (!folder || !line?.trim()) stop('fast.mjs FOLDER "who it is" [PICTURE.png] [tall=1.8] [kilos=80] [arms=man|woman] [moves=sword] [walks=weary] [face]')
   let t; try { t = told(words) } catch (e) { stop(e.message) }

@@ -6,7 +6,7 @@
 //   result.mjs tell NAME FOLDER [--json]                      tells it again. Ends with 0 good, 1 no model, 2 faults or no bones, 3 its pieces aren't right, 4 nothing is known
 //   result.mjs next NAME FOLDER                               what ./bloodlathe next has to say about it, and nothing if there is nothing. Ends with 1 if there is no use in looking further
 //   result.mjs warn NAME FOLDER                               one line before something is made from a model with faults
-import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'
 import { DONE } from './steps.mjs'
 
 // how a check says that something isn't good, in every tool there is
@@ -82,7 +82,7 @@ export function lying(name, folder, root = '.') {
 }
 export const CODES = { good: 0, 'no-model': 1, faults: 2, 'no-bones': 2, unfinished: 3, unknown: 4 }
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const [what, ...a] = process.argv.slice(2)
   if (what == 'begin') { const f = join(a[0], 'result.json'), old = join(a[0], 'result-before.json'); rmSync(old, { force: true }); if (existsSync(f)) renameSync(f, old); process.exit() }
   const [name, folder] = a, log = `out/steps/${name}.log`

@@ -62,8 +62,8 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 |---|---|
 | **Mac** | Apple silicon, M1 or newer, with macOS 15 or newer |
 | **Linux** | Ubuntu 24.04 or newer, or Debian 13, on ARM, or on Intel or AMD: Core from 2013 on (4th generation), or any Ryzen |
-| **Windows** | **Experimental.** Windows 11, or Windows 10 version 2004 or newer, with Ubuntu inside it through WSL 2. It doesn't run in Windows itself |
-| **Memory** | 8 GB for the quick first model, 16 GB for the finer passes. On Windows, WSL gets half of what the PC has unless you change that |
+| **Windows** | **Experimental (native).** Windows 10 or 11 (x86-64). Runs natively via `.\bloodlathe.cmd` or `.\bloodlathe.ps1` with Visual Studio C++ Build Tools + Windows SDK; `setup` installs Blood and LLVM for your user without admin rights or WSL |
+| **Memory** | 8 GB for the quick first model, 16 GB for the finer passes |
 | **Disk** | About 5 GB free |
 | **Graphics card** | None needed to build. The page that shows the model wants a current Chrome, Edge or Safari |
 | **Tools** | [Node](https://nodejs.org) 22 or newer, and Clang 16 or newer. The steps below install them |
@@ -75,7 +75,7 @@ An image maker is good at drawing one character from many sides, and bad at 3D. 
 On any of the three, paste this into your agent. If something in the steps doesn't fit your computer, it can usually work it out:
 
 ```text
-Set up https://github.com/Sstobo/bloodlathe on this computer. Follow "System requirements and setup" in its README for my system. On Windows, do everything inside Ubuntu in WSL. Tell me when I have to do something myself, and fix what goes wrong. Then read AGENTS.md and ask me for a picture.
+Set up https://github.com/Sstobo/bloodlathe on this computer. Follow "System requirements and setup" in its README for my system. On Windows, use native PowerShell with `.\bloodlathe.cmd setup` (no WSL required). Tell me when I have to do something myself, and fix what goes wrong. Then read AGENTS.md and ask me for a picture.
 ```
 
 ### Mac
@@ -107,22 +107,34 @@ curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt in
 
 Other distributions should work with the same programs from their own package manager. Nobody has tried them yet.
 
-### Windows (experimental)
+### Windows (native, experimental)
 
-These are the suggested steps:
+Install [Node](https://nodejs.org) 22+, [Git](https://git-scm.com), and [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload (includes MSVC and Windows 10/11 SDK). Then, in PowerShell:
 
-1. Open PowerShell as administrator, run `wsl --install`, and restart the PC.
-2. Open **Ubuntu** from the Start menu and choose a name and a password.
-3. In that Ubuntu window, follow the [Linux](#linux) steps. Stay in the Linux home folder, where the window opens, not under `/mnt/c`: a copy made by Git for Windows can break the scripts.
-4. Run your coding agent inside Ubuntu too.
-5. When a model is done, open the address it prints, `http://localhost:4170`, in Chrome or Edge on Windows, and leave the Ubuntu window open. To get at the files, run `explorer.exe out` in the `bloodlathe` folder.
+```powershell
+git clone -c core.autocrlf=false -c core.eol=lf -c core.symlinks=false https://github.com/Sstobo/bloodlathe C:\bloodlathe
+cd C:\bloodlathe
+.\bloodlathe.cmd setup
+```
+
+`.\bloodlathe.cmd setup` checks prerequisites, installs portable LLVM 21.1.8 (into `%LOCALAPPDATA%\Programs\Blood-LLVM` if Clang 16+ and `lld-link.exe` are not already installed) and Blood 0.0.25 (into `%LOCALAPPDATA%\Programs\Blood`, no admin rights needed), fetches packages with LF line endings, and builds the first tool (`out\spin.exe`).
+
+You can also use `.\bloodlathe.ps1` in PowerShell. Every subcommand matches `./bloodlathe` (`build`, `better`, `sharpen`, `show`, `materials`, `explode`, `far`, etc.).
+
+To build the synthetic smoke-test robot and verify the stage server end to end:
+
+```powershell
+pwsh -NoProfile -File testing\newcomer\try.ps1
+```
+
+**WSL 2 fallback:** if you prefer Ubuntu inside WSL 2, follow the [Linux](#linux) steps inside your Linux home folder (not under `/mnt/c`).
 
 ### The drawings
 
 Bloodlathe can order the drawings by itself on your ChatGPT plan, without an API key:
 
 - **Mac:** install the ChatGPT app and sign in.
-- **Linux and WSL (not tried with a real drawing yet):** install [Codex](https://learn.chatgpt.com/docs/codex/cli) with `curl -fsSL https://chatgpt.com/codex/install.sh | sh`, run `codex` and sign in with ChatGPT. On Windows this has to happen inside Ubuntu, because the ChatGPT app for Windows isn't found from there.
+- **Linux and Windows:** install [Codex](https://learn.chatgpt.com/docs/codex/cli) (`npm i -g @openai/codex` or `curl -fsSL https://chatgpt.com/codex/install.sh | sh`), run `codex` and sign in with ChatGPT. On Windows, `tools/art/chatgpt.mjs` resolves `codex.exe` / `codex.cmd` directly.
 
 With any other image maker, your agent gets the exact words for each drawing.
 
@@ -132,7 +144,8 @@ With any other image maker, your agent gets the exact words for each drawing.
 |---|---|---|
 | Mac | Yes, with real characters | Yes |
 | Linux | Yes, from nothing on Ubuntu 26.04 and 24.04 and Debian 13, with a simple test drawing. On Ubuntu 24.04 also with a real character | Not yet |
-| Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing. Not yet on somebody's own Windows 10 or 11 PC | Not yet |
+| Windows (native) | Yes, on Windows 11 x86-64 with Blood 0.0.25, LLVM 21.1.8, MSVC Build Tools & Windows SDK (test robot, brass robot quick & `better`, all body pipelines) | Not yet |
+| Windows, in WSL | Yes, from nothing on one Windows Server machine with Ubuntu 26.04, with a simple test drawing | Not yet |
 
 **Want to try yours first?** [Build the brass robot](examples/brass-robot) from the picture at the top. Its drawings are all here, so it needs no image maker.
 

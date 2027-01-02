@@ -2,7 +2,7 @@
 # Drawings come from testing/newcomer/robot.mjs, so it says nothing about image makers.
 name: Newcomer
 on:
-  pull_request: { branches: [main], paths: [bloodlathe, 'tools/**', 'stage/show.mjs', 'testing/newcomer/**', .github/workflows/newcomer.yml] }
+  pull_request: { branches: [main], paths: [bloodlathe, bloodlathe.mjs, bloodlathe.cmd, bloodlathe.ps1, 'tools/**', 'stage/show.mjs', 'testing/newcomer/**', .github/workflows/newcomer.yml] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -41,3 +41,15 @@ jobs:
           Start-Sleep 12
           $said = (Invoke-WebRequest http://localhost:4170/models.json -UseBasicParsing).Content; $said
           if ($said -notmatch 'test-robot') { exit 1 }
+  windows-native:
+    name: Native Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Use LF line endings and disable symlinks
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+          git config --global core.symlinks false
+      - uses: actions/checkout@v7
+      - run: pwsh -NoProfile -File testing/newcomer/try.ps1

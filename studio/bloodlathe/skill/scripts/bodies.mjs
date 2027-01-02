@@ -9,7 +9,7 @@
 //   prop    a thing without bones: a car, a ship, a house, a chest. Measured from its four views and built by prop.sh
 //   node studio/bloodlathe/skill/scripts/bodies.mjs KIND FOLDER PICTURE.png "what it is" [--answers FILE] | KIND --ask
 // As brief.mjs does it for people: the ChatGPT app answers, or whoever sees the picture. The sentences round the answers are those that drew the hydra and the Hive Queen.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'; import { measured, question as sizes } from './sizes.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { SHEET, named, picked, question, tell_changed } from './skeletons.mjs'; import { put as lay, taken, question as materials } from './materials.mjs'; import { measured, question as sizes } from './sizes.mjs'
 
 const text = description => ({ type: 'string', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), number = description => ({ type: 'number', description }), whole = description => ({ type: 'integer', description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false }), which = description => ({ type: 'array', items: { type: 'integer' }, description })
 const COMMON = shape => ({
@@ -131,7 +131,7 @@ function brief_of(a, { sha, line, changed, round_ }) {
   return { brief: { ...base, tall: 1, sheets: { who: a.who, magenta: false, pieces: Object.fromEntries(Object.entries(pieces).filter(p => p[1])), ...back }, chain: `${round ? `round=${round}` : `many=${many} thin=${a.thin}`} leg=${a.leg_long} knee=${a.knee} ankle=${a.ankle}${pieces.claw ? ` claw=${a.claw_long}` : ''}${rides('tank', a.tanks)}${rides('pod', a.pods)}` }, eyes: null };
 }
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const stop = t => { console.error(t); process.exit(1) }, [kind, ...words] = process.argv.slice(2), form = FORMS[kind] ?? stop('animal, fish, beast, snake, crawler, chain or prop?'); if (words.includes('--ask')) { console.log(JSON.stringify(form, null, 1)); process.exit() }
   const k = words.indexOf('--answers'), from = k < 0 ? null : words[k + 1], [folder, picture, line] = words.filter((w, i) => k < 0 || i != k && i != k + 1);
   if (!folder || !picture || !line) stop('bodies.mjs animal|fish|beast|snake|crawler|chain|prop FOLDER PICTURE.png "one line" [--answers FILE] | bodies.mjs animal|fish|beast|snake|crawler|chain|prop --ask');

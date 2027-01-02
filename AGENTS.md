@@ -39,7 +39,7 @@ It waits until the next step is done, prints what happened and which pictures to
 ./bloodlathe setup
 ```
 
-It needs git, curl, Node 22 and Clang 16 or newer: [what to install on a Mac, on Linux and on Windows](README.md#system-requirements-and-setup). **On Windows everything runs inside Ubuntu in WSL,** in the Linux home folder, never in PowerShell or under `/mnt/c`.
+It needs git, curl, Node 22 and Clang 16 or newer: [what to install on a Mac, on Linux and on Windows](README.md#system-requirements-and-setup). **On Windows,** run `.\bloodlathe.cmd` (or `.\bloodlathe.ps1`) natively in PowerShell — no WSL required. Clone with `-c core.autocrlf=false -c core.eol=lf -c core.symlinks=false`.
 
 Then you need a picture. If the user hasn't given you one, ask for it now.
 

@@ -90,7 +90,7 @@ const wanted = asked.flatMap(a => brief.fast && (a == 'quick' || a == 'all') ? [
 // one push at a time; somebody else may have pushed in between
 let line = Promise.resolve()
 const push = n => line = line.then(() => { if (!branch) return
-  const git = (...w) => spawnSync('git', w, { encoding: 'utf8' }), rel = f => f.replace(/\\/g, '/'); git('add', '-f', rel(file(n)), rel(file(n)).replace(/png$/, 'words.txt')); git('commit', '-qm', `${folder.split('/').pop()}: ${n} drawn`)
+  const git = (...w) => spawnSync('git', w, { encoding: 'utf8' }), rel = f => f.replace(/\\/g, '/'); git('add', '-f', rel(file(n)), rel(file(n)).replace(/png$/, 'words.txt')); git('commit', '-qm', `${basename(folder)}: ${n} drawn`)
   for (let k = 0; k < 4; k++) { if (git('push', 'origin', `HEAD:refs/heads/${branch}`).status == 0) return; git('fetch', 'origin', branch); git('rebase', 'FETCH_HEAD') }
   console.error(`${n}: drawn, but not pushed`)
 })
@@ -111,7 +111,7 @@ const one = n => under_way[n] ??= (async () => {
   for (const m of wanted) if (m != n && refs.includes(file(m))) await one(m)
   const missing = refs.find(r => !existsSync(r)); if (missing) { console.error(`${n}: ${missing} has to come first`); tell.say(`The drawing ${n} did not come: the one it is made from is missing`); return 1 }
   mkdirSync(join(folder, 'source'), { recursive: true }); const from = Date.now()
-  const draw = (said = text) => new Promise(done => spawn('node', ['tools/art/image.mjs', `${inside} ${said} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done)), c = await draw()
+  const draw = (said = text) => new Promise(done => spawn(process.execPath, ['tools/art/image.mjs', `${inside} ${said} ${inside}`, '--maker', 'chatgpt', '--aspect', aspect, '--out', file(n), ...refs.flatMap(r => ['--ref', r])], { stdio: ['ignore', 'ignore', 'inherit'] }).on('close', done)), c = await draw()
   console.log(`${new Date(from).toISOString().slice(11, 19)} ${n}: ${c ? 'did not come' : Math.round((Date.now() - from) / 1000) + ' s'}`); tell.say(c ? `The drawing ${n} did not come` : `Drawing ${++there} of ${to_come.length} is there: ${n}`, c ? [] : [resolve(file(n))]); if (!c && n == 'body') await guard(draw); if (!c) await push(n); return c ?? 1
 })()
 const ends = await Promise.all(wanted.map(one)); await line; process.exitCode = ends.some(Boolean) ? 1 : 0

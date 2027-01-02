@@ -7,7 +7,7 @@
 //   shape.mjs good FOLDER                  somebody looked and is content
 //   shape.mjs model FOLDER MODEL.glb [OUT.png]     the second one. Each thing that is lost is a line with NOT GOOD
 // What was seen lies in source/shape.json: { good, looks: [{ lost }], again }, again being the words for the next order.
-import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { crc32, deflateSync, inflateSync } from 'node:zlib'
+import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'; import { basename, join, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { crc32, deflateSync, inflateSync } from 'node:zlib'
 
 const text = description => ({ type: 'string', description }), number = description => ({ type: 'number', description }), one = (description, ...of) => ({ type: 'string', enum: of, description }), group = (description, properties) => ({ type: 'object', description, properties, required: Object.keys(properties), additionalProperties: false })
 const list = (description, items) => ({ type: 'array', items, description })
@@ -171,9 +171,9 @@ export function picture({ views }) {
 }
 export const remark = z => `${z.part}: ${z.good ? `${Math.round(z.lacks * 100)} % missing and ${Math.round(z.over * 100)} % too much beside its drawing` : `not as they were drawn, ${Math.round(z.lacks * 100)} % missing and ${Math.round(z.over * 100)} % too much   NOT GOOD`}`
 
-if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && (process.platform == 'win32' ? resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase() : import.meta.url == pathToFileURL(process.argv[1]).href)) {
   const [what, folder, ...a] = process.argv.slice(2), stop = t => { console.error(t); process.exit(1) }; if (!folder) stop('shape.mjs look, again, good or model FOLDER')
-  const name = folder.replace(/\/+$/, '').split('/').pop(), brief = JSON.parse(readFileSync(join(folder, 'brief.json'), 'utf8')), me = seen(folder), file = join(folder, 'source/body.png')
+  const name = basename(resolve(folder)), brief = JSON.parse(readFileSync(join(folder, 'brief.json'), 'utf8')), me = seen(folder), file = join(folder, 'source/body.png')
   if (what == 'model') {
     if (!existsSync(file) || !existsSync(a[0])) process.exit()
     const r = beside(png(readFileSync(file)), body(readFileSync(a[0]))); if (!r) { console.log('its shape was not held against the drawing: the sheet is of a kind this can\'t read'); process.exit() }
