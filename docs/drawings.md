@@ -96,7 +96,7 @@ On the body sheet a person is only about two dots to the centimetre, so a first 
 
 - **With the ChatGPT app on a Mac, or a signed-in `codex` on Linux,** it does all of it. That takes six more drawings for a person or machine, and four for a beast.
 - **Everywhere else** it takes the photographs and prints the words for each drawing. Attach the pictures in the order given, the photograph first, save each as `studio/creatures/NAME/close/VIEW.png`, front and back before the others, and run the same command again.
-- **The outline has to stay where it is.** The build measures it: under 2 % off is good. Over 8 %, that drawing is left out and the build says NOT GOOD. Delete it and run the command again.
+- **The outline has to stay where it is.** Under 2 % off is good. If a view is over 8 % off, the build tries lining it up once more, allowing a small change in width or height. If it is still over 8 % off, the build leaves out that view, keeps the others and says NOT GOOD. Look at the drawing beside its photograph before ordering it again.
 - **After a change to the body or its sheets,** delete `studio/creatures/NAME/close/` and sharpen again, or the drawings no longer fit.
 - Head, hands and feet keep the paint of their own sheets. Of a beast only the trunk is drawn again. A chain doesn't need it.
 
