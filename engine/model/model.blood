@@ -283,6 +283,7 @@ pub fn read(file: [u8]) -> Model fails { Bad } {
                 let count = r.count
                 if whole(one, "indices") is .Some(a) {
                     let q = run_of(j, a, size)?
+                    if q.per != 1 || (q.kind != 5121 && q.kind != 5123 && q.kind != 5125) { fail Bad { why: "indices must be scalar unsigned integers" } }
                     count = q.count
                     for k in 0..q.count {
                         let from = q.from + k * q.step
