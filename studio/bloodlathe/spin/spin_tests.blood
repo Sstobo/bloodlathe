@@ -612,3 +612,225 @@ test "a small drawing takes its fine detail from a finer one of the same stuff" 
         assert((a / 65536.0 - b / 4096.0).abs() < 6.0)
     }
 }
+
+/// A red front and a green profile. The way the skin faces at large needn't be the way a fold faces.
+priv fn two_sides() -> (image.Image, Vec<View>, Vec<Cam>) {
+    let p = image.Image { w: 128, h: 128, pixels: Vec.filled(128 * 128 * 4, 255) }
+    for i in 0..128u64 * 128 {
+        p.pixels[i * 4 + (if i % 128 < 64 { 1u64 } else { 0 })] = 0
+        p.pixels[i * 4 + 2] = 0
+    }
+    let v = View { w: 64, h: 64, d: Vec.filled(4096, -10.0), light: [] }
+    (move p, [v.clone(), v], [Cam { yaw: 0.0, cx: 32.0, cy: 32.0 }, Cam { yaw: 90.0 * DEGREE, cx: 32.0, cy: 32.0 }])
+}
+
+test "a stretched slope takes the profile even where the shoulder looks forward" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        let m = shapes.Mesh { at: [math.Vec3.ZERO], tri: [] }
+        let coat = coat_of(m, [shapes.v3(0.98, 0.0, 0.2)], cams, v, p, 1.0, [shapes.v3(0.4, 0.0, 0.92)])
+        assert coat.c[0].y > 0.9
+    }
+}
+
+test "an ear rim never paints beyond its outline" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        for i in 0..4096u64 { v[0].d[i] = (i % 64).to_f32() - 30.0 }
+        let m = shapes.Mesh { at: [math.Vec3.ZERO], tri: [] }
+        let coat = coat_of(m, [math.Vec3.Z], cams, v, p, 1.0, [math.Vec3.Z])
+        assert coat.seen[0] == 0
+        let side = coat_of(m, [shapes.v3(0.6, 0.0, 0.8)], cams, v, p, 1.0, [shapes.v3(0.6, 0.0, 0.8)])
+        assert side.c[0].y > 0.99
+    }
+}
+
+test "no patch seam where a stripe is drawn out across a nearly flat arm" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        for i in 0..128u64 * 64 {
+            p.pixels[i * 4] = if i / 128 == 32 { 210 } else { 100 }
+        }
+        let m = shapes.Mesh { at: [math.Vec3.ZERO, math.Vec3.Y], tri: [] }
+        let up = shapes.v3(0.0, 0.995, 0.1)
+        let coat = coat_of(m, [up, up], cams, v, p, 1.0, [math.Vec3.Z, math.Vec3.Z])
+        assert coat.c[0].distance(coat.c[1]) < 0.06
+        assert coat.c[0].x > 0.1 && coat.c[0].x < 0.4
+    }
+}
+
+test "two rims do not leave a seam across the middle of an unseen patch" {
+    let ties = Ties { from: [0, 1, 3, 5, 7, 9, 10], to: [1, 0, 2, 1, 3, 2, 4, 3, 5, 4] }
+    let coat = Coat { c: Vec.filled(6, math.Vec3.ZERO), sure: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0], seen: [1, 0, 0, 0, 0, 1] }
+    coat.c[0] = math.Vec3.splat(0.2)
+    coat.c[5] = math.Vec3.splat(0.6)
+    coat.filled(ties)
+    for i in 0..6u64 { assert (coat.c[i].x - (0.2 + 0.08 * i.to_f32())).abs() < 0.001 }
+}
+
+test "fine grain reaches round a bend but a different colour stays behind" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        for y in 0..64u64 { for x in 0..64u64 {
+            for k in 0..3u64 { p.pixels[(y * 128 + x) * 4 + k] = 120 }
+        } }
+        // One dot can lend its mark to either bend. It mustn't appear on both.
+        let m = shapes.Mesh {
+            at: [math.Vec3.ZERO, shapes.v3(12.0, 0.0, 0.0), math.Vec3.Y, shapes.v3(-12.0, 0.0, 0.0)],
+            tri: [0, 1, 2, 2, 1, 0, 0, 3, 2, 2, 3, 0]
+        }
+        let up = shapes.v3(0.0, 0.995, 0.1)
+        v[0].d[31 * 64 + 32] = -5.0 // the third point lies too near the rim to lend a patch
+        let ways = [math.Vec3.Z, up, math.Vec3.Z, up].to_vec()
+        let wide = Vec.filled(4, math.Vec3.Z)
+        let plain = coat_of(m, ways, cams, v, p, 1.0, wide.clone())
+        let dot = (32 * 128 + 32) * 4u64
+        for k in 0..3u64 { p.pixels[dot + k] = 137 }
+        let with = coat_of(m, ways, cams, v, p, 1.0, wide.clone())
+        assert with.c[1].x > plain.c[1].x + 0.01
+        assert with.c[3].distance(plain.c[3]) < 0.001
+        assert (with.c[1].x - with.c[1].z).abs() < 0.001
+        p.pixels[dot] = 255
+        let other = coat_of(m, ways, cams, v, p, 1.0, move wide)
+        assert other.c[1].distance(plain.c[1]) < 0.001
+    }
+}
+
+test "a patch keeps one owner's contrast except right at the join" {
+    assert share_of(0.31, 0.41) == 0.0
+    assert share_of(0.35, 0.35) == 0.5
+    assert share_of(0.35, 0.37) > 0.0
+}
+
+test "a drawing still owns its detail at two and a half lengths" {
+    assert kept(0.4) == 1.0
+    assert kept(0.3) > 0.0 && kept(0.3) < 1.0
+    assert kept(0.2) == 0.0
+}
+
+test "a coloured streak nine dots out keeps its direction round the bend" {
+    let (p, v, cams) = two_sides()
+    let grey = math.Vec3.splat(light_of(120))
+    for i in 0..128u64 * 128 { for k in 0..3u64 { p.pixels[i * 4 + k] = 120 } }
+    for y in 29..36u64 { p.pixels[(y * 128 + 41) * 4] = 193 }
+    let m = shapes.Mesh { at: [math.Vec3.ZERO, shapes.v3(24.0, 0.0, 0.0), shapes.v3(33.0, 0.0, 0.0)], tri: [0, 1, 2, 2, 1, 0] }
+    let hue = Vec.filled(3, grey)
+    let coat = Vec.filled(3, Painted { c: grey, seen: 1, sure: 1.0, side: 0 })
+    grain(m, ties_of(m), [math.Vec3.Z, math.Vec3.Y, math.Vec3.Y], cams, v, p, [wash(p, 0, 2, v[0])], coat, mut hue)
+    assert hue[2].x > grey.x + 0.15
+    assert (hue[2].y - grey.y).abs() < 0.001
+    assert hue[1].distance(grey) < 0.001
+}
+
+test "a plain plate keeps its own paint beside a rivet" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        let m = shapes.Mesh { at: [math.Vec3.ZERO, math.Vec3.X, math.Vec3.Y], tri: [0, 1, 2, 2, 1, 0] }
+        let up = shapes.v3(0.0, 0.995, 0.1)
+        p.pixels[(32 * 128 + 32) * 4] = 120
+        let coat = coat_except(m, [math.Vec3.Z, up, up], cams, v, p, 1.0, 99, Vec.filled(3, math.Vec3.Z), true)
+        assert coat.c[1].distance(math.Vec3.X) < 0.001
+        assert coat.c[2].distance(math.Vec3.X) < 0.001
+    }
+}
+
+test "a beast takes its hidden neck from its flank and leaves seen fur alone" {
+    let (p, v, cams) = two_sides()
+    let m = shapes.Mesh { at: [math.Vec3.X, math.Vec3.Y], tri: [] }
+    let coat = Coat { c: [math.Vec3.ZERO, math.Vec3.Z], sure: [0.0, 1.0], seen: [0, 1] }
+    let done = coat.folded(m, Vec.filled(8, cams[0]), [v[0].clone() for _k in 0..8u64], p, [true, true])
+    assert done == 1
+    assert coat.c[0].y > 0.99
+    assert coat.c[1] == math.Vec3.Z
+}
+
+test "a narrow strip of the wrong colour does not strand a spot without grain" {
+    let (p, v, cams) = two_sides()
+    let grey = math.Vec3.splat(light_of(120))
+    for i in 0..128u64 * 128 { for k in 0..3u64 { p.pixels[i * 4 + k] = 120 } }
+    p.pixels[(32 * 128 + 48) * 4] = 190
+    // The first donor is close but red. The grey donor lies past a strip
+    // which is seen well enough for its own paint but can't lend any.
+    let n = 160u64
+    let m = shapes.Mesh { at: [math.Vec3.X.scale(i.to_f32() * 0.1) for i in 0..n], tri: [] }
+    m.at[n - 1] = math.Vec3.X.scale(16.0)
+    let ties = Ties { from: [i.to_u32() for i in 0..n + 1], to: [((i + 1) % n).to_u32() for i in 0..n] }
+    let coat = Vec.filled(n, Painted { c: grey, seen: 1, sure: 1.0, side: 0 })
+    coat[1].c = math.Vec3.X
+    let hue = Vec.filled(n, grey)
+    hue[1] = math.Vec3.X
+    let ways = Vec.filled(n, shapes.v3(0.8, 0.0, 0.6))
+    ways[0] = math.Vec3.Y
+    ways[1] = math.Vec3.Z
+    ways[n - 1] = math.Vec3.Z
+    grain(m, ties, ways, cams, v, p, [wash(p, 0, 2, v[0])], coat, mut hue)
+    assert hue[0].x > hue[0].y + 0.1
+}
+
+test "the unseen middle of a shoulder gets the same grain as the slope" {
+    let (p, v, cams) = two_sides()
+    let grey = math.Vec3.splat(light_of(120))
+    for i in 0..128u64 * 128 { for k in 0..3u64 { p.pixels[i * 4 + k] = 120 } }
+    for x in 30..35u64 { p.pixels[(32 * 128 + x) * 4 + 2] = 190 }
+    let m = shapes.Mesh { at: [math.Vec3.ZERO, shapes.v3(20.0, 0.0, 0.0), shapes.v3(21.0, 0.0, 0.0)], tri: [0, 1, 2, 2, 1, 0] }
+    let coat = Vec.filled(3, Painted { c: grey, seen: 1, sure: 1.0, side: 0 })
+    coat[2] = Painted { c: math.Vec3.ZERO, seen: 0, sure: 0.0, side: 0, gap: true }
+    let hue = Vec.filled(3, grey)
+    let done = grain(m, ties_of(m), [math.Vec3.Z, math.Vec3.Y, math.Vec3.Y], cams, v, p, [wash(p, 0, 2, v[0])], coat, mut hue)
+    assert done.len() == 1 && done[0] == 2
+    assert hue[2].z > grey.z + 0.15
+    assert hue[2].distance(hue[1]) < 0.03
+}
+
+test "a spent patch leaves room on the next drawing and none at its own centre" {
+    let room: Vec<u8> = Vec.filled(32 * 32 * 2, 14)
+    spent(mut room, 32, 32, 32 * 32 + 1, 14)
+    assert room[32 * 32 + 1] == 0
+    assert room[32 * 32 + 3] == 2
+    assert room[32 * 32 + 20] == 14
+    assert room[32 * 32 - 1] == 14
+}
+
+test "leave a lone bright wart in place when the next patch has plain grain" {
+    let (p, v, cams) = two_sides()
+    let grey = math.Vec3.splat(light_of(120))
+    for i in 0..128u64 * 128 { for k in 0..3u64 { p.pixels[i * 4 + k] = 120 } }
+    for k in 0..3u64 { p.pixels[(29 * 128 + 32) * 4 + k] = 250 }
+    p.pixels[(32 * 128 + 49) * 4] = 165
+    let m = shapes.Mesh { at: [math.Vec3.X.scale(-16.0), math.Vec3.ZERO, math.Vec3.X.scale(17.0)], tri: [0, 1, 2, 2, 1, 0] }
+    let coat = Vec.filled(3, Painted { c: grey, seen: 1, sure: 1.0, side: 0 })
+    let hue = Vec.filled(3, grey)
+    grain(m, ties_of(m), [math.Vec3.Y, math.Vec3.Z, math.Vec3.Z], cams, v, p, [wash(p, 0, 2, v[0])], coat, mut hue)
+    assert hue[0].x > hue[0].y + 0.08
+}
+
+test "a rope drawn a dot lower on the next side has no harder a join than on a head" {
+    provide { std.tasks.PoolTasks } {
+        let (p, v, cams) = two_sides()
+        cams[0].yaw = -45.0 * DEGREE
+        cams[1].yaw = 45.0 * DEGREE
+        for i in 0..128u64 * 128 {
+            let row = if i % 128 < 64 { 32u64 } else { 33u64 }
+            for k in 0..3u64 { p.pixels[i * 4 + k] = if i / 128 == row { 220 } else { 80 } }
+        }
+        // Along the rope the first drawing gives way to the second. Both
+        // see it well. On a head the old narrow join is still in use.
+        let m = shapes.Mesh { at: [], tri: [] }
+        let ways: Vec<math.Vec3> = []
+        for i in 0..41u64 {
+            let x = i.to_f32() - 20.0
+            m.at.push(math.Vec3.X.scale(x))
+            ways.push(shapes.v3(x * 0.004, 0.0, 1.0).normalize_or_zero())
+        }
+        let head = coat_except(m, ways, cams, v, p, 1.0, 99, ways.clone(), true)
+        let body = coat_of(m, ways, cams, v, p, 1.0, ways.clone())
+        let (old, step) = (0.0f32, 0.0f32)
+        for i in 1..ways.len() {
+            old = old.max((head.c[i].x - head.c[i - 1].x).abs())
+            step = step.max((body.c[i].x - body.c[i - 1].x).abs())
+        }
+        assert body.c[0].x - body.c[40].x > 0.4
+        assert old < 0.1
+        assert step <= old + 0.00001
+    }
+}

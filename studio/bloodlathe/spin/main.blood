@@ -454,8 +454,9 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
     }
     ties = ties_of(body)
     let tint: Vec<math.Vec3> = Vec.filled(body.at.len(), math.Vec3.splat(0.4))
-    let skin = Coat { c: [], sure: [], seen: [] }
-    if sheet is .Some(paint) { skin = coat_except(body, ups, cams, views, paint, high * 0.01, hold, move wide) }
+    let (skin, points, washes): (Coat, Vec<Painted>, Vec<[Vec<f32>; 3]>) = if sheet is .Some(paint) {
+        projected(body, ups, cams, views, paint, high * 0.01, hold, move wide, plates)
+    } else { (Coat { c: [], sure: [], seen: [] }, [], []) }
     for n in 0..field.limbs.len() {
         let l: view Limb = field.limbs[n]
         let name: view str = names[n]
@@ -477,13 +478,19 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
             if skin.c.len() > 0 {
                 let slow: Vec<math.Vec3> = []
                 if narrow.len() > 0 { slow = seen_from(body, narrow, l.seat).1 }
-                let own = coat_of(near, ways, l.made.cams, l.made.views, eyes_healed(paint, l.made.views), l.made.high * 0.02, move slow)
+                let own = coat_except(near, ways, l.made.cams, l.made.views, eyes_healed(paint, l.made.views), l.made.high * 0.02, 99, move slow, plates || l.kind == Kind.Head)
                 for q in 0..body.at.len() {
                     let t = l.paints(body.at[q])
                     if t <= 0.0 { continue }
                     // where only one of the two sees a point, that one counts
                     let x = t * std.f32.min(own.sure[q] * 20.0, 1.0)
                     let y = (1.0 - x) * std.f32.min(skin.sure[q] * 20.0, 1.0)
+                    if x > 0.0 {
+                        // No grain is laid across the join. Keep the drawing there
+                        // or its pale wash shows through the shadow under a chin.
+                        if l.kind == Kind.Head && points[q].seen > 0 { skin.c[q] = points[q].drawn }
+                        points[q].seen = 0
+                    }
                     if x + y > 0.0 { skin.c[q] = skin.c[q].scale(y / (x + y)).add(own.c[q].scale(x / (x + y))) }
                     skin.sure[q] = std.f32.max(shapes.mix(skin.sure[q], own.sure[q], t), y * skin.sure[q])
                 }
@@ -491,13 +498,25 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
         }
     }
     if skin.c.len() > 0 {
-        if many == 8 { for l in field.limbs {
+        if beast && many == 8 { for l in field.limbs {
             if l.kind != Kind.Head || !l.ahead { continue }
             let (lo, hi) = l.block()
             let back = lo.z - (hi.z - lo.z) * 0.4
             if roomy(out, "body", "-paint")? is .Some(paint) { std.sys.Stdio.eprintln("behind the head: ${skin.folded(body, cams, views, eyes_healed(paint, views), [p.z > back && p.y > lo.y for p in body.at])} points no side sees go on as the flank does") }
         } }
+        // The flank behind a neck and the paint of a separate sheet stay put.
+        for i in 0..points.len() {
+            points[i].gap = skin.sure[i] < 0.004 && ups[i].y > 0.0
+            if points[i].seen == 0 { points[i].sure = skin.sure[i] }
+        }
         skin.filled(ties)
+        let keep: Vec<bool> = []
+        if !plates && sheet is .Some(paint) {
+            let mended = grain(body, ties, ups, cams, views, paint, washes, points, mut skin.c)
+            keep = [skin.seen[i] > 0 || skin.sure[i] > 0.004 for i in 0..points.len()]
+            for a in mended { keep[a.to_u64()] = true }
+            std.sys.Stdio.eprintln("grain carried over ${mended.len()} points unseen from the sides")
+        }
         if roomy(out, "body", "-paint")? is .Some(paint) {
             let face: Vec<bool> = Vec.filled(body.at.len(), false)
             for l in field.limbs {
@@ -505,7 +524,7 @@ priv fn command() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.task
                 let middle = shapes.mix(l.made.lo.z, l.made.hi.z, 0.45)
                 for i in 0..face.len() { if !face[i] && l.seat.own(body.at[i]).z > middle && l.paints(body.at[i]) > 0.3 { face[i] = true } }
             }
-            let done = skin.topped(body, views, eyes_healed(paint, views), faces_in(body, ups, face, cams, views))
+            let done = skin.topped(body, views, eyes_healed(paint, views), faces_in(body, ups, face, cams, views), keep)
             std.sys.Stdio.eprintln("from above: $done of ${body.at.len()} points painted patch by patch, ${ms(clock)} ms")
         }
         tint = skin.c.clone()

@@ -80,9 +80,28 @@ pub fn at_large_of(ups: Vec<math.Vec3>, ties: Ties, rounds: u64) -> Vec<math.Vec
     broad
 }
 
+@derive(Copy)
+priv struct Painted { c: math.Vec3, sure: f32, seen: u8, side: u8, gap: bool = false, drawn: math.Vec3 = math.Vec3.ZERO }
+
+/// Keep a drawing up to two and a half times its length. By five lengths keep only its wash.
+priv fn kept(square: f32) -> f32 { shapes.ramp(0.2, 0.4, square) }
+
+priv fn square_on(c: Cam, up: math.Vec3) -> f32 {
+    let (sn, cs) = std.f32.sin_cos(c.yaw)
+    sn * up.x + cs * up.z
+}
+
 /// at_large: the same from a coarser skin, if it is known already. It takes long on a fine one.
 /// Preserve the original tile indices while excluding the check view from all colour samples.
-pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, hold: u64, move at_large: Vec<math.Vec3> = []) -> Coat needs { std.tasks.Tasks } {
+pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, hold: u64, move at_large: Vec<math.Vec3> = [], fixed: bool = false) -> Coat needs { std.tasks.Tasks } {
+    let (coat, points, washes) = projected(m, ups, cams, views, paint, reach, hold, move at_large, fixed)
+    if !fixed { grain(m, ties_of(m), ups, cams, views, paint, washes, points, mut coat.c) }
+    move coat
+}
+
+/// On the whole body wait until the head and limbs are in place. A spot that
+/// none of them sees must get its wash before we can match it to a patch.
+priv fn projected(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, reach: f32, hold: u64, move at_large: Vec<math.Vec3> = [], fixed: bool = false) -> (Coat, Vec<Painted>, Vec<[Vec<f32>; 3]>) needs { std.tasks.Tasks } {
     let w = views[0].w
     let h = views[0].h
     let many = cams.len()
@@ -93,12 +112,11 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
     // the painted sheet may be larger or smaller than the grey one
     let fx = paint.w.to_f32() / (w * across).to_f32()
     let fy = paint.h.to_f32() / (h * 2).to_f32()
-    // who owns a spot goes by the way the skin looks at large. By its own small slopes a nostril would go to the side view
+    // Begin with the way the skin looks at large. By its own small slopes a nostril would go to the side view.
     let ties = ties_of(m)
     let broad = move at_large
     if broad.len() != n { broad = at_large_of(ups, ties, 700) }
-    let cut = false
-    for v in views { if v.bare.len() > 0 { cut = true } }
+
     let looks: Vec<Look> = Vec.filled(n * many, Look { x: 0.0, y: 0.0, much: 0.0 })
     std.tasks.par_for_chunks_mut(mut looks.view_of_mut(), 4096 * many, { (part: u64, mut some: [Look]) -> () =>
         for e in 0..some.len() {
@@ -109,7 +127,10 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
             let (sn, cs) = std.f32.sin_cos(c.yaw)
             let wide = broad[i].normalize_or_zero()
             let facing = sn * wide.x + cs * wide.z
-            if facing < 0.1 || sn * ups[i].x + cs * ups[i].z < 0.02 { continue }
+            // A dot on the drawing runs along the skin for 1 / square dots. A fold may face
+            // quite another way from the shoulder it lies on. Leave a well seen brow alone.
+            let square = sn * ups[i].x + cs * ups[i].z
+            if facing < 0.1 || square < 0.02 { continue }
             let p = c.see(m.at[i])
             // whatever stands in front hides it, with a margin of three dots because drawing and body never quite agree
             let hidden = false
@@ -126,8 +147,8 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
             let x = p.x
             let y = p.y
             let d = at(v.d, w, h, x, y)
-            // a shoulder behind a head that was cut from its neck: the head's rim, drawn out over it, would lie there as a fan of streaks. The body's own sheet knows better
-            if cut && d > 6.0 { continue }
+            // Only step in from the inside. Outside, a strip of the ear would be pulled over the neck.
+            if d >= 0.0 || x < 0.0 || y < 0.0 || x >= w.to_f32() || y >= h.to_f32() { continue }
             for _step in 0..3 {
                 if d < -2.5 { break }
                 let gx = at(v.d, w, h, x + 1.0, y) - at(v.d, w, h, x - 1.0, y)
@@ -147,7 +168,9 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
             let u = ((k % across * w).to_f32() + x) * fx
             let t = ((k / across * h).to_f32() + y) * fy
             if u < (k % across * paint.w.to_u64() / across).to_f32() || t < (k / across * paint.h.to_u64() / 2).to_f32() || u + 1.0 >= ((k % across + 1) * paint.w.to_u64() / across).to_f32() || t + 1.0 >= ((k / across + 1) * paint.h.to_u64() / 2).to_f32() { continue }
-            some[e] = Look { x: x, y: y, much: facing * first * std.f32.min(-d / 2.5, 1.0) }
+            let clear = shapes.ramp(0.0, 0.5, square)
+            let trust = if fixed { 1.0f32 } else { clear.max(0.1) }
+            some[e] = Look { x: x, y: y, much: facing * first * trust * std.f32.min(-d / 2.5, 1.0) }
         }
     })
     // single points that lose sight of a side would sprinkle its neighbour's drawing into it
@@ -167,19 +190,25 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
             }
         })
     }
+    // A neighbour may vote for a side, but cannot make it see this point square on.
+    if !fixed { for i in 0..n { for k in 0..many {
+        if calm[i * many + k] <= 0.0 { continue }
+        calm[i * many + k] *= shapes.ramp(0.0, 0.5, square_on(cams[k], ups[i])).max(0.1)
+    } } }
     no_splinters(m, ties, many, (h * h).to_f32() / 900.0, mut calm)
     let washes: Vec<[Vec<f32>; 3]> = []
     for _k in 0..many { washes.push([[], [], []]) }
     std.tasks.par_for_chunks_mut(mut washes.view_of_mut(), 1, { (k: u64, mut one: [[Vec<f32>; 3]]) -> () => if k != hold { one[0] = wash(paint, k, across, views[k]) } })
-    let out: Vec<(math.Vec3, f32, u8)> = Vec.filled(n, (math.Vec3.ZERO, 0.0, 0u8))
-    std.tasks.par_for_chunks_mut(mut out.view_of_mut(), 4096, { (part: u64, mut some: [(math.Vec3, f32, u8)]) -> () =>
+    let out: Vec<Painted> = Vec.filled(n, Painted { c: math.Vec3.ZERO, sure: 0.0, seen: 0, side: 0 })
+    std.tasks.par_for_chunks_mut(mut out.view_of_mut(), 4096, { (part: u64, mut some: [Painted]) -> () =>
         for e in 0..some.len() {
             let i = part * 4096 + e
-            let best: f32 = 0.0
-            for k in 0..many { best = std.f32.max(best, calm[i * many + k]) }
+            let (best, side) = (0.0f32, 0u64)
+            for k in 0..many { if calm[i * many + k] > best { best = calm[i * many + k]; side = k } }
             if best <= 0.0 { continue }
+            let square = square_on(cams[side], ups[i])
             let fine = math.Vec3.ZERO
-            let own: f32 = 0.0
+            let own = 0.0f32
             let soft = math.Vec3.ZERO
             let shared: f32 = 0.0
             let seen: u8 = 0
@@ -192,25 +221,29 @@ pub fn coat_except(m: shapes.Mesh, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: V
                 let even = part_of * part_of * part_of * part_of
                 soft = soft.add(low.scale(even))
                 shared += even
-                // a seam a few degrees wide, no more
+                // Let two drawings meet over a few degrees, or a rope steps
+                // where they meet. A grazing neighbour mustn't lend a streak.
                 let mine = std.f32.pow(part_of, 40.0)
+                if !fixed && k != side { mine *= kept(square_on(cams[k], ups[i])) }
                 if mine < 0.001 { continue }
                 fine = fine.add(hue_at(paint, ((k % across * w).to_f32() + l.x) * fx, ((k / across * h).to_f32() + l.y) * fy).sub(low).scale(mine))
                 own += mine
             }
-            if own <= 0.0 { continue }
-            some[e] = (soft.scale(1.0 / shared).add(fine.scale(1.0 / own)).max(math.Vec3.ZERO), std.f32.min(best, 1.0), seen)
+            // Keep the wash even where the detail is drawn into a streak.
+            let keep = if fixed { 1.0f32 } else { kept(square) }
+            let low = soft.scale(1.0 / shared)
+            let colour = low.add(fine.scale(keep / own)).max(math.Vec3.ZERO)
+            let drawn = if keep == 1.0 { colour } else { low.add(fine.scale(1.0 / own)).max(math.Vec3.ZERO) }
+            // Even a grazing view has a wash. Don't let filled() overwrite it as a hole.
+            let sure = if fixed { best } else { best.max(0.004) }
+            some[e] = Painted { c: colour, drawn, sure: std.f32.min(sure, 1.0), seen, side: side.to_u8() }
         }
     })
     let hue: Vec<math.Vec3> = Vec.with_capacity(out.len())
     let sure: Vec<f32> = Vec.with_capacity(out.len())
     let seen: Vec<u8> = Vec.with_capacity(out.len())
-    for (a, b, k) in out {
-        hue.push(a)
-        sure.push(b)
-        seen.push(k)
-    }
-    Coat { c: move hue, sure: move sure, seen: move seen, broad: move broad }
+    for p in out { hue.push(p.c); sure.push(p.sure); seen.push(p.seen) }
+    (Coat { c: move hue, sure: move sure, seen: move seen, broad: move broad }, move out, move washes)
 }
 
 /// Where a side just misses a fold, another one gets a splinter of skin in the middle of it, and a drawing that sees hair there paints hair on a temple.
@@ -295,6 +328,7 @@ pub fn Coat.folded(mut coat: Coat, m: shapes.Mesh, cams: Vec<Cam>, views: Vec<Vi
 pub fn Coat.filled(mut coat: Coat, ties: Ties) {
     let edge: Vec<u64> = []
     for i in 0..coat.sure.len() { if coat.sure[i] < 0.004 { edge.push(i) } }
+    let inside = edge.clone()
     while edge.len() > 0 {
         let left: Vec<u64> = []
         let found: Vec<(u64, math.Vec3)> = []
@@ -316,5 +350,17 @@ pub fn Coat.filled(mut coat: Coat, ties: Ties) {
             coat.sure[i] = 0.004
         }
         edge = move left
+    }
+    // A colour carried in from just one edge makes fans where two fronts meet.
+    // Let the wash settle from all sides, keeping the painted rim fixed.
+    for _go in 0..60 {
+        for i in inside {
+            let a = ties.from[i].to_u64()
+            let b = ties.from[i + 1].to_u64()
+            if b == a { continue }
+            let sum = math.Vec3.ZERO
+            for k in a..b { sum = sum.add(coat.c[ties.to[k].to_u64()]) }
+            coat.c[i] = sum.scale(1.0 / (b - a).to_f32())
+        }
     }
 }
