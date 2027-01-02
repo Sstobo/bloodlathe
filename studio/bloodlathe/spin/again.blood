@@ -104,12 +104,12 @@ priv fn backdrop(p: image.Image, x: f32, y: f32) -> bool {
     b > 110.0 && b > p.pixels[k].to_f32() + 60.0 && b > p.pixels[k + 1].to_f32() + 60.0
 }
 
-/// How far the new drawing slipped from its photograph: moved by x and y, and larger by s.
+/// How far the new drawing slipped from its photograph: moved by x and y, and larger by s across and by tall up and down.
 @derive(Copy)
-priv struct Slip { x: f32, y: f32, s: f32 }
+priv struct Slip { x: f32, y: f32, s: f32, tall: f32 }
 priv fn Slip.on(l: Slip, w: f32, h: f32, x: f32, y: f32) -> math.Vec2 {
     let (cx, cy) = (w * 0.5, h * 0.5)
-    math.Vec2.new((x - cx) * l.s + cx + l.x, (y - cy) * l.s + cy + l.y)
+    math.Vec2.new((x - cx) * l.s + cx + l.x, (y - cy) * l.tall + cy + l.y)
 }
 
 /// One window of the new drawing. left and over: where it begins; fx and fy: how many of its dots make one of the photograph's.
@@ -144,7 +144,7 @@ priv fn apart(near: [f32], page: Page, k: u64, p: image.Image, l: Slip) -> f32 {
 }
 
 /// What came of laying one window back: how far its drawing had slipped, in its dots, and which share of the outline still disagrees.
-pub struct Laid { pub x: f32, pub y: f32, pub s: f32, pub off: f32 }
+pub struct Laid { pub x: f32, pub y: f32, pub s: f32, pub tall: f32, pub off: f32 }
 
 /// Lays the new drawing on what it sees squarely, and presses folds and seams into the skin, `press` deep for a full step of light.
 /// Broad patches of colour stay as they were photographed: an image maker seldom keeps them, and then its picture would show as a patch.
@@ -157,23 +157,30 @@ pub fn laid_again(mut m: shapes.Mesh, broad: Vec<math.Vec3>, mut tint: Vec<math.
     let out: Vec<Laid> = []
     for k in 0..page.windows.len() {
         let v = page.windows[k]
-        let l = Slip { x: 0.0, y: 0.0, s: 1.0 }
+        let l = Slip { x: 0.0, y: 0.0, s: 1.0, tall: 1.0 }
         let best = apart(all[k].near, page, k, p, l)
-        for step in [16.0f32, 8.0, 4.0, 2.0, 1.0] {
-            for _go in 0..4u64 {
-                for e in 0..6u64 {
-                    let d = if e % 2 == 0 { step } else { -step }
-                    let t = l
-                    if e / 2 == 0 { t.x += d } else if e / 2 == 1 { t.y += d } else { t.s = t.s * (1.0 + d * 0.002) }
-                    let now = apart(all[k].near, page, k, p, t)
-                    if now < best {
-                        best = now
-                        l = t
+        // First fit the drawing as a whole. Only a refused window gets a
+        // second try: sometimes the painter made it a little wider at the
+        // same height. Use the same fit to measure it and lay its paint.
+        for separate in [false, true] {
+            if separate && best <= most { break }
+            for step in [16.0f32, 8.0, 4.0, 2.0, 1.0] {
+                for _go in 0..4u64 {
+                    for e in 0..8u64 {
+                        let d = if e % 2 == 0 { step } else { -step }
+                        let t = l
+                        if e / 2 == 0 { t.x += d } else if e / 2 == 1 { t.y += d } else if e / 2 == 2 {
+                            t.s *= 1.0 + d * 0.002
+                            if !separate { t.tall = t.s }
+                        } else if separate { t.tall *= 1.0 + d * 0.002 } else { break }
+                        if (t.tall - t.s).abs() > 0.06 * t.s.min(t.tall) { continue }
+                        let now = apart(all[k].near, page, k, p, t)
+                        if now < best { best = now; l = t }
                     }
                 }
             }
         }
-        out.push(Laid { x: l.x, y: l.y, s: l.s, off: best })
+        out.push(Laid { x: l.x, y: l.y, s: l.s, tall: l.tall, off: best })
         if best > most { continue }
         let left = (k % page.across * page.w).to_f32()
         let over = (k / page.across * page.h).to_f32()

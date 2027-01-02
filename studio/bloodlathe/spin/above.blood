@@ -2,8 +2,268 @@
 /// Here the body is looked at from above, and what no side sees well is laid on patch by patch from its own drawings, so that it goes on as it began at the rim.
 namespace spin
 
-/// How squarely some side has to face the skin for its paint to stay: below this it is drawn out to three times its length.
-priv const PLAIN: f32 = 0.35
+priv fn value_of(c: math.Vec3) -> f32 { 0.25 * c.x + 0.65 * c.y + 0.1 * c.z }
+
+/// Where the owner changes, two washes from different drawings may meet
+/// in a hard step. Ease just the join, before laying the grain over it.
+priv fn seams(m: shapes.Mesh, ties: Ties, coat: Vec<Painted>, need: Vec<f32>, radius: f32, mut hue: Vec<math.Vec3>) {
+    let n = m.at.len()
+    let edge: Vec<u32> = []
+    let marked: Vec<bool> = Vec.filled(n, false)
+    for i in 0..n {
+        if coat[i].seen == 0 { continue }
+        for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+            let j = ties.to[q].to_u64()
+            if coat[j].seen == 0 || (need[i] == 0.0 && need[j] == 0.0) { continue }
+            if (coat[i].side == coat[j].side && (need[i] - need[j]).abs() < 0.4) { continue }
+            marked[i] = true
+            edge.push(i.to_u32())
+            break
+        }
+    }
+    for _step in 0..2 {
+        let end = edge.len()
+        for a in 0..end {
+            let i = edge[a].to_u64()
+            for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+                let j = ties.to[q].to_u64()
+                if marked[j] { continue }
+                if coat[j].seen > 0 { edge.push(j.to_u32()); marked[j] = true }
+            }
+        }
+    }
+    for _step in 0..6 {
+        for a in edge {
+            let i = a.to_u64()
+            let (sum, all) = (hue[i], 1.0f32)
+            for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+                let j = ties.to[q].to_u64()
+                if coat[j].seen > 0 && m.at[i].distance(m.at[j]) < radius { sum = sum.add(hue[j]); all += 1.0 }
+            }
+            hue[i] = sum.scale(1.0 / all)
+        }
+    }
+}
+
+/// Walk over the skin, never across the air to the leg beside it. A change of
+/// colour costs distance: a patch of moss looks farther for moss than for hide.
+priv fn donors(m: shapes.Mesh, ties: Ties, hue: Vec<math.Vec3>, mut from: Vec<u32>) {
+    let n = m.at.len()
+    let wave: Vec<u32> = []
+    let next: Vec<u32> = []
+    for i in 0..n {
+        if from[i].to_u64() != n { continue }
+        for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+            if from[ties.to[q].to_u64()].to_u64() != n { wave.push(i.to_u32()); break }
+        }
+    }
+    let queued: Vec<bool> = Vec.filled(n, false)
+    for a in wave { queued[a.to_u64()] = true }
+    while wave.len() > 0 {
+        for a in wave {
+            let i = a.to_u64()
+            let (least, best) = (1.0e9f32, n)
+            for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+                let j = from[ties.to[q].to_u64()].to_u64()
+                if j == n { continue }
+                let d = m.at[i].distance(m.at[j]) + 80.0 * hue[i].distance(hue[j])
+                if d < least { least = d; best = j }
+            }
+            from[i] = best.to_u32()
+            for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+                let j = ties.to[q].to_u64()
+                if from[j].to_u64() == n && !queued[j] { queued[j] = true; next.push(j.to_u32()) }
+            }
+        }
+        wave = move next
+        next = []
+    }
+}
+
+/// Keep the colour of the skin and carry the difference from the donor's wash,
+/// in the colours the eye sees. A red fleck on grey stays red.
+priv fn laid_on(skin: math.Vec3, detail: math.Vec3) -> math.Vec3 {
+    let c = eye_of(skin).add(detail).max(math.Vec3.ZERO).min(math.Vec3.splat(1.0))
+    math.Vec3.new(c.x * c.x, c.y * c.y, c.z * c.z)
+}
+
+/// Two patches meet only in the last dot or so. A wide average would rub the grain out.
+priv fn share_of(near: f32, other: f32) -> f32 {
+    0.5 * (1.0 - shapes.ramp(0.0, 0.08, other - near))
+}
+
+/// Taking the next dot along takes the very same wart. Mark how much room
+/// is left round each centre on this drawing, in dots up to the patch radius.
+priv fn spent(mut room: Vec<u8>, w: u64, h: u64, dot: u64, reach: u64) {
+    let x = dot % w
+    let y = dot / w % h
+    let start = dot - y * w - x
+    for b in y - std.num.min(y, reach)..std.num.min(y + reach + 1, h) {
+        for a in x - std.num.min(x, reach)..std.num.min(x + reach + 1, w) {
+            let far = std.num.max(std.num.max(a, x) - std.num.min(a, x), std.num.max(b, y) - std.num.min(b, y))
+            let i = start + b * w + a
+            room[i] = std.num.min(room[i], far.to_u8())
+        }
+    }
+}
+
+/// Carry a patch round the bend at its own size. The turn from one normal
+/// to the other takes the lie of the fur with it, even on a level back.
+priv fn grain(m: shapes.Mesh, ties: Ties, ups: Vec<math.Vec3>, cams: Vec<Cam>, views: Vec<View>, paint: image.Image, washes: Vec<[Vec<f32>; 3]>, coat: Vec<Painted>, mut hue: Vec<math.Vec3>) -> Vec<u32> {
+    let n = m.at.len()
+    let (w, h) = (views[0].w, views[0].h)
+    let across: u64 = if views.len() > 4 { 4 } else { 2 }
+    let fx = paint.w.to_f32() / (w * across).to_f32()
+    let fy = paint.h.to_f32() / (h * 2).to_f32()
+    let radius = 14.0f32
+    let need: Vec<f32> = Vec.filled(n, 0.0)
+    let from: Vec<u32> = Vec.filled(n, n.to_u32())
+    // At a cut, one rim belongs to a different sheet. Carrying the body's
+    // grain across the cut leaves scraps of a neck behind the ears. Keep
+    // the entire hole for the quilt, which sees both rims together.
+    let join: Vec<u32> = []
+    for i in 0..n {
+        if !coat[i].gap { continue }
+        for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+            let j = ties.to[q].to_u64()
+            if coat[j].seen == 0 && coat[j].sure >= 0.004 {
+                join.push(i.to_u32())
+                need[i] = -1.0
+                break
+            }
+        }
+    }
+    let next = 0u64
+    while next < join.len() {
+        let i = join[next].to_u64()
+        next += 1
+        for q in ties.from[i].to_u64()..ties.from[i + 1].to_u64() {
+            let j = ties.to[q].to_u64()
+            if coat[j].gap && need[j] == 0.0 { need[j] = -1.0; join.push(j.to_u32()) }
+        }
+    }
+    let spots: Vec<u32> = []
+    for i in 0..n {
+        if need[i] < 0.0 { need[i] = 0.0; continue }
+        if coat[i].gap { need[i] = 1.0; spots.push(i.to_u32()); continue }
+        if coat[i].seen == 0 { continue }
+        let k = coat[i].side.to_u64()
+        let square = square_on(cams[k], ups[i])
+        if kept(square) < 1.0 {
+            need[i] = 1.0 - kept(square)
+            spots.push(i.to_u32())
+        } else if square > 0.68 && coat[i].sure > 0.1 {
+            let p = cams[k].see(m.at[i])
+            let v: view View = views[k]
+            if at(v.d, w, h, p.x, p.y) > -6.0 { continue }
+            let j = p.y.to_u64() * w + p.x.to_u64()
+            if v.quiet.len() > 0 && v.quiet[j] { continue }
+            from[i] = i.to_u32()
+        }
+    }
+    if spots.len() == 0 { return [] }
+    seams(m, ties, coat, need, 6.0, mut hue)
+    donors(m, ties, hue, mut from)
+    let first: Vec<f32> = Vec.filled(n, 2.0)
+    let second: Vec<f32> = Vec.filled(n, 2.0)
+    let one: Vec<math.Vec3> = Vec.filled(n, math.Vec3.ZERO)
+    let two: Vec<math.Vec3> = Vec.filled(n, math.Vec3.ZERO)
+    let room: Vec<u8> = Vec.filled(w * h * views.len(), radius.to_u8())
+    // Keep lone, striking marks where they were drawn. A patch within
+    // reach of one can still lend its grain if there is no plainer choice.
+    for k in 0..washes.len() {
+        if washes[k][0].len() == 0 { continue }
+        for j in 0..w * h {
+            let dot = k * w * h + j
+            if views[k].d[j] > -3.0 || room[dot] == 0 { continue }
+            let x = (k % across * w + j % w).to_f32()
+            let y = (k / across * h + j / w).to_f32()
+            let low = math.Vec3.new(washes[k][0][j], washes[k][1][j], washes[k][2][j])
+            let mark = eye_of(hue_at(paint, x * fx, y * fy)).sub(eye_of(low))
+            if value_of(mark).abs() > 0.17 { spent(mut room, w, h, dot, 9) }
+        }
+    }
+    let visited: Vec<u32> = Vec.filled(n, n.to_u32())
+    for a in spots {
+        let i = a.to_u64()
+        let j = from[i].to_u64()
+        if j == n || first[i] < 0.74 { continue }
+        // A narrow run of skin may lead many spots to the same dot. Walk on
+        // past spent dots and across a change of owner to find fresh skin.
+        let near: Vec<u32> = [j.to_u32()]
+        let q = 0u64
+        let (best, space, chosen) = (n, 0u8, 0u64)
+        while q < near.len() && (q < 2048 || (space < 6 && q < 8192)) {
+            j = near[q].to_u64()
+            q += 1
+            if from[j].to_u64() == j {
+                let v = coat[j].side.to_u64()
+                let p = cams[v].see(m.at[j])
+                let dot = (v * h + p.y.to_u64()) * w + p.x.to_u64()
+                if room[dot] > space && eye_of(hue[i]).distance(eye_of(coat[j].c)) < 0.2 {
+                    best = j
+                    chosen = dot
+                    space = room[dot]
+                    if space == radius.to_u8() { break }
+                }
+            }
+            for t in ties.from[j].to_u64()..ties.from[j + 1].to_u64() {
+                let b = ties.to[t].to_u64()
+                if visited[b] != a { visited[b] = a; near.push(b.to_u32()) }
+            }
+        }
+        for t in near { visited[t.to_u64()] = n.to_u32() }
+        if best == n { continue }
+        j = best
+        let k = coat[j].side.to_u64()
+        spent(mut room, w, h, chosen, radius.to_u64())
+        let turn = math.Quat.from_rotation_arc(ups[i], ups[j])
+        let patch: Vec<u32> = [a]
+        visited[i] = a
+        let at_ = 0u64
+        while at_ < patch.len() {
+            let b = patch[at_].to_u64()
+            at_ += 1
+            let d = m.at[b].sub(m.at[i])
+            let r = d.length() / radius
+            if r >= 1.0 || ups[i].dot(ups[b]) < 0.5 { continue }
+            for q in ties.from[b].to_u64()..ties.from[b + 1].to_u64() {
+                let t = ties.to[q].to_u64()
+                if visited[t] != a { visited[t] = a; patch.push(t.to_u32()) }
+            }
+            if need[b] == 0.0 || r >= second[b] { continue }
+            let step = d.sub(ups[i].scale(d.dot(ups[i])))
+            let p = cams[k].see(m.at[j].add(turn.mul_vec3(step)))
+            let v: view View = views[k]
+            if p.x < 1.0 || p.y < 1.0 || p.x >= (w - 2).to_f32() || p.y >= (h - 2).to_f32() || at(v.d, w, h, p.x, p.y) > -3.0 { continue }
+            let dot = p.y.to_u64() * w + p.x.to_u64()
+            if (v.quiet.len() > 0 && v.quiet[dot]) || (v.bare.len() > 0 && v.bare[dot]) { continue }
+            let px = (k % across * w).to_f32() + p.x
+            let py = (k / across * h).to_f32() + p.y
+            let low = math.Vec3.new(at(washes[k][0], w, h, p.x, p.y), at(washes[k][1], w, h, p.x, p.y), at(washes[k][2], w, h, p.x, p.y))
+            // A crease from light skin should still have colour in its depths on dark skin.
+            let wash = eye_of(low)
+            let strength = (value_of(eye_of(hue[b])) + 0.04) / (value_of(wash) + 0.04)
+            let detail = eye_of(hue_at(paint, px * fx, py * fy)).sub(wash).scale(strength.min(1.0))
+            if r < first[b] {
+                second[b] = first[b]
+                two[b] = one[b]
+                first[b] = r
+                one[b] = detail
+            } else { second[b] = r; two[b] = detail }
+        }
+    }
+    let mended: Vec<u32> = []
+    for a in spots {
+        let i = a.to_u64()
+        if first[i] >= 1.0 { continue }
+        if coat[i].gap { mended.push(a) }
+        let t = share_of(first[i], second[i])
+        hue[i] = laid_on(hue[i], one[i].scale(1.0 - t).add(two[i].scale(t)).scale(need[i]))
+    }
+    move mended
+}
+
 /// A patch reaches this far to each side.
 priv const PATCH: i64 = 3
 
@@ -237,7 +497,7 @@ pub fn faces_in(m: shapes.Mesh, ups: Vec<math.Vec3>, face: Vec<bool>, cams: Vec<
 }
 
 /// m stands as its sheet sees it. Gives back how many points were painted. Colours that a side sees well stay as they are. faces: from `faces_in`, or none.
-pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: image.Image, faces: Vec<Vec<bool>> = []) -> u64 needs { std.tasks.Tasks } {
+pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: image.Image, faces: Vec<Vec<bool>> = [], keep: Vec<bool> = []) -> u64 needs { std.tasks.Tasks } {
     if coat.broad.len() != m.at.len() { return 0 }
     let across: u64 = if views.len() > 4 { 4 } else { 2 }
     let (vw, vh) = (views[0].w, views[0].h)
@@ -255,6 +515,7 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
     let c: Vec<math.Vec3> = Vec.filled(n, math.Vec3.ZERO)
     let of: Vec<f32> = Vec.filled(w * h, 0.0)
     let bad: Vec<f32> = Vec.filled(w * h, 0.0)
+    let open: Vec<bool> = Vec.filled(w * h, false)
     let spot: Vec<u64> = Vec.filled(m.at.len(), n)
     for i in 0..m.at.len() {
         let p = cam.see(laid.at[i])
@@ -262,7 +523,12 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
         if top.near[k] > p.z + 2.0 { continue }
         spot[i] = k
         let b = coat.broad[i].normalize_or_zero()
-        if coat.sure[i] < 0.01 || (b.y > 0.0 && std.f32.hypot(b.x, b.z) < PLAIN) { bad[k] += 1.0 } else { of[k] += 1.0; c[k] = c[k].add(eye_of(coat.c[i])) }
+        // Let the quilt run from one sound rim to the other, even across
+        // grain we mean to keep. Otherwise short scraps set the lie of the fur.
+        if coat.sure[i] < 0.01 || (b.y > 0.0 && std.f32.hypot(b.x, b.z) < 0.35) {
+            bad[k] += 1.0
+            if keep.len() == 0 || !keep[i] { open[k] = true }
+        } else { of[k] += 1.0; c[k] = c[k].add(eye_of(coat.c[i])) }
     }
     let skin: Vec<bool> = Vec.filled(n, false)
     let gone: Vec<bool> = Vec.filled(n, false)
@@ -273,6 +539,19 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
         if of[k] > bad[k] { c[k] = c[k].scale(1.0 / of[k]) } else { gone[k] = true; many += 1 }
     }
     if many < 60 { return 0 }
+    // A tuft or a stripe must go all the way to the sound rim. Stopping
+    // half way leaves the shape of the hole showing through the new paint.
+    let reach: Vec<u64> = []
+    for i in 0..w * h { if gone[i] && open[i] { reach.push(i) } }
+    if reach.len() < 60 && keep.len() > 0 { return 0 }
+    let next = 0u64
+    while next < reach.len() {
+        let i = reach[next]
+        next += 1
+        for j in [i - w, i + w, i - 1, i + 1] {
+            if gone[j] && !open[j] { open[j] = true; reach.push(j) }
+        }
+    }
     // the drawings, but for their rims and what was healed. Only what lies high in each column: a back goes on as its flanks do, and a pale belly once lay on a tyrannosaur's back
     let low: Vec<Vec<u64>> = [v.upper(0.4) for v in views]
     for y in 0..sh { for x in 0..sw {
@@ -291,7 +570,7 @@ pub fn Coat.topped(mut coat: Coat, m: shapes.Mesh, views: Vec<View>, paint: imag
     q.sewn()
     let done: u64 = 0
     for i in 0..spot.len() {
-        if spot[i] >= w * h || !gone[spot[i]] { continue }
+        if spot[i] >= w * h || !gone[spot[i]] || !open[spot[i]] { continue }
         let p = cam.see(laid.at[i])
         let (sum, all) = (math.Vec3.ZERO, 0.0f32)
         for e in 0..4u64 {

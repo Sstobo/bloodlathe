@@ -36,7 +36,7 @@ priv fn told(name: str, all: Vec<spin.Laid>) -> bool needs { std.sys.Stdio } {
     let bad = false
     for l in all {
         if l.off > MOST { bad = true }
-        std.sys.Stdio.eprintln("$name: moved ${l.x}, ${l.y}, times ${l.s}; ${l.off * 100.0} % of the outline disagrees${if l.off > MOST { ". Left out   NOT GOOD: order it again" } else if l.off > 0.04 { ". Look at it, or order it again" } else { "" }}")
+        std.sys.Stdio.eprintln("$name: moved ${l.x}, ${l.y}, times ${l.s} across and ${l.tall} high; ${l.off * 100.0} % of the outline disagrees${if l.off > MOST { ". Left out   NOT GOOD: order it again" } else if l.off > 0.04 { ". Look at it, or order it again" } else { "" }}")
     }
     bad
 }
